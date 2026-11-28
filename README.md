@@ -34,20 +34,27 @@ Plasma panels and desktop widgets retain their existing finishes.
 
 ## Standalone design apps
 
-The canonical app packages now live outside this checkout in
-`../apps/sequoia-component-library` and `../apps/sequoia-motion-lab`. Each has its
-own installer and `dist/` runtime archives. Installed desktop launchers are
-**Sequoia Component Library** and **Sequoia Motion Lab**. The paths under this
-checkout are compatibility entry points and links.
+The standalone development packages live in `../apps/sequoia-component-library`
+and `../apps/sequoia-motion-lab`, with their own installers and runtime archives.
+The theme repository bundles the component library, motion palette QML, QRCA,
+and Merkuro sources as regular directories. Installing the theme does not require
+those sibling projects.
 
-Installing from a source checkout requires those sibling projects too. In
-particular, `desktop/components/library` links to
-`../apps/sequoia-component-library`, which must contain `CMakeLists.txt`.
-Copying only `win-global` or downloading its GitHub source archive does not
-include that dependency. For installation on another computer, use
-`dist/Sequoia-Eleven-Installer.tar.xz`, produced by
-`python3 tools/export-installer.py` from a complete development checkout; it
-embeds the shared sources as real directories. Extract the entire archive.
+After cloning or downloading the repository, run `python3 install-gui.py` from
+its root. No additional archive extraction or submodule checkout is needed;
+the installer handles system build dependencies as before. The optional
+`dist/Sequoia-Eleven-Installer.tar.xz` distribution can still be created with
+`python3 tools/export-installer.py`.
+
+`python3 tools/component-library.py` opens the bundled component catalog.
+The separate Motion Lab application still uses its standalone development
+package; its theme installation data is already bundled in `tools/motion-lab`.
+
+When updating the standalone sources, copy the corresponding changes into these
+bundled directories and commit them with the theme changes. Keep build caches
+and runtime archives out of the bundled source trees. Run
+`python3 tools/verify-clone-sources.py` to check their completeness and export
+portability.
 
 ## Shared application components
 
@@ -565,7 +572,7 @@ first installation imports its saved locations without overwriting native settin
 The [QRCA makeover](apps/qrca/README.md) adds Sequoia Scan and Create pages,
 pill navigation, rounded panels, and themed result dialogs while keeping KDE's
 scanner, QR export, clipboard, and Wi-Fi features. Its source package lives in
-`sandbox/apps/qrca`, and the portable installer embeds it. Select **QRCA makeover**
+`apps/qrca`, and the portable installer includes it. Select **QRCA makeover**
 (Qrca 26.08.3), or use `tools/build-qrca.py` and `tools/install-qrca.py`.
 
 The [KCalc makeover](apps/kcalc/README.md) adds rounded keys, calculation history

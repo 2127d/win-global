@@ -1,0 +1,294 @@
+# Copyright (C) 2025 This file is copyright:
+# This file is distributed under the same license as the qrca package.
+#
+# SPDX-FileCopyrightText: 2024-2026 Yaron Shahrabani <sh.yaron@gmail.com>
+msgid ""
+msgstr ""
+"Project-Id-Version: qrca\n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-07-01 00:50+0000\n"
+"PO-Revision-Date: 2026-07-02 08:09+0300\n"
+"Last-Translator: Yaron Shahrabani <sh.yaron@gmail.com>\n"
+"Language-Team: צוות התרגום של KDE ישראל\n"
+"Language: he\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: Lokalize 26.04.1\n"
+"Plural-Forms: nplurals=4; plural=(n == 1) ? 0 : ((n == 2) ? 1 : ((n > 10 && "
+"n % 10 == 0) ? 2 : 3));\n"
+
+#, kde-format
+msgctxt "NAME OF TRANSLATORS"
+msgid "Your names"
+msgstr "צוות התרגום של KDE ישראל"
+
+#, kde-format
+msgctxt "EMAIL OF TRANSLATORS"
+msgid "Your emails"
+msgstr "kde-l10n-he@kde.org"
+
+#: src/main.cpp:70
+#, kde-format
+msgid "Qrca"
+msgstr "Qrca"
+
+#: src/main.cpp:72
+#, kde-format
+msgid "A simple QR scanner"
+msgstr "סורק QR פשוט"
+
+#: src/main.cpp:74
+#, kde-format
+msgid "Copyright 2016-2026 Qrca and Kaidan authors"
+msgstr "כל הזכויות שמורות 2016‏-2026 יוצרי Qrca ו־Kaidan"
+
+#: src/main.cpp:78
+#, kde-format
+msgid "Jonah Brüchert"
+msgstr "יונה ברכרט"
+
+#: src/main.cpp:79
+#, kde-format
+msgid "Simon Schmeißer"
+msgstr "סיימון שמייסר"
+
+#: src/main.cpp:95
+#, kde-format
+msgid "Scan only for Wifi network QR-Codes"
+msgstr "לסרוק רק קודים של QR עם סיסמאות של רשתות אלחוטיות"
+
+#: src/notificationmanager.cpp:19
+#, kde-format
+msgid "Shared url for image is <a href='%1'>%1</a>"
+msgstr "הכתובת שמשותפת עבור התמונה היא <a href='%1'>%1</a>"
+
+#: src/qml/Main.qml:17
+#, kde-format
+msgid "QR Code Scanner"
+msgstr "סורק קודים מסוג QR"
+
+#: src/qml/Main.qml:57
+#, kde-format
+msgid "Scan"
+msgstr "סריקה"
+
+#: src/qml/Main.qml:64
+#, kde-format
+msgid "Create"
+msgstr "יצירה"
+
+#: src/qml/Main.qml:70
+#, kde-format
+msgid "About"
+msgstr "על אודות"
+
+#: src/qml/QrCodeEncoderPage.qml:18
+#, kde-format
+msgctxt "@title:window"
+msgid "Create a QR Code"
+msgstr "יצירת קוד QR"
+
+#: src/qml/QrCodeEncoderPage.qml:23
+#, kde-format
+msgid "Image files (*.png *.jpg)"
+msgstr "קובצי תמונה (‎*.png‏ ‎*.jpg‏)"
+
+#: src/qml/QrCodeEncoderPage.qml:23
+#, kde-format
+msgid "All files (*)"
+msgstr "כל הקבצים (*)"
+
+#: src/qml/QrCodeEncoderPage.qml:29
+#, kde-format
+msgctxt "@action:intoolbar"
+msgid "Save"
+msgstr "שמירה"
+
+#: src/qml/QrCodeEncoderPage.qml:37
+#, kde-format
+msgid "QR code could not be saved."
+msgstr "אי אפשר לשמור את קוד ה־QR"
+
+#: src/qml/QrCodeEncoderPage.qml:47
+#, kde-format
+msgctxt "@action:intoolbar"
+msgid "Copy"
+msgstr "העתקה"
+
+#: src/qml/QrCodeEncoderPage.qml:73
+#, kde-format
+msgctxt "@info:placeholder"
+msgid "Enter text…"
+msgstr "נא למלא טקסט…"
+
+#: src/qml/QrCodeScannerPage.qml:53
+#, kde-format
+msgid "Scan a Wi-Fi Code"
+msgstr "סריקת קוד רשת אלחוטית"
+
+#: src/qml/QrCodeScannerPage.qml:53
+#, kde-format
+msgid "Scan a QR Code"
+msgstr "סריקת קוד QR"
+
+#: src/qml/QrCodeScannerPage.qml:57
+#, kde-format
+msgid "Light"
+msgstr "פנס"
+
+#: src/qml/QrCodeScannerPage.qml:64 src/qml/QrCodeScannerPage.qml:292
+#, kde-format
+msgid "Select Camera"
+msgstr "בחירת מצלמה"
+
+#: src/qml/QrCodeScannerPage.qml:71
+#, kde-format
+msgid "Open Image"
+msgstr "פתיחת תמונה"
+
+#: src/qml/QrCodeScannerPage.qml:106
+#, kde-format
+msgid "Text found"
+msgstr "נמצא טקסט"
+
+#: src/qml/QrCodeScannerPage.qml:108
+#, kde-format
+msgid "URL found"
+msgstr "נמצאה כתובת"
+
+#: src/qml/QrCodeScannerPage.qml:110
+#, kde-format
+msgid "Contact found"
+msgstr "נמצא איש קשר"
+
+#: src/qml/QrCodeScannerPage.qml:112
+#, kde-format
+msgid "OTP URI found"
+msgstr "נמצאה כתובת סיסמה חד־פעמית"
+
+#: src/qml/QrCodeScannerPage.qml:114
+#, kde-format
+msgid "Binary data found"
+msgstr "נמצאו נתונים בינריים"
+
+#: src/qml/QrCodeScannerPage.qml:116
+#, kde-format
+msgid "Health certificate found"
+msgstr "נמצא אישור רפואי"
+
+#: src/qml/QrCodeScannerPage.qml:118
+#, kde-format
+msgid "Transport ticket found"
+msgstr "נמצא כרטיס תחבורה"
+
+#: src/qml/QrCodeScannerPage.qml:120
+#, kde-format
+msgid "ISBN found"
+msgstr "נמצא מסת״ב"
+
+#: src/qml/QrCodeScannerPage.qml:122
+#, kde-format
+msgid "International Article Number found"
+msgstr "נמצא International Article Number (מספר מאמר בינלאומי)"
+
+#: src/qml/QrCodeScannerPage.qml:124
+#, kde-format
+msgid "Wi-Fi settings found"
+msgstr "נמצאו הגדרות רשת אלחוטית"
+
+#: src/qml/QrCodeScannerPage.qml:151
+#, kde-format
+msgid "<binary data>"
+msgstr "<נתונים בינריים>"
+
+#: src/qml/QrCodeScannerPage.qml:186
+#, kde-format
+msgctxt "Connecting to Wi-Fi"
+msgid "Connecting…"
+msgstr "מתבצעת התחברות…"
+
+#: src/qml/QrCodeScannerPage.qml:194
+#, kde-format
+msgid "Open"
+msgstr "פתיחה"
+
+#: src/qml/QrCodeScannerPage.qml:196
+#, kde-format
+msgid "Save Contact"
+msgstr "שמירת איש קשר"
+
+#: src/qml/QrCodeScannerPage.qml:198
+#, kde-format
+msgid "Open OTP client"
+msgstr "פתיחת לקוח סיסמאות חד־פעמיות"
+
+#: src/qml/QrCodeScannerPage.qml:200
+#, kde-format
+msgid "Open Food Facts"
+msgstr "Open Food Facts"
+
+#: src/qml/QrCodeScannerPage.qml:202
+#, kde-format
+msgid "Wikipedia Book Sources"
+msgstr "מקורות ספרים של ויקיפדיה"
+
+#: src/qml/QrCodeScannerPage.qml:204
+#, kde-format
+msgid "Open KDE Itinerary"
+msgstr "פתיחת KDE Itinerary"
+
+#: src/qml/QrCodeScannerPage.qml:206
+#, kde-format
+msgid "Open in Vakzination"
+msgstr "פתיחה ב־Vakzination"
+
+#: src/qml/QrCodeScannerPage.qml:208
+#, kde-format
+msgid "Connect"
+msgstr "התחברות"
+
+#: src/qml/QrCodeScannerPage.qml:277
+#, kde-format
+msgid "Copy to Clipboard"
+msgstr "העתקה ללוח הגזירים"
+
+#: src/qml/QrCodeScannerPage.qml:373
+#, kde-format
+msgctxt "@title:window"
+msgid "Choose an Image File"
+msgstr "בחירת קובץ תמונה"
+
+#: src/qml/QrCodeScannerPage.qml:374
+#, kde-format
+msgctxt "Name filter for Image files"
+msgid "Image files (*.jpeg *.jpg *.jxl *.png)"
+msgstr "קובצי תמונה (‎*.jpeg‏ ‎*.jpg‏ ‎*.jxl ‏‎*.png)"
+
+#: src/qml/QrCodeScannerPage.qml:388
+#, kde-format
+msgid "No QR code found in the image."
+msgstr "לא נמצא קוד QR בתמונה."
+
+#: src/Qrca.cpp:272
+#, kde-format
+msgid "Failed to find wifi device"
+msgstr "איתור התקן הרשת האלחוטית לא נמצא"
+
+#~ msgid "QR-Code Scanner"
+#~ msgstr "סורק קודים מסוג QR"
+
+#~ msgid "Share"
+#~ msgstr "שיתוף"
+
+#~ msgid "QR-Code could not be saved to temporary location"
+#~ msgstr "אי אפשר לשמור את קוד ה־QR למקום זמני"
+
+#~ msgid "Share Qr-Code"
+#~ msgstr "שיתוף קוד QR"
+
+#~ msgid "Sharing Failed"
+#~ msgstr "השיתוף נכשל"
+
+#~ msgid "Share QR-Code"
+#~ msgstr "שיתוף קוד QR"

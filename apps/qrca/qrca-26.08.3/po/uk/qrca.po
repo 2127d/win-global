@@ -1,0 +1,325 @@
+# Translation of qrca.po to Ukrainian
+# Copyright (C) 2019-2020 This_file_is_part_of_KDE
+# This file is distributed under the license LGPL version 2.1 or
+# version 3 or later versions approved by the membership of KDE e.V.
+#
+# Yuri Chornoivan <yurchor@ukr.net>, 2019, 2020, 2021, 2022, 2023, 2025, 2026.
+msgid ""
+msgstr ""
+"Project-Id-Version: qrca\n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-07-01 00:50+0000\n"
+"PO-Revision-Date: 2026-07-01 13:30+0300\n"
+"Last-Translator: Yuri Chornoivan <yurchor@ukr.net>\n"
+"Language-Team: Ukrainian <trans-uk@lists.fedoraproject.org>\n"
+"Language: uk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=n==1 ? 3 : n%10==1 && n%100!=11 ? 0 : n"
+"%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
+"X-Generator: Lokalize 23.04.3\n"
+
+#, kde-format
+msgctxt "NAME OF TRANSLATORS"
+msgid "Your names"
+msgstr "Юрій Чорноіван"
+
+#, kde-format
+msgctxt "EMAIL OF TRANSLATORS"
+msgid "Your emails"
+msgstr "yurchor@ukr.net"
+
+#: src/main.cpp:70
+#, kde-format
+msgid "Qrca"
+msgstr "Qrca"
+
+#: src/main.cpp:72
+#, kde-format
+msgid "A simple QR scanner"
+msgstr "Проста програма для сканування QR-кодів"
+
+#: src/main.cpp:74
+#, kde-format
+msgid "Copyright 2016-2026 Qrca and Kaidan authors"
+msgstr "© Розробкники Qrca і Kaidan, 2016–2026"
+
+#: src/main.cpp:78
+#, kde-format
+msgid "Jonah Brüchert"
+msgstr "Jonah Brüchert"
+
+#: src/main.cpp:79
+#, kde-format
+msgid "Simon Schmeißer"
+msgstr "Simon Schmeißer"
+
+#: src/main.cpp:95
+#, kde-format
+msgid "Scan only for Wifi network QR-Codes"
+msgstr "Сканувати лише QR-коди мережі WiFi"
+
+#: src/notificationmanager.cpp:19
+#, kde-format
+msgid "Shared url for image is <a href='%1'>%1</a>"
+msgstr "Адресою поширення для зображення є <a href='%1'>%1</a>"
+
+#: src/qml/Main.qml:17
+#, kde-format
+msgid "QR Code Scanner"
+msgstr "Засіб сканування QR-кодів"
+
+#: src/qml/Main.qml:57
+#, kde-format
+msgid "Scan"
+msgstr "Сканувати"
+
+#: src/qml/Main.qml:64
+#, kde-format
+msgid "Create"
+msgstr "Створити"
+
+#: src/qml/Main.qml:70
+#, kde-format
+msgid "About"
+msgstr "Про програму"
+
+#: src/qml/QrCodeEncoderPage.qml:18
+#, kde-format
+msgctxt "@title:window"
+msgid "Create a QR Code"
+msgstr "Створити QR-код"
+
+#: src/qml/QrCodeEncoderPage.qml:23
+#, kde-format
+msgid "Image files (*.png *.jpg)"
+msgstr "файли зображень (*.png *.jpg)"
+
+#: src/qml/QrCodeEncoderPage.qml:23
+#, kde-format
+msgid "All files (*)"
+msgstr "усі файли (*)"
+
+#: src/qml/QrCodeEncoderPage.qml:29
+#, kde-format
+msgctxt "@action:intoolbar"
+msgid "Save"
+msgstr "Зберегти"
+
+#: src/qml/QrCodeEncoderPage.qml:37
+#, kde-format
+msgid "QR code could not be saved."
+msgstr "Не вдалося зберегти QR-код."
+
+#: src/qml/QrCodeEncoderPage.qml:47
+#, kde-format
+msgctxt "@action:intoolbar"
+msgid "Copy"
+msgstr "Копіювати"
+
+#: src/qml/QrCodeEncoderPage.qml:73
+#, kde-format
+msgctxt "@info:placeholder"
+msgid "Enter text…"
+msgstr "Введіть текст…"
+
+#: src/qml/QrCodeScannerPage.qml:53
+#, kde-format
+msgid "Scan a Wi-Fi Code"
+msgstr "Сканувати код Wi-Fi"
+
+#: src/qml/QrCodeScannerPage.qml:53
+#, kde-format
+msgid "Scan a QR Code"
+msgstr "Сканувати QR-код"
+
+#: src/qml/QrCodeScannerPage.qml:57
+#, kde-format
+msgid "Light"
+msgstr "Світло"
+
+#: src/qml/QrCodeScannerPage.qml:64 src/qml/QrCodeScannerPage.qml:292
+#, kde-format
+msgid "Select Camera"
+msgstr "Вибір камери"
+
+#: src/qml/QrCodeScannerPage.qml:71
+#, kde-format
+msgid "Open Image"
+msgstr "Відкрити зображення"
+
+#: src/qml/QrCodeScannerPage.qml:106
+#, kde-format
+msgid "Text found"
+msgstr "Знайдено текст"
+
+#: src/qml/QrCodeScannerPage.qml:108
+#, kde-format
+msgid "URL found"
+msgstr "Знайдено адресу"
+
+#: src/qml/QrCodeScannerPage.qml:110
+#, kde-format
+msgid "Contact found"
+msgstr "Знайдено контакт"
+
+#: src/qml/QrCodeScannerPage.qml:112
+#, kde-format
+msgid "OTP URI found"
+msgstr "Виявлено адресу OTP"
+
+#: src/qml/QrCodeScannerPage.qml:114
+#, kde-format
+msgid "Binary data found"
+msgstr "Виявлено двійкові дані"
+
+#: src/qml/QrCodeScannerPage.qml:116
+#, kde-format
+msgid "Health certificate found"
+msgstr "Виявлено сертифікат здоров'я"
+
+#: src/qml/QrCodeScannerPage.qml:118
+#, kde-format
+msgid "Transport ticket found"
+msgstr "Знайдено квиток на транспорт"
+
+#: src/qml/QrCodeScannerPage.qml:120
+#, kde-format
+msgid "ISBN found"
+msgstr "Виявлено ISBN"
+
+#: src/qml/QrCodeScannerPage.qml:122
+#, kde-format
+msgid "International Article Number found"
+msgstr "Виявлено міжнародний номер статті (IAN)"
+
+#: src/qml/QrCodeScannerPage.qml:124
+#, kde-format
+msgid "Wi-Fi settings found"
+msgstr "Виявлено параметри Wi-Fi"
+
+#: src/qml/QrCodeScannerPage.qml:151
+#, kde-format
+msgid "<binary data>"
+msgstr "<двійкові дані>"
+
+#: src/qml/QrCodeScannerPage.qml:186
+#, kde-format
+msgctxt "Connecting to Wi-Fi"
+msgid "Connecting…"
+msgstr "Встановлення з’єднання…"
+
+#: src/qml/QrCodeScannerPage.qml:194
+#, kde-format
+msgid "Open"
+msgstr "Відкрити"
+
+#: src/qml/QrCodeScannerPage.qml:196
+#, kde-format
+msgid "Save Contact"
+msgstr "Зберегти контакт"
+
+#: src/qml/QrCodeScannerPage.qml:198
+#, kde-format
+msgid "Open OTP client"
+msgstr "Відкрити клієнт OTP"
+
+#: src/qml/QrCodeScannerPage.qml:200
+#, kde-format
+msgid "Open Food Facts"
+msgstr "Відкрити Food Facts"
+
+#: src/qml/QrCodeScannerPage.qml:202
+#, kde-format
+msgid "Wikipedia Book Sources"
+msgstr "Книжкові джерела Вікіпедії"
+
+#: src/qml/QrCodeScannerPage.qml:204
+#, kde-format
+msgid "Open KDE Itinerary"
+msgstr "Відкрити KDE Itinerary"
+
+#: src/qml/QrCodeScannerPage.qml:206
+#, kde-format
+msgid "Open in Vakzination"
+msgstr "Відкрити у Vakzination"
+
+#: src/qml/QrCodeScannerPage.qml:208
+#, kde-format
+msgid "Connect"
+msgstr "З'єднатися"
+
+#: src/qml/QrCodeScannerPage.qml:277
+#, kde-format
+msgid "Copy to Clipboard"
+msgstr "Скопіювати до буфера"
+
+#: src/qml/QrCodeScannerPage.qml:373
+#, kde-format
+msgctxt "@title:window"
+msgid "Choose an Image File"
+msgstr "Виберіть файл зображення"
+
+#: src/qml/QrCodeScannerPage.qml:374
+#, kde-format
+msgctxt "Name filter for Image files"
+msgid "Image files (*.jpeg *.jpg *.jxl *.png)"
+msgstr "файли зображень (*.jpeg *.jpg *.jxl *.png)"
+
+#: src/qml/QrCodeScannerPage.qml:388
+#, kde-format
+msgid "No QR code found in the image."
+msgstr "У зображенні не виявлено QR-коду."
+
+#: src/Qrca.cpp:272
+#, kde-format
+msgid "Failed to find wifi device"
+msgstr "Не вдалося знайти пристрій WiFi"
+
+#~ msgid "QR-Code Scanner"
+#~ msgstr "Засіб сканування QR-кодів"
+
+#~ msgid "Share"
+#~ msgstr "Оприлюднити"
+
+#~ msgid "QR-Code could not be saved to temporary location"
+#~ msgstr "Не вдалося зберегти QR-код до тимчасового каталогу"
+
+#~ msgid "Share Qr-Code"
+#~ msgstr "Оприлюднити QR-код"
+
+#~ msgid "Sharing Failed"
+#~ msgstr "Не вдалося оприлюднити"
+
+#~ msgid "Share QR-Code"
+#~ msgstr "Оприлюднити QR-код"
+
+#~ msgid "Saved image to %1"
+#~ msgstr "Зображення збережено до %1"
+
+#~ msgid "Open Externally"
+#~ msgstr "Відкрити у сторонній програмі"
+
+#~ msgid "Generating the QR-Code failed: "
+#~ msgstr "Не вдалося створити QR-код: "
+
+#~ msgid "Cancel"
+#~ msgstr "Скасувати"
+
+#~ msgid "The following tag has been found. Do you want to open the url?"
+#~ msgstr "Було виявлено вказану нижче мітку. Хочете відкрити цю адресу?"
+
+#~ msgid "A contact has been found, do you want to save it?"
+#~ msgstr "Виявлено запис контакту. Хочете його зберегти?"
+
+#~ msgid "An OTP URI has been found. Do you want to open your OTP client?"
+#~ msgstr ""
+#~ "Виявлено адресу OTP. Хочете відкрити її за допомогою вашої клієнтської "
+#~ "програми OTP?"
+
+#~ msgid "The following tag has been found."
+#~ msgstr "Було виявлено вказану нижче мітку."
+
+#~ msgid "Name: "
+#~ msgstr "Назва: "

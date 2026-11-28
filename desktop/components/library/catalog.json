@@ -1,0 +1,493 @@
+{
+  "module": "org.sequoia.components",
+  "version": "1.0",
+  "materials": [
+    "solid",
+    "transparent",
+    "glass"
+  ],
+  "modes": [
+    "light",
+    "dark"
+  ],
+  "components": [
+    {
+      "type": "ActionPill",
+      "section": "Pill",
+      "source": "qml/ActionPill.qml",
+      "states": [
+        "rest",
+        "hover",
+        "pressed",
+        "focus",
+        "disabled",
+        "selected"
+      ],
+      "shape": "Pill"
+    },
+    {
+      "type": "CircleButton",
+      "section": "Circle",
+      "source": "qml/CircleButton.qml",
+      "states": [
+        "rest",
+        "hover",
+        "pressed",
+        "focus",
+        "disabled"
+      ],
+      "shape": "Circle"
+    },
+    {
+      "type": "Panel",
+      "section": "Rounded rectangle",
+      "source": "qml/Panel.qml",
+      "states": [
+        "rest"
+      ],
+      "shape": "Rounded rectangle"
+    },
+    {
+      "type": "MaterialSurface",
+      "section": "Rounded rectangle",
+      "source": "qml/MaterialSurface.qml",
+      "states": [
+        "rest"
+      ],
+      "shape": "Rounded rectangle"
+    },
+    {
+      "type": "PopupMenu",
+      "section": "Rounded rectangle",
+      "source": "qml/PopupMenu.qml",
+      "states": [
+        "rest"
+      ],
+      "shape": "Rounded rectangle"
+    },
+    {
+      "type": "MenuItem",
+      "section": "Rounded rectangle",
+      "source": "qml/MenuItem.qml",
+      "states": [
+        "rest"
+      ],
+      "shape": "Rounded rectangle"
+    },
+    {
+      "type": "ModePill",
+      "section": "Pill",
+      "source": "qml/ModePill.qml",
+      "states": [
+        "rest",
+        "hover",
+        "pressed",
+        "focus",
+        "disabled"
+      ],
+      "shape": "Pill"
+    },
+    {
+      "type": "ThemeSelector",
+      "section": "Pill",
+      "source": "qml/ThemeSelector.qml",
+      "states": [
+        "rest",
+        "hover",
+        "pressed",
+        "focus",
+        "disabled"
+      ],
+      "shape": "Pill"
+    },
+    {
+      "type": "IconTile",
+      "section": "Rounded square",
+      "source": "qml/IconTile.qml",
+      "states": [
+        "rest",
+        "hover",
+        "pressed",
+        "focus",
+        "disabled"
+      ],
+      "shape": "Rounded square"
+    },
+    {
+      "type": "SearchField",
+      "section": "Pill",
+      "source": "qml/SearchField.qml",
+      "states": [
+        "rest",
+        "hover",
+        "pressed",
+        "focus",
+        "disabled"
+      ],
+      "shape": "Pill"
+    },
+    {
+      "type": "NavigationItem",
+      "section": "Pill",
+      "source": "qml/NavigationItem.qml",
+      "states": [
+        "rest",
+        "selected",
+        "hover",
+        "pressed",
+        "focus",
+        "disabled"
+      ],
+      "description": "Sidebar page-switching pill from Appearance Hub",
+      "geometry": {
+        "height": 42,
+        "radius": 21,
+        "verticalPadding": 8,
+        "iconSize": 26
+      },
+      "composition": [
+        "PillHighlight",
+        "FullIcons"
+      ],
+      "shape": "Pill"
+    },
+    {
+      "type": "SettingsGrid",
+      "section": "Rounded rectangle",
+      "source": "qml/SettingsGrid.qml",
+      "states": [
+        "rest",
+        "focus",
+        "disabled",
+        "readOnly"
+      ],
+      "controlTypes": [
+        "choice",
+        "toggle",
+        "range",
+        "color",
+        "action"
+      ],
+      "shape": "Rounded rectangle"
+    },
+    {
+      "type": "SettingTile",
+      "section": "Rounded rectangle",
+      "source": "qml/SettingTile.qml",
+      "states": [
+        "rest",
+        "focus",
+        "disabled",
+        "readOnly"
+      ],
+      "controlTypes": [
+        "choice",
+        "toggle",
+        "range",
+        "color",
+        "action"
+      ],
+      "shape": "Rounded rectangle"
+    },
+    {
+      "type": "FullIcons",
+      "section": "Rounded square",
+      "source": "qml/FullIcons.qml",
+      "states": [
+        "rest",
+        "hover",
+        "selected",
+        "disabled"
+      ],
+      "origin": "Sequoia Software Center SidebarIcon",
+      "shape": "Rounded square"
+    },
+    {
+      "type": "MenuHighlight",
+      "section": "Rounded rectangle",
+      "source": "qml/MenuHighlight.qml",
+      "states": [
+        "rest",
+        "highlighted",
+        "hover",
+        "pressed",
+        "focus",
+        "disabled"
+      ],
+      "description": "Shared dropdown and popup menu row highlight; host owns input and menu material",
+      "shape": "Rounded rectangle"
+    },
+    {
+      "type": "PillHighlight",
+      "section": "Pill",
+      "source": "qml/PillHighlight.qml",
+      "states": [
+        "highlighted",
+        "hover",
+        "pressed",
+        "focus",
+        "disabled"
+      ],
+      "description": "Pill-shaped MenuHighlight, reused by the existing sidebar-navigation example",
+      "composition": [
+        "MenuHighlight"
+      ],
+      "shape": "Pill"
+    },
+    {
+      "type": "AudioSliderPill",
+      "section": "Pill",
+      "shape": "Pill",
+      "source": "qml/AudioSliderPill.qml",
+      "states": [
+        "rest",
+        "hover",
+        "pressed",
+        "focus",
+        "disabled"
+      ],
+      "description": "Audio level slider with a glass level line and a small glass pill handle; host owns volume changes",
+      "geometry": {
+        "height": 42,
+        "trackHeight": 6,
+        "handleWidth": 28,
+        "handleHeight": 20
+      },
+      "signals": [
+        "moved()"
+      ]
+    },
+    {
+      "type": "SliderPill",
+      "section": "Pill",
+      "shape": "Pill",
+      "source": "qml/SliderPill.qml",
+      "states": [
+        "rest",
+        "drag",
+        "keyboard",
+        "disabled"
+      ]
+    },
+    {
+      "type": "ChoiceCard",
+      "section": "Rounded rectangle",
+      "shape": "Rounded rectangle",
+      "source": "qml/ChoiceCard.qml",
+      "states": [
+        "rest",
+        "hover",
+        "focus",
+        "disabled",
+        "selected"
+      ]
+    },
+    {
+      "type": "ThemePreviewCard",
+      "section": "Rounded rectangle",
+      "shape": "Rounded rectangle",
+      "source": "qml/ThemePreviewCard.qml",
+      "states": [
+        "rest",
+        "hover",
+        "focus",
+        "disabled",
+        "selected"
+      ]
+    },
+    {
+      "type": "RoundedPreview",
+      "section": "Rounded rectangle",
+      "source": "qml/RoundedPreview.qml",
+      "states": [
+        "single image",
+        "split image",
+        "empty"
+      ],
+      "shape": "Rounded rectangle"
+    },
+    {
+      "type": "SurfaceDialog",
+      "section": "Rounded rectangle",
+      "source": "qml/SurfaceDialog.qml",
+      "states": [
+        "open",
+        "closed",
+        "account actions: Cancel, Modify, Delete"
+      ],
+      "shape": "Rounded rectangle"
+    },
+    {
+      "type": "CheckPill",
+      "section": "Pill",
+      "source": "qml/CheckPill.qml",
+      "states": [
+        "checked",
+        "unchecked",
+        "disabled",
+        "focus"
+      ],
+      "shape": "Pill"
+    },
+    {
+      "type": "SpinPill",
+      "section": "Pill",
+      "source": "qml/SpinPill.qml",
+      "states": [
+        "value",
+        "bounds",
+        "disabled",
+        "focus"
+      ],
+      "shape": "Pill"
+    },
+    {
+      "type": "TextFieldPill",
+      "section": "Pill",
+      "source": "qml/TextFieldPill.qml",
+      "states": [
+        "empty",
+        "editing",
+        "disabled",
+        "focus"
+      ],
+      "shape": "Pill"
+    },
+    {
+      "type": "LivePreviewCard",
+      "section": "Rounded rectangle",
+      "source": "qml/LivePreviewCard.qml",
+      "states": [
+        "rest",
+        "hover",
+        "selected",
+        "focus",
+        "disabled",
+        "live preview"
+      ],
+      "shape": "Rounded rectangle"
+    },
+    {
+      "type": "MessagePanel",
+      "section": "Rounded rectangle",
+      "source": "qml/MessagePanel.qml",
+      "states": [
+        "information",
+        "success",
+        "warning",
+        "error",
+        "dismissible",
+        "wrapped text"
+      ],
+      "shape": "Rounded rectangle"
+    },
+    {
+      "type": "ColorDialog",
+      "section": "Rounded rectangle",
+      "shape": "Rounded rectangle",
+      "source": "qml/ColorDialog.qml",
+      "states": [
+        "open",
+        "validation",
+        "accept",
+        "cancel"
+      ]
+    },
+    {
+      "type": "ColorSwatch",
+      "section": "Circle",
+      "shape": "Circle",
+      "source": "qml/ColorSwatch.qml",
+      "states": [
+        "rest",
+        "hover",
+        "selected",
+        "focus",
+        "disabled"
+      ]
+    },
+    {
+      "type": "ColorSchemePreview",
+      "section": "Rounded rectangle",
+      "shape": "Rounded rectangle",
+      "source": "qml/ColorSchemePreview.qml",
+      "states": [
+        "light",
+        "dark",
+        "accent"
+      ]
+    },
+    {
+      "type": "EventCard",
+      "section": "Rounded rectangle",
+      "source": "qml/EventCard.qml",
+      "states": [
+        "rest",
+        "hover",
+        "pressed",
+        "focus"
+      ],
+      "shape": "Rounded rectangle"
+    },
+    {
+      "type": "GlassPillSwitcher",
+      "section": "Pill",
+      "source": "qml/GlassPillSwitcher.qml",
+      "shape": "Pill",
+      "states": [
+        "rest",
+        "selected",
+        "hover",
+        "pressed",
+        "focus",
+        "disabled"
+      ]
+    },
+    {
+      "type": "GlassPillTab",
+      "section": "Pill",
+      "source": "qml/GlassPillTab.qml",
+      "shape": "Pill",
+      "states": [
+        "rest",
+        "selected",
+        "hover",
+        "pressed",
+        "focus",
+        "disabled"
+      ]
+    }
+  ],
+  "tokens": "qml/Tokens.qml",
+  "assets": "qml/Icons.qml",
+  "consumer": "Appearance Hub Preview",
+  "legacy_popup_library": "../../win-global/desktop/components/popups",
+  "settingsGrid": {
+    "layout": {
+      "maximumColumns": 3,
+      "minimumCellWidth": 160,
+      "padding": 12,
+      "gap": 8
+    },
+    "model": "Array of {key, label, type, value, description?, enabled?, readOnly?, ...typeFields}",
+    "signals": [
+      "settingEdited(key, value)",
+      "actionRequested(key)"
+    ],
+    "persistence": "Host-owned; no writes in component or catalog",
+    "example": "catalog/ComponentSample.qml",
+    "kdeSchema": "/usr/share/config.kcfg/colorssettings.kcfg"
+  },
+  "shapePages": [
+    "Pill",
+    "Circle",
+    "Rounded rectangle",
+    "Rounded square",
+    "Freeform"
+  ],
+  "assetShape": "Freeform",
+  "nonvisual": [
+    "Theme",
+    "Tokens"
+  ]
+}

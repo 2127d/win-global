@@ -1,0 +1,173 @@
+{
+    "id": "org.kde.qrca",
+    "runtime": "org.kde.Platform",
+    "runtime-version": "6.10",
+    "sdk": "org.kde.Sdk",
+    "command": "qrca",
+    "tags": [
+        "nightly"
+    ],
+    "desktop-file-name-suffix": " (Nightly)",
+    "finish-args": [
+        "--device=all",
+        "--share=ipc",
+        "--share=network",
+        "--socket=fallback-x11",
+        "--socket=wayland",
+        "--system-talk-name=org.freedesktop.NetworkManager"
+    ],
+    "separate-locales": false,
+    "cleanup": [
+        "*.a",
+        "*.la",
+        "/include",
+        "/lib/cmake",
+        "/lib/pkgconfig",
+        "/lib/*/cmake",
+        "/lib/*/pkgconfig",
+        "/share/cmake",
+        "/share/pkgconfig"
+    ],
+    "modules": [
+        {
+            "name": "libndp",
+            "buildsystem": "autotools",
+            "cleanup": [
+                "/bin",
+                "/include",
+                "/lib/pkgconfig",
+                "/share/man"
+            ],
+            "sources": [
+                {
+                    "type": "archive",
+                    "url": "https://github.com/jpirko/libndp/archive/v1.9.tar.gz",
+                    "sha256": "e564f5914a6b1b799c3afa64c258824a801c1b79a29e2fe6525b682249c65261",
+                    "x-checker-data": {
+                        "type": "anitya",
+                        "project-id": 14944,
+                        "stable-only": true,
+                        "url-template": "https://github.com/jpirko/libndp/archive/v$version.tar.gz"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "polkit",
+            "buildsystem": "meson",
+            "config-opts": [
+                "-Dlibs-only=true",
+                "-Dauthfw=shadow"
+            ],
+            "cleanup": [
+                "/bin/*",
+                "/include",
+                "/etc/pam.d",
+                "/etc/dbus-1",
+                "/lib/pkgconfig",
+                "/lib/polkit-1",
+                "/share/dbus-1/system-services/*",
+                "/share/polkit-1"
+            ],
+            "sources": [
+                {
+                    "type": "archive",
+                    "url": "https://gitlab.freedesktop.org/polkit/polkit/-/archive/123/polkit-126.tar.gz",
+                    "sha256": "2fa7a56c1196f4bf3b05b504c6cb668678f8c42dc7cf84150fab9e29b588a92d",
+                    "x-checker-data": {
+                        "type": "anitya",
+                        "project-id": 3682,
+                        "stable-only": true,
+                        "url-template": "https://gitlab.freedesktop.org/polkit/polkit/-/archive/123/polkit-$version.tar.gz"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "NetworkManager",
+            "buildsystem": "meson",
+            "build-options": {
+                "cflags": "-ltinfo",
+                "cxxflags": "-ltinfo"
+            },
+            "config-opts": [
+                "-Ddbus_conf_dir=/app/etc/dbus-1/system.d",
+                "-Ddnsmasq=/usr/bin/true",
+                "-Ddocs=false",
+                "-Dfirewalld_zone=false",
+                "-Dintrospection=false",
+                "-Diptables=/usr/bin/true",
+                "-Dlibaudit=no",
+                "-Dlibpsl=false",
+                "-Dman=false",
+                "-Dmodem_manager=false",
+                "-Dnbft=false",
+                "-Dnmcli=false",
+                "-Dnm_cloud_setup=false",
+                "-Dnmtui=false",
+                "-Dovs=false",
+                "-Dppp=false",
+                "-Dqt=false",
+                "-Dselinux=false",
+                "-Dsession_tracking=no",
+                "-Dsystemd_journal=false",
+                "-Dsystemdsystemunitdir=no",
+                "-Dtests=no",
+                "-Dvapi=false",
+                "-Dwext=false",
+                "-Dwifi=true"
+            ],
+            "cleanup": [
+                "/bin",
+                "/etc",
+                "/include",
+                "/lib/pkgconfig",
+                "/libexec",
+                "/sbin",
+                "/var"
+            ],
+            "sources": [
+                {
+                    "type": "git",
+                    "url": "https://gitlab.freedesktop.org/NetworkManager/NetworkManager.git",
+                    "tag": "1.56.1",
+                    "commit": "b829f838fc5d8c93437faa5db44a5396b67893de",
+                    "x-checker-data": {
+                        "type": "git",
+                        "tag-pattern": "^([\\d.]+)$"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "networkmanager-qt",
+            "buildsystem": "cmake-ninja",
+            "sources": [
+                {
+                    "type": "git",
+                    "url": "https://invent.kde.org/frameworks/networkmanager-qt.git",
+                    "tag": "v6.27.0",
+                    "x-checker-data": {
+                        "type": "git",
+                        "tag-pattern": "^v([\\d.]+)$"
+                    },
+                    "commit": "c959ca5807326622caadfb6516d3ac949ccb050f"
+                }
+            ]
+        },
+        {
+            "name": "qrca",
+            "buildsystem": "cmake-ninja",
+            "builddir": true,
+            "sources": [
+                {
+                    "type": "dir",
+                    "path": ".",
+                    "skip": [
+                        ".git"
+                    ]
+                }
+            ]
+        }
+    ]
+}

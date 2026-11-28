@@ -1,0 +1,306 @@
+# Copyright (C) 2023 This file is copyright:
+# This file is distributed under the same license as the qrca package.
+# SPDX-FileCopyrightText: 2021 Burkhard Lück <lueck@hube-lueck.de>
+# SPDX-FileCopyrightText: 2022 Alois Spitzbart <spitz234@hotmail.com>
+# SPDX-FileCopyrightText: 2023 Frederik Schwarzer <schwarzer@kde.org>
+# SPDX-FileCopyrightText: 2023 Johannes Obermayr <johannesobermayr@gmx.de>
+# SPDX-FileCopyrightText: 2025 Philipp Kiemle <l10n.daphipz@fastmail.de>
+msgid ""
+msgstr ""
+"Project-Id-Version: qrca\n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-07-01 00:50+0000\n"
+"PO-Revision-Date: 2025-12-05 14:34+0100\n"
+"Last-Translator: Philipp Kiemle <l10n.daphipz@fastmail.de>\n"
+"Language-Team: German <kde-i18n-de@kde.org>\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: Lokalize 25.08.3\n"
+
+#, kde-format
+msgctxt "NAME OF TRANSLATORS"
+msgid "Your names"
+msgstr "Deutsches KDE-Übersetzungsteam"
+
+#, kde-format
+msgctxt "EMAIL OF TRANSLATORS"
+msgid "Your emails"
+msgstr "kde-i18n-de@kde.org"
+
+#: src/main.cpp:70
+#, kde-format
+msgid "Qrca"
+msgstr "Qrca"
+
+#: src/main.cpp:72
+#, kde-format
+msgid "A simple QR scanner"
+msgstr "Ein einfacher QR-Scanner"
+
+#: src/main.cpp:74
+#, fuzzy, kde-format
+#| msgid "Copyright 2016-2019 Qrca and Kaidan authors"
+msgid "Copyright 2016-2026 Qrca and Kaidan authors"
+msgstr "© 2016–2019 Die Autoren von Qrca und Kaidan"
+
+#: src/main.cpp:78
+#, kde-format
+msgid "Jonah Brüchert"
+msgstr "Jonah Brüchert"
+
+#: src/main.cpp:79
+#, kde-format
+msgid "Simon Schmeißer"
+msgstr "Simon Schmeißer"
+
+#: src/main.cpp:95
+#, kde-format
+msgid "Scan only for Wifi network QR-Codes"
+msgstr "Nur nach QR-Codes für WLAN-Netzwerke scannen"
+
+#: src/notificationmanager.cpp:19
+#, kde-format
+msgid "Shared url for image is <a href='%1'>%1</a>"
+msgstr "Geteilte URL für das Bild ist <a href='%1'>%1</a>"
+
+#: src/qml/Main.qml:17
+#, kde-format
+msgid "QR Code Scanner"
+msgstr "QR-Code-Scanner"
+
+#: src/qml/Main.qml:57
+#, kde-format
+msgid "Scan"
+msgstr "Scannen"
+
+#: src/qml/Main.qml:64
+#, kde-format
+msgid "Create"
+msgstr "Erstellen"
+
+#: src/qml/Main.qml:70
+#, kde-format
+msgid "About"
+msgstr "Über"
+
+#: src/qml/QrCodeEncoderPage.qml:18
+#, kde-format
+msgctxt "@title:window"
+msgid "Create a QR Code"
+msgstr "Einen QR-Code erstellen"
+
+#: src/qml/QrCodeEncoderPage.qml:23
+#, kde-format
+msgid "Image files (*.png *.jpg)"
+msgstr "Bilddateien (*.png *.jpg)"
+
+#: src/qml/QrCodeEncoderPage.qml:23
+#, kde-format
+msgid "All files (*)"
+msgstr "Alle Dateien (*)"
+
+#: src/qml/QrCodeEncoderPage.qml:29
+#, kde-format
+msgctxt "@action:intoolbar"
+msgid "Save"
+msgstr "Speichern"
+
+#: src/qml/QrCodeEncoderPage.qml:37
+#, kde-format
+msgid "QR code could not be saved."
+msgstr "QR-Code kann nicht gespeichert werden."
+
+#: src/qml/QrCodeEncoderPage.qml:47
+#, kde-format
+msgctxt "@action:intoolbar"
+msgid "Copy"
+msgstr "Kopieren"
+
+#: src/qml/QrCodeEncoderPage.qml:73
+#, kde-format
+msgctxt "@info:placeholder"
+msgid "Enter text…"
+msgstr "Text eingeben …"
+
+#: src/qml/QrCodeScannerPage.qml:53
+#, kde-format
+msgid "Scan a Wi-Fi Code"
+msgstr "Einen WLAN-Code scannen"
+
+#: src/qml/QrCodeScannerPage.qml:53
+#, kde-format
+msgid "Scan a QR Code"
+msgstr "Einen QR-Code scannen"
+
+#: src/qml/QrCodeScannerPage.qml:57
+#, kde-format
+msgid "Light"
+msgstr "Licht"
+
+#: src/qml/QrCodeScannerPage.qml:64 src/qml/QrCodeScannerPage.qml:292
+#, kde-format
+msgid "Select Camera"
+msgstr "Kamera auswählen"
+
+#: src/qml/QrCodeScannerPage.qml:71
+#, kde-format
+msgid "Open Image"
+msgstr "Bild öffnen"
+
+#: src/qml/QrCodeScannerPage.qml:106
+#, kde-format
+msgid "Text found"
+msgstr "Text gefunden"
+
+#: src/qml/QrCodeScannerPage.qml:108
+#, kde-format
+msgid "URL found"
+msgstr "URL gefunden"
+
+#: src/qml/QrCodeScannerPage.qml:110
+#, kde-format
+msgid "Contact found"
+msgstr "Kontakt gefunden"
+
+#: src/qml/QrCodeScannerPage.qml:112
+#, kde-format
+msgid "OTP URI found"
+msgstr "OTP-URI gefunden"
+
+#: src/qml/QrCodeScannerPage.qml:114
+#, kde-format
+msgid "Binary data found"
+msgstr "Binäre Daten gefunden"
+
+#: src/qml/QrCodeScannerPage.qml:116
+#, kde-format
+msgid "Health certificate found"
+msgstr "Gesundheitszertifikat gefunden"
+
+#: src/qml/QrCodeScannerPage.qml:118
+#, kde-format
+msgid "Transport ticket found"
+msgstr "Fahrkarte gefunden"
+
+#: src/qml/QrCodeScannerPage.qml:120
+#, kde-format
+msgid "ISBN found"
+msgstr "ISBN gefunden"
+
+#: src/qml/QrCodeScannerPage.qml:122
+#, kde-format
+msgid "International Article Number found"
+msgstr "Internationale Artikelnummer gefunden"
+
+#: src/qml/QrCodeScannerPage.qml:124
+#, kde-format
+msgid "Wi-Fi settings found"
+msgstr "WLAN-Einstellungen gefunden"
+
+#: src/qml/QrCodeScannerPage.qml:151
+#, kde-format
+msgid "<binary data>"
+msgstr "<binary data>"
+
+#: src/qml/QrCodeScannerPage.qml:186
+#, kde-format
+msgctxt "Connecting to Wi-Fi"
+msgid "Connecting…"
+msgstr "Wird verbunden …"
+
+#: src/qml/QrCodeScannerPage.qml:194
+#, kde-format
+msgid "Open"
+msgstr "Öffnen"
+
+#: src/qml/QrCodeScannerPage.qml:196
+#, kde-format
+msgid "Save Contact"
+msgstr "Kontakt speichern"
+
+#: src/qml/QrCodeScannerPage.qml:198
+#, kde-format
+msgid "Open OTP client"
+msgstr "OTP-Client öffnen"
+
+#: src/qml/QrCodeScannerPage.qml:200
+#, kde-format
+msgid "Open Food Facts"
+msgstr "Open Food Facts - Produktdatenbank für Nahrungsmittel"
+
+#: src/qml/QrCodeScannerPage.qml:202
+#, kde-format
+msgid "Wikipedia Book Sources"
+msgstr "Wikipedia-Quellen für Bücher"
+
+#: src/qml/QrCodeScannerPage.qml:204
+#, kde-format
+msgid "Open KDE Itinerary"
+msgstr "KDE Itinerary öffnen"
+
+#: src/qml/QrCodeScannerPage.qml:206
+#, kde-format
+msgid "Open in Vakzination"
+msgstr "In Vakzination öffnen"
+
+#: src/qml/QrCodeScannerPage.qml:208
+#, kde-format
+msgid "Connect"
+msgstr "Verbinden"
+
+#: src/qml/QrCodeScannerPage.qml:277
+#, kde-format
+msgid "Copy to Clipboard"
+msgstr "In die Zwischenablage kopieren"
+
+#: src/qml/QrCodeScannerPage.qml:373
+#, kde-format
+msgctxt "@title:window"
+msgid "Choose an Image File"
+msgstr "Eine Bilddatei auswählen"
+
+#: src/qml/QrCodeScannerPage.qml:374
+#, kde-format
+msgctxt "Name filter for Image files"
+msgid "Image files (*.jpeg *.jpg *.jxl *.png)"
+msgstr "Bilddateien (*.jpeg *.jpg *.jxl *.png)"
+
+#: src/qml/QrCodeScannerPage.qml:388
+#, kde-format
+msgid "No QR code found in the image."
+msgstr "Kein QR-Code im Bild gefunden."
+
+#: src/Qrca.cpp:272
+#, kde-format
+msgid "Failed to find wifi device"
+msgstr "Kein WLAN-Gerät gefunden"
+
+#~ msgid "QR-Code Scanner"
+#~ msgstr "QR-Code-Scanner"
+
+#~ msgid "Share"
+#~ msgstr "Teilen"
+
+#~ msgid "QR-Code could not be saved to temporary location"
+#~ msgstr "Der QR-Code kann beim temporären Ort nicht gespeichert werden"
+
+#~ msgid "Share Qr-Code"
+#~ msgstr "QR-Code teilen"
+
+#~ msgid "Sharing Failed"
+#~ msgstr "Teilen fehlgeschlagen"
+
+#~ msgid "Saved image to %1"
+#~ msgstr "Das Bild wurde in %1 gespeichert"
+
+#~ msgid "Open Externally"
+#~ msgstr "Extern öffnen"
+
+#~ msgid "Generating the QR-Code failed: "
+#~ msgstr "Generierung des QR-Codes fehlgeschlagen:"
+
+#~ msgid "Cancel"
+#~ msgstr "Abbrechen"

@@ -1,0 +1,40 @@
+module org.sequoia.components
+plugin sequoiacomponentsplugin
+ActionPill 1.0 ActionPill.qml
+AudioSliderPill 1.0 AudioSliderPill.qml
+CircleButton 1.0 CircleButton.qml
+IconTile 1.0 IconTile.qml
+singleton Icons 1.0 Icons.qml
+MaterialSurface 1.0 MaterialSurface.qml
+MenuItem 1.0 MenuItem.qml
+MenuHighlight 1.0 MenuHighlight.qml
+PillHighlight 1.0 PillHighlight.qml
+ModePill 1.0 ModePill.qml
+NavigationItem 1.0 NavigationItem.qml
+Panel 1.0 Panel.qml
+PopupMenu 1.0 PopupMenu.qml
+SearchField 1.0 SearchField.qml
+Theme 1.0 Theme.qml
+ThemeSelector 1.0 ThemeSelector.qml
+singleton Tokens 1.0 Tokens.qml
+SettingsGrid 1.0 SettingsGrid.qml
+SettingTile 1.0 SettingTile.qml
+FullIcons 1.0 FullIcons.qml
+ChoiceCard 1.0 ChoiceCard.qml
+ThemePreviewCard 1.0 ThemePreviewCard.qml
+SliderPill 1.0 SliderPill.qml
+RoundedPreview 1.0 RoundedPreview.qml
+CheckPill 1.0 CheckPill.qml
+SpinPill 1.0 SpinPill.qml
+TextFieldPill 1.0 TextFieldPill.qml
+SurfaceDialog 1.0 SurfaceDialog.qml
+LivePreviewCard 1.0 LivePreviewCard.qml
+MessagePanel 1.0 MessagePanel.qml
+ColorDialog 1.0 ColorDialog.qml
+ColorSwatch 1.0 ColorSwatch.qml
+ColorSchemePreview 1.0 ColorSchemePreview.qml
+EventCard 1.0 EventCard.qml
+GlassPillSurface 1.0 GlassPillSurface.qml
+GlassPillSwitcher 1.0 GlassPillSwitcher.qml
+GlassPillTab 1.0 GlassPillTab.qml
+internal AccentGlass AccentGlass.qml

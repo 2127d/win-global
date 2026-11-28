@@ -21,8 +21,8 @@ PAYLOAD = (
     'apps/settings', 'apps/gwenview', 'apps/kcalc', 'apps/kweather', 'apps/qrca', 'apps/merkuro',
 )
 EXCLUDED = {'.git', '.staging', '__pycache__', 'CMakeFiles', 'CMakeCache.txt'}
-# The shared app lives beside win-global during development. Embed its sources
-# at the existing reference path so the extracted installer is self-contained.
+# These source trees are bundled in the checkout. Also accept legacy development
+# links when exporting, embedding their contents as real directories.
 EMBEDDED_SOURCES = ('desktop/components/library', 'tools/motion-lab', 'apps/qrca', 'apps/merkuro')
 INTRO = '''SEQUOIA ELEVEN — INSTALLER
 

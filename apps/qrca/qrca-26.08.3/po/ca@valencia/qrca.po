@@ -1,0 +1,279 @@
+# Translation of qrca.po to Catalan (Valencian)
+# Copyright (C) 2019-2026 This_file_is_part_of_KDE
+# This file is distributed under the license LGPL version 2.1 or
+# version 3 or later versions approved by the membership of KDE e.V.
+#
+# SPDX-FileCopyrightText: 2019, 2022 Antoni Bella Pérez <antonibella5@yahoo.com>
+# SPDX-FileCopyrightText: 2020-2023, 2025-2026 Josep M. Ferrer <txemaq@gmail.com>
+msgid ""
+msgstr ""
+"Project-Id-Version: qrca\n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-07-01 00:50+0000\n"
+"PO-Revision-Date: 2026-10-14 10:26+0200\n"
+"Last-Translator: Josep M. Ferrer <txemaq@gmail.com>\n"
+"Language-Team: Catalan <kde-i18n-ca@kde.org>\n"
+"Language: ca@valencia\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Lokalize 25.04.0\n"
+
+#, kde-format
+msgctxt "NAME OF TRANSLATORS"
+msgid "Your names"
+msgstr "Antoni Bella"
+
+#, kde-format
+msgctxt "EMAIL OF TRANSLATORS"
+msgid "Your emails"
+msgstr "antonibella5@yahoo.com"
+
+#: src/main.cpp:70
+#, kde-format
+msgid "Qrca"
+msgstr "Qrca"
+
+#: src/main.cpp:72
+#, kde-format
+msgid "A simple QR scanner"
+msgstr "Un senzill escàner de codis QR"
+
+#: src/main.cpp:74
+#, kde-format
+msgid "Copyright 2016-2026 Qrca and Kaidan authors"
+msgstr "Copyright 2016-2026 Els autors de Qrca i Kaidan"
+
+#: src/main.cpp:78
+#, kde-format
+msgid "Jonah Brüchert"
+msgstr "Jonah Brüchert"
+
+#: src/main.cpp:79
+#, kde-format
+msgid "Simon Schmeißer"
+msgstr "Simon Schmeißer"
+
+#: src/main.cpp:95
+#, kde-format
+msgid "Scan only for Wifi network QR-Codes"
+msgstr "Escaneja només codis QR de xarxes Wifi"
+
+#: src/notificationmanager.cpp:19
+#, kde-format
+msgid "Shared url for image is <a href='%1'>%1</a>"
+msgstr "L'URL compartit per a la imatge és <a href='%1'>%1</a>"
+
+#: src/qml/Main.qml:17
+#, kde-format
+msgid "QR Code Scanner"
+msgstr "Escàner de codis QR"
+
+#: src/qml/Main.qml:57
+#, kde-format
+msgid "Scan"
+msgstr "Escaneja"
+
+#: src/qml/Main.qml:64
+#, kde-format
+msgid "Create"
+msgstr "Crea"
+
+#: src/qml/Main.qml:70
+#, kde-format
+msgid "About"
+msgstr "Quant a"
+
+#: src/qml/QrCodeEncoderPage.qml:18
+#, kde-format
+msgctxt "@title:window"
+msgid "Create a QR Code"
+msgstr "Creació de codi QR"
+
+#: src/qml/QrCodeEncoderPage.qml:23
+#, kde-format
+msgid "Image files (*.png *.jpg)"
+msgstr "Fitxers d'imatge (*.png *.jpg)"
+
+#: src/qml/QrCodeEncoderPage.qml:23
+#, kde-format
+msgid "All files (*)"
+msgstr "Tots els fitxers (*)"
+
+#: src/qml/QrCodeEncoderPage.qml:29
+#, kde-format
+msgctxt "@action:intoolbar"
+msgid "Save"
+msgstr "Guarda"
+
+#: src/qml/QrCodeEncoderPage.qml:37
+#, kde-format
+msgid "QR code could not be saved."
+msgstr "No s'ha pogut guardar el codi QR."
+
+#: src/qml/QrCodeEncoderPage.qml:47
+#, kde-format
+msgctxt "@action:intoolbar"
+msgid "Copy"
+msgstr "Copia"
+
+#: src/qml/QrCodeEncoderPage.qml:73
+#, kde-format
+msgctxt "@info:placeholder"
+msgid "Enter text…"
+msgstr "Introduïu el text…"
+
+#: src/qml/QrCodeScannerPage.qml:53
+#, kde-format
+msgid "Scan a Wi-Fi Code"
+msgstr "Escaneja el codi Wi-Fi"
+
+#: src/qml/QrCodeScannerPage.qml:53
+#, kde-format
+msgid "Scan a QR Code"
+msgstr "Escaneja un codi QR"
+
+#: src/qml/QrCodeScannerPage.qml:57
+#, kde-format
+msgid "Light"
+msgstr "Llum"
+
+#: src/qml/QrCodeScannerPage.qml:64 src/qml/QrCodeScannerPage.qml:292
+#, kde-format
+msgid "Select Camera"
+msgstr "Trieu la càmera"
+
+#: src/qml/QrCodeScannerPage.qml:71
+#, kde-format
+msgid "Open Image"
+msgstr "Obri una imatge"
+
+#: src/qml/QrCodeScannerPage.qml:106
+#, kde-format
+msgid "Text found"
+msgstr "S'ha trobat text"
+
+#: src/qml/QrCodeScannerPage.qml:108
+#, kde-format
+msgid "URL found"
+msgstr "S'ha trobat un URL"
+
+#: src/qml/QrCodeScannerPage.qml:110
+#, kde-format
+msgid "Contact found"
+msgstr "S'ha trobat un contacte"
+
+#: src/qml/QrCodeScannerPage.qml:112
+#, kde-format
+msgid "OTP URI found"
+msgstr "S'ha trobat un URI d'OTP"
+
+#: src/qml/QrCodeScannerPage.qml:114
+#, kde-format
+msgid "Binary data found"
+msgstr "S'han trobat dades binàries"
+
+#: src/qml/QrCodeScannerPage.qml:116
+#, kde-format
+msgid "Health certificate found"
+msgstr "S'ha trobat un certificat de salut"
+
+#: src/qml/QrCodeScannerPage.qml:118
+#, kde-format
+msgid "Transport ticket found"
+msgstr "S'ha trobat un bitllet de transport"
+
+#: src/qml/QrCodeScannerPage.qml:120
+#, kde-format
+msgid "ISBN found"
+msgstr "S'ha trobat un ISBN"
+
+#: src/qml/QrCodeScannerPage.qml:122
+#, kde-format
+msgid "International Article Number found"
+msgstr "S'ha trobat un número internacional d'article"
+
+#: src/qml/QrCodeScannerPage.qml:124
+#, kde-format
+msgid "Wi-Fi settings found"
+msgstr "S'ha trobat la configuració de la Wi-Fi"
+
+#: src/qml/QrCodeScannerPage.qml:151
+#, kde-format
+msgid "<binary data>"
+msgstr "<dades binàries>"
+
+#: src/qml/QrCodeScannerPage.qml:186
+#, kde-format
+msgctxt "Connecting to Wi-Fi"
+msgid "Connecting…"
+msgstr "S'està connectant…"
+
+#: src/qml/QrCodeScannerPage.qml:194
+#, kde-format
+msgid "Open"
+msgstr "Obri"
+
+#: src/qml/QrCodeScannerPage.qml:196
+#, kde-format
+msgid "Save Contact"
+msgstr "Guarda el contacte"
+
+#: src/qml/QrCodeScannerPage.qml:198
+#, kde-format
+msgid "Open OTP client"
+msgstr "Obri el client OTP"
+
+# "Open Food Facts" és una marca que ara mateix no té traducció
+#: src/qml/QrCodeScannerPage.qml:200
+#, kde-format
+msgid "Open Food Facts"
+msgstr "Obri «Food Facts»"
+
+#: src/qml/QrCodeScannerPage.qml:202
+#, kde-format
+msgid "Wikipedia Book Sources"
+msgstr "Obris de referència de la Viquipèdia"
+
+#: src/qml/QrCodeScannerPage.qml:204
+#, kde-format
+msgid "Open KDE Itinerary"
+msgstr "Obri en KDE Itinerary"
+
+#: src/qml/QrCodeScannerPage.qml:206
+#, kde-format
+msgid "Open in Vakzination"
+msgstr "Open en Vakzination"
+
+#: src/qml/QrCodeScannerPage.qml:208
+#, kde-format
+msgid "Connect"
+msgstr "Connecta"
+
+#: src/qml/QrCodeScannerPage.qml:277
+#, kde-format
+msgid "Copy to Clipboard"
+msgstr "Copia a dins del porta-retalls"
+
+#: src/qml/QrCodeScannerPage.qml:373
+#, kde-format
+msgctxt "@title:window"
+msgid "Choose an Image File"
+msgstr "Trieu un fitxer d'imatge"
+
+#: src/qml/QrCodeScannerPage.qml:374
+#, kde-format
+msgctxt "Name filter for Image files"
+msgid "Image files (*.jpeg *.jpg *.jxl *.png)"
+msgstr "Fitxers d'imatge (*.jpeg *.jpg *.jxl *.png)"
+
+#: src/qml/QrCodeScannerPage.qml:388
+#, kde-format
+msgid "No QR code found in the image."
+msgstr "No s'ha trobat cap codi QR a la imatge."
+
+#: src/Qrca.cpp:272
+#, kde-format
+msgid "Failed to find wifi device"
+msgstr "Ha fallat mentre es trobava el dispositiu wifi"

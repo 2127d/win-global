@@ -1,0 +1,11 @@
+{
+  "name": "sequoia-component-library",
+  "version": "1.0.0",
+  "app_id": "org.sequoia.ComponentCatalog",
+  "display_name": "Sequoia Component Library",
+  "description": "Explore shared components across all six theme variants",
+  "command": "sequoia-component-catalog",
+  "entry": [
+    "sequoia-component-catalog"
+  ]
+}
