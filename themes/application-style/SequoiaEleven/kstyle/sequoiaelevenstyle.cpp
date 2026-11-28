@@ -1,4 +1,3 @@
-#include "../../../../desktop/glass-material/tooltippolicy.h"
 #include "../../../../desktop/glass-material/glassrim.h"
 /*************************************************************************
  * Copyright (C) 2014 by Hugo Pereira Da Costa <hugo.pereira@free.fr>    *
@@ -915,8 +914,6 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
         return Metrics::SpinBox_FrameWidth;
     case PM_ToolBarFrameWidth:
         return Metrics::ToolBar_FrameWidth;
-    case PM_ToolTipLabelFrameWidth:
-        return Metrics::ToolTip_FrameWidth;
 
     // layout
     case PM_LayoutLeftMargin:
@@ -1419,9 +1416,6 @@ void Style::drawPrimitive(PrimitiveElement element, const QStyleOption *option, 
         break;
     case PE_PanelMenuBar:
         fcn = &Style::emptyPrimitive;
-        break;
-    case PE_PanelTipLabel:
-        fcn = &Style::drawPanelTipLabelPrimitive;
         break;
     case PE_PanelItemViewItem:
         fcn = &Style::drawPanelItemViewItemPrimitive;
@@ -4880,25 +4874,6 @@ bool Style::drawPanelMenuPrimitive(const QStyleOption *option, QPainter *painter
 
     painter->restore();
 
-    return true;
-}
-
-//___________________________________________________________________________________
-bool Style::drawPanelTipLabelPrimitive(const QStyleOption *option, QPainter *painter, const QWidget *widget) const
-{
-    // force registration of widget
-    if (widget && widget->window()) {
-        _shadowHelper->registerWidget(widget->window(), true);
-    }
-
-    const auto rect = QRectF(option->rect).adjusted(.5,.5,-.5,-.5);
-    const auto shape = SequoiaGlass::tooltipShape(SequoiaGlass::tooltipApplicationSection());
-    const qreal radius = SequoiaGlass::tooltipRadius(shape, rect.width(), rect.height());
-    painter->save(); painter->setRenderHint(QPainter::Antialiasing);
-    painter->setPen(Qt::NoPen); painter->setBrush(option->palette.color(QPalette::ToolTipBase));
-    painter->drawRoundedRect(rect,radius,radius);
-    SequoiaGlass::paintRim(painter,rect,radius,.8);
-    painter->restore();
     return true;
 }
 

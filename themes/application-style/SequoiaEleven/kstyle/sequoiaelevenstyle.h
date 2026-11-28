@@ -286,7 +286,6 @@ private:
     bool drawTabBarPanelButtonToolPrimitive(const QStyleOption *, QPainter *, const QWidget *) const;
     bool drawPanelScrollAreaCornerPrimitive(const QStyleOption *, QPainter *, const QWidget *) const;
     bool drawPanelMenuPrimitive(const QStyleOption *, QPainter *, const QWidget *) const;
-    bool drawPanelTipLabelPrimitive(const QStyleOption *, QPainter *, const QWidget *) const;
     bool drawPanelItemViewItemPrimitive(const QStyleOption *, QPainter *, const QWidget *) const;
     bool drawIndicatorCheckBoxPrimitive(const QStyleOption *, QPainter *, const QWidget *) const;
     bool drawIndicatorRadioButtonPrimitive(const QStyleOption *, QPainter *, const QWidget *) const;

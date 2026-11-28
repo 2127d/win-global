@@ -6,7 +6,7 @@ ApplicationWindow {
     id: win; width: 760; height: 560; visible: true; title: "Sequoia standard Qt Quick controls"
     property int activations: 0
     ColumnLayout { anchors.fill: parent; anchors.margins: 26; spacing: 18
-        Label { text: "Standard Qt Quick controls"; font.pixelSize: 24 }
+        Label { objectName: "heading"; text: "Standard Qt Quick controls"; font.pixelSize: 24 }
         Label { text: "No Sequoia component imports or application makeover." }
         RowLayout {
             Button { objectName: "action"; text: "Ordinary button"; onClicked: win.activations++ }

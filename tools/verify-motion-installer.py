@@ -24,8 +24,8 @@ class KWinPaletteTests(unittest.TestCase):
         self.assertEqual(qml_timings(styled, 'ToolTip.qml'), styled)
         plasma = qml_timings((QML / 'org/kde/plasma/components/ToolTip.qml').read_text(),
                              'ToolTip.qml', plasma_controls=True)
-        self.assertIn('sequoiaTooltipCapsule', plasma)
-        self.assertNotIn('backgroundItem.margins', plasma)
+        self.assertNotIn('sequoiaTooltipCapsule', plasma)
+        self.assertEqual(plasma, (QML / 'org/kde/plasma/components/ToolTip.qml').read_text())
 
     def test_installed_effects_accept_the_current_kwin_sources(self):
         source = effect_sources()

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Controls as Controls
 import org.kde.plasma.components as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
@@ -42,6 +43,7 @@ QQC2.AbstractButton {
     contentItem: Item {
         Kirigami.Icon {
             id: appIcon
+            objectName: "startAppIcon"
             source: tile.entry?.decoration || "application-x-executable"
             width: tile.listStyle ? 32 : 36
             height: width
@@ -69,9 +71,18 @@ QQC2.AbstractButton {
             elide: Text.ElideRight
         }
     }
-    QQC2.ToolTip.visible: hovered && !contextMenu.opened
-    QQC2.ToolTip.delay: 800
-    QQC2.ToolTip.text: description ? text + "\n" + description : text
+    // Keep placement in this menu window and anchor it to this tile's icon.
+    // The attached singleton can be shared with controls in other Plasma windows.
+    QQC2.ToolTip {
+        objectName: "startAppToolTip"
+        parent: appIcon
+        popupType: Controls.Popup.Item
+        x: Math.round((appIcon.width - width) / 2)
+        y: -height - Kirigami.Units.smallSpacing
+        visible: tile.hovered && tile.enabled && tile.visible && tile.menu.opened && !contextMenu.opened
+        delay: 800
+        text: tile.description ? tile.text + "\n" + tile.description : tile.text
+    }
     TapHandler {
         acceptedButtons: Qt.RightButton
         onTapped: if (tile.allowPin && tile.favoriteId) contextMenu.popup()

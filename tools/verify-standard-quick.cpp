@@ -34,8 +34,8 @@ int main(int argc, char **argv) {
     palette.setColor(QPalette::Button, dark ? QColor("#303135") : QColor("#ffffff"));
     for (auto role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText})
         palette.setColor(role, dark ? QColor("#f2f3f5") : QColor("#24262b"));
-    palette.setColor(QPalette::Highlight, QColor("#74a7e7"));
-    palette.setColor(QPalette::HighlightedText, QColor("#101820"));
+    palette.setColor(QPalette::Highlight, dark ? QColor("#8db3ff") : QColor("#2463d4"));
+    palette.setColor(QPalette::HighlightedText, dark ? QColor("#15213a") : QColor("#ffffff"));
     app.setPalette(palette);
     QQmlApplicationEngine engine;
     engine.load(QUrl::fromLocalFile(parser.value("qml")));
@@ -47,6 +47,8 @@ int main(int argc, char **argv) {
         require(result, name); return result;
     };
     QTest::qWait(150);
+    require((item("heading")->property("color").value<QColor>().lightnessF() > .5) == dark,
+            "Quick foreground did not follow the test's system color scheme");
     item("action")->forceActiveFocus(); QTest::keyClick(window, Qt::Key_Space);
     require(window->property("activations").toInt() == 1, "Button keyboard activation failed");
     auto disabled = item("disabled");

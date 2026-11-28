@@ -1,4 +1,3 @@
-#include "../../../../desktop/glass-material/tooltippolicy.h"
 #include "../../../../desktop/glass-material/glassrim.h"
 /*************************************************************************
  * Copyright (C) 2014 by Hugo Pereira Da Costa <hugo.pereira@free.fr>    *
@@ -222,7 +221,7 @@ bool ShadowHelper::eventFilter(QObject *object, QEvent *event)
 TileSet ShadowHelper::shadowTiles(QWidget *widget)
 {
     CompositeShadowParams params = lookupShadowParams(StyleConfigData::shadowSize());
-    const qreal frameRadius = isToolTip(widget) ? SequoiaGlass::tooltipRadius(SequoiaGlass::tooltipShape(SequoiaGlass::tooltipApplicationSection()), widget->width(), widget->height())
+    const qreal frameRadius = isToolTip(widget) ? 0.0
         : isMenu(widget) ? Metrics::Menu_SurfaceRadius
         : FilePicker::popupRadius(widget) ? FilePicker::popupRadius(widget) : _helper.frameRadius();
 

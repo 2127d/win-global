@@ -18,7 +18,7 @@ parser.add_argument('--show', action='store_true')
 args = parser.parse_args()
 args.output.mkdir(parents=True, exist_ok=True)
 state = tempfile.TemporaryDirectory(prefix='sequoia-standard-controls-')
-os.environ.update(XDG_CONFIG_HOME=state.name, XDG_DATA_HOME=state.name,
+os.environ.update(XDG_CONFIG_HOME=state.name, XDG_CONFIG_DIRS=state.name, XDG_DATA_HOME=state.name,
                   QT_QPA_PLATFORMTHEME='generic', QT_STYLE_OVERRIDE='SequoiaElevenGlass' if args.glass else 'SequoiaEleven',
                   QT_PLUGIN_PATH=str(args.plugins.resolve()))
 if not args.show:
@@ -28,6 +28,10 @@ if not args.show:
 for key in ('QML_IMPORT_PATH', 'QML2_IMPORT_PATH', 'QT_QUICK_CONTROLS_STYLE'):
     os.environ.pop(key, None)
 (Path(state.name) / 'sequoiaelevenrc').write_text('[Common]\nSunkenEffect=false\n[Style]\nAnimationsEnabled=false\n[Windeco]\nGlassRimIntensity=100\n')
+# Kirigami and native header palettes read KColorScheme, not QApplication's
+# overrides. Give both toolkits the same isolated system color scheme.
+scheme = Path(__file__).resolve().parents[1] / 'themes/color-schemes' / ('SequoiaElevenDark.colors' if args.dark else 'SequoiaElevenLight.colors')
+(Path(state.name) / 'kdeglobals').write_text(scheme.read_text())
 if args.quick:
     import subprocess
     if not args.quick_runner:
@@ -55,7 +59,8 @@ for role, color in [(QPalette.Window, '#252629' if args.dark else '#f2f3f5'),
                     (QPalette.WindowText, '#f2f3f5' if args.dark else '#24262b'),
                     (QPalette.Text, '#f2f3f5' if args.dark else '#24262b'),
                     (QPalette.ButtonText, '#f2f3f5' if args.dark else '#24262b'),
-                    (QPalette.Highlight, '#74a7e7'), (QPalette.HighlightedText, '#101820')]:
+                    (QPalette.Highlight, '#8db3ff' if args.dark else '#2463d4'),
+                    (QPalette.HighlightedText, '#15213a' if args.dark else '#ffffff')]:
     palette.setColor(role, QColor(color))
 app.setPalette(palette)
 stem = ('quick' if args.quick else 'widgets') + ('-dark' if args.dark else '-light') + ('-glass' if args.glass else '-solid')

@@ -130,11 +130,7 @@ def dock_task(text):
 
 def qml_timings(text, name, *, plasma_controls=False):
     if name == 'ToolTip.qml':
-        # Desktop tooltips already carry the shared visual policy. Only the
-        # stock Plasma module uses FrameSvg margins and needs this conversion.
-        if plasma_controls:
-            from tooltip_styles import plasma
-            return plasma(text)
+        # Preserve the platform tooltip appearance and timing.
         return text
     if name == 'Menu.qml':
         # Preserve the native menu's input/positioning; only its transition changes.

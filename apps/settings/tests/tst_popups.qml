@@ -31,10 +31,10 @@ Item {
             button.C.ToolTip.show(data.label, 0);
             const tip = button.C.ToolTip.toolTip;
             tryCompare(tip, "visible", true);
-            compare(tip.background.objectName, "sequoiaTooltipCapsule");
-            compare(tip.background.radius, Math.min(tip.background.width, tip.background.height) / 2);
+            verify(tip.background.objectName !== "sequoiaTooltipCapsule");
+            compare(tip.background.radius, K.Units.cornerRadius);
+            compare(tip.padding, 6);
             compare(tip.leftInset, 0); compare(tip.topInset, 0);
-            verify(tip.background.antialiasing);
             wait(200);
             let image = grabImage(tip.background);
             verify(image.width > 0 && image.height > 0);

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install the Sequoia dialog and per-section tooltip policy with atomic backups."""
+"""Restore standard tooltips and update the Sequoia dialog with atomic backups."""
 import hashlib,json,os,shutil,tempfile
 from datetime import datetime
 from pathlib import Path
@@ -45,4 +45,4 @@ for path,data in updates.items():
     path.parent.mkdir(parents=True,exist_ok=True)
     fd,name=tempfile.mkstemp(prefix='.tooltip-policy-',dir=path.parent);os.close(fd)
     pending=Path(name);pending.write_bytes(data);pending.chmod(path.stat().st_mode&0o777 if path.exists() else 0o644);pending.replace(path)
-print('Installed Sequoia dialog and tooltip policy. Backup:',backup)
+print('Restored standard tooltips and updated the Sequoia dialog. Backup:',backup)
