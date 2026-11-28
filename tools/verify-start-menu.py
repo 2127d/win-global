@@ -225,6 +225,50 @@ KSvg.FrameSvgItem {
         assert popup.property('visible') and popup_eval('mainItem.opened')
         QTest.qWait(20)
         assert popup_pages.property('currentItem') == home
+    # App tooltips belong to their icon and stay in the native Start window.
+    # Test separate tiles/layouts after repeated close/open cycles, when an
+    # attached singleton can otherwise retain a different popup's placement.
+    def app_tiles(item):
+        result = []
+        for child in item.childItems():
+            if child.objectName() == 'startAppTile':
+                result.append(child)
+            result.extend(app_tiles(child))
+        return result
+
+    for layout in (2, 1):
+        popup.setProperty('popupWidth', defaults['menuWidth'] - (40 if layout == 1 else 0))
+        cfg.insert('appView', layout)
+        QTest.qWait(150)
+        candidates = []
+        for tile in app_tiles(popup.property('mainItem')):
+            icon = tile.findChild(QObject, 'startAppIcon')
+            point = icon.mapToScene(QPointF(icon.width() / 2, icon.height() / 2))
+            if tile.isVisible() and 100 < point.y() < popup.height() - 100:
+                candidates.append((tile, icon, point))
+        assert len(candidates) >= 2
+        for tile, icon, point in (candidates[0], candidates[-1]):
+            tip = tile.findChild(QObject, 'startAppToolTip')
+            assert tip is not None and tip.property('parent') == icon
+            tip.setProperty('delay', 10)
+            QTest.mouseMove(popup, point.toPoint())
+            QTest.qWait(350)
+            assert tile.property('hovered') and tip.property('opened')
+            background = tip.property('background')
+            origin = background.mapToGlobal(QPointF())
+            anchor = icon.mapToGlobal(QPointF())
+            assert origin.x() <= anchor.x() + icon.width()
+            assert origin.x() + background.width() >= anchor.x(), (layout, tile.property('text'), origin, background.width(), anchor, popup.x(), popup.y(), popup.width(), popup.height(), icon.mapToScene(QPointF()), background.mapToScene(QPointF()))
+            gap = anchor.y() - origin.y() - background.height()
+            assert -1 <= gap <= 16, (layout, gap, origin, anchor)
+            QTest.mouseMove(popup, QPointF(8, 8).toPoint())
+            QTest.qWait(400)
+            assert not tip.property('visible')
+            tip.setProperty('delay', 800)
+    popup.setProperty('popupWidth', defaults['menuWidth'])
+    QTest.qWait(100)
+    print('PASS: app tooltips follow each hovered icon in the native popup, across grid/list layouts and reopen cycles')
+
     # Click the actual controls and verify separate themed popup windows.
     selector = popup.findChild(QObject, 'appViewSelector')
     view_menu = popup.findChild(QObject, 'startViewMenu')

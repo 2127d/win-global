@@ -40,6 +40,15 @@ own installer and `dist/` runtime archives. Installed desktop launchers are
 **Sequoia Component Library** and **Sequoia Motion Lab**. The paths under this
 checkout are compatibility entry points and links.
 
+Installing from a source checkout requires those sibling projects too. In
+particular, `desktop/components/library` links to
+`../apps/sequoia-component-library`, which must contain `CMakeLists.txt`.
+Copying only `win-global` or downloading its GitHub source archive does not
+include that dependency. For installation on another computer, use
+`dist/Sequoia-Eleven-Installer.tar.xz`, produced by
+`python3 tools/export-installer.py` from a complete development checkout; it
+embeds the shared sources as real directories. Extract the entire archive.
+
 ## Shared application components
 
 The [Sequoia component library](desktop/components/library/README.md) provides

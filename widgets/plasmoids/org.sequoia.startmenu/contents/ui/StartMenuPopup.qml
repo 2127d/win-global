@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
 
@@ -44,6 +45,14 @@ PlasmaCore.Dialog {
     }
     mainItem: StartMenu {
         id: menu
+        // Plasma creates this window before assigning its final content size.
+        // Keep the Controls overlay aligned to the window after that resize;
+        // otherwise its stale centered origin displaces every item-based tooltip.
+        Binding {
+            target: menu.Controls.Overlay.overlay
+            property: "anchors.fill"
+            value: popup.contentItem
+        }
         configuration: popup.configuration
         backend: popup.backend
         opened: popup.opened

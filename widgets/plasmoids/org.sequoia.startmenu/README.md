@@ -29,6 +29,7 @@ For an existing installation, use `--upgrade` instead of `--install`. Right-clic
 - Right-click an app to pin or unpin it and move it earlier or later. The **Pinned apps** settings page also provides ordering controls. Pins are stored separately for each widget instance.
 - **Show all** and category buttons navigate with a leftward slide. **Back** also slides left, as requested. These are button-driven transitions, not touch gestures.
 - Opening and closing slide from/to the taskbar edge using Plasma’s Sliding Popups effect, keeping the contents, background, shadow, and blur together. KWin owns the animation and releases its retained surface and forced blur at completion; the widget never delays hiding an empty native window. Desktop animation speed controls this slide; disabling widget animations removes the slide hint. Launching an app shrinks its tile. The **Animations** settings page controls page-transition duration, launch feedback, and reduced motion, with a preview.
+- App tooltips appear directly above the hovered icon in pinned, recommended, search, grid, list, and category results. They follow scrolling and close when the pointer leaves, a context menu opens, or Start closes.
 - Type to search installed apps, settings, indexed files, and recent documents. File results depend on the corresponding Plasma search providers.
 - Escape clears search, returns to the main page, or closes the menu. Alt+Left returns to the main page. Tab/Shift+Tab and Enter activate controls without a mouse.
 - Power actions use Plasma's session backend and its normal confirmation behavior.
@@ -44,6 +45,7 @@ From the repository root:
 ```sh
 python3 tools/build-start-menu.py
 python3 tools/verify-start-menu.py
+QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software /usr/lib64/qt6/bin/qmltestrunner -input widgets/plasmoids/org.sequoia.startmenu/tests/tst_tooltips.qml
 SEQUOIA_START_TEST_BACKEND=rhi python3 tools/verify-start-menu-native.py
 SEQUOIA_START_TEST_MODE=dark SEQUOIA_START_TEST_BACKEND=rhi python3 tools/verify-start-menu-native.py
 python3 dist/widgets/install-widgets.py --folder dist/widgets --check

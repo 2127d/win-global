@@ -10,6 +10,14 @@ import subprocess
 def build(root, destination, fingerprints, replace):
     module = destination / 'org/kde/newstuff'
     library = (root / 'desktop/components/library').resolve()
+    if not (library / 'CMakeLists.txt').is_file():
+        raise RuntimeError(
+            f'Missing Sequoia component library sources: {library}/CMakeLists.txt. '
+            'The desktop/components/library link requires the separate '
+            'apps/sequoia-component-library project beside win-global. '
+            'Restore that project, or use the portable Sequoia-Eleven-Installer.tar.xz '
+            'archive, which embeds the sources in desktop/components/library. '
+            'A win-global checkout or GitHub source archive alone is insufficient.')
     build_dir = library / '.build'
     subprocess.run(['cmake', '-S', str(library), '-B', str(build_dir), '-G', 'Ninja',
                     '-DCMAKE_BUILD_TYPE=Release'], check=True, stdout=subprocess.DEVNULL)

@@ -119,6 +119,13 @@ def main():
     for entry in PAYLOAD:
         if not (ROOT / entry).exists():
             raise RuntimeError(f'Missing installer source: {entry}')
+    # A broken compatibility link would otherwise be filtered out and silently
+    # omitted, leaving an archive that fails only on the recipient's machine.
+    for entry in EMBEDDED_SOURCES:
+        if not (ROOT / entry).is_dir():
+            raise RuntimeError(f'Missing embedded installer source: {entry} -> {(ROOT / entry).resolve()}')
+    if not (ROOT / 'desktop/components/library/CMakeLists.txt').is_file():
+        raise RuntimeError('Missing embedded component library CMakeLists.txt; restore the complete sources before exporting.')
     with tempfile.TemporaryDirectory(prefix='.installer-export-', dir=output.parent) as temporary:
         incoming = Path(temporary) / output.name
         with tarfile.open(incoming, 'w:xz', preset=6, dereference=False) as archive:
