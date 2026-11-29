@@ -5,6 +5,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+import spectacle_pacing
+
 from installer_platform import (APPS, COMPONENTS, DISTROS, app_problem,
                                 install_dependencies, login_available, packages_for, resolve_components, run)
 
@@ -25,7 +27,7 @@ def main():
         print('Components:', ', '.join(args.components) or 'None')
         print('App makeovers:', ', '.join(args.apps) or 'None')
         print('Dependencies:', ' '.join(packages_for(args.distro, args.components, args.apps)) or 'None')
-        print('Final step: Restart Plasma shell')
+        print('Final step: ' + ('Reopen Spectacle' if set(args.components) == {'capture-fix'} and not args.apps else 'Restart Plasma shell'))
         return
     # Reject incompatible forks before any packages or theme files are changed.
     if 'login' in args.components and not login_available():
@@ -34,6 +36,10 @@ def main():
         problem = app_problem(app)
         if problem:
             raise RuntimeError(problem)
+    if 'capture-fix' in args.components and not spectacle_pacing.applicable():
+        args.components.remove('capture-fix')
+        if not args.components and not args.apps:
+            return
     print('STEP: Installing dependencies', flush=True)
     install_dependencies(args.distro, args.components, args.apps)
     for app in args.apps:
@@ -50,9 +56,10 @@ def main():
         script = {'settings': 'install-settings-navigation.py', 'gwenview': 'install-gwenview.py', 'kcalc': 'install-kcalc.py', 'kweather': 'install-kweather.py', 'qrca': 'install-qrca.py'}[app]
         run([sys.executable, '-u', str(ROOT / 'tools' / script)])
         print('COMPLETED: ' + APPS[app][0], flush=True)
-    print('STEP: Restarting Plasma shell', flush=True)
-    run(['systemctl', '--user', 'restart', 'plasma-plasmashell.service'])
-    print('COMPLETED: Plasma shell restarted', flush=True)
+    if set(args.components) != {'capture-fix'} or args.apps:
+        print('STEP: Restarting Plasma shell', flush=True)
+        run(['systemctl', '--user', 'restart', 'plasma-plasmashell.service'])
+        print('COMPLETED: Plasma shell restarted', flush=True)
 
 if __name__ == '__main__':
     try:

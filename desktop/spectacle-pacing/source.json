@@ -1,0 +1,7 @@
+{
+  "version": "6.8.3",
+  "upstream": "https://invent.kde.org/plasma/kpipewire",
+  "commit": "f30b39c53092673d136660c8deaf24d3935723eb",
+  "archive_sha256": "29d501e0698b8d3ec5e1ed734fddda0d02b24e8e8a236c03b166d23a5a1fd196",
+  "patch_sha256": "d595e996524ed8cdd8e7f7c23bbae09655f20bdfc20c06de98c5f6684199e126"
+}

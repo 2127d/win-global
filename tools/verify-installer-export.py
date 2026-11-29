@@ -26,7 +26,10 @@ def main():
                          'themes/wallpapers/MichiganGlass/contents/images/3440x1440.png',
                          'themes/wallpapers/MichiganGlass/contents/images_dark/3440x1440.png',
                          'themes/wallpapers/MichiganGlassNatural/metadata.json',
-                         'themes/wallpapers/MichiganGlassNatural/contents/images/3440x1440.png'):
+                         'themes/wallpapers/MichiganGlassNatural/contents/images/3440x1440.png',
+                         'desktop/spectacle-pacing/vendor/kpipewire-6.8.3.tar.xz',
+                         'desktop/spectacle-pacing/kpipewire-nanosecond-pacing.patch',
+                         'desktop/spectacle-pacing/launch-spectacle.py', 'tools/spectacle_pacing.py'):
             assert (project / relative).is_file(), relative
         for name in ('settings', 'gwenview', 'kcalc', 'kweather', 'qrca'):
             assert list((project / 'apps' / name).glob('*/CMakeLists.txt')), name
@@ -46,7 +49,7 @@ def main():
         env['DBUS_SESSION_BUS_ADDRESS'] = 'unix:path=' + str(base / 'no-live-session')
         for name in ('DISPLAY', 'WAYLAND_DISPLAY', 'LD_PRELOAD', 'QT_PLUGIN_PATH', 'QML_IMPORT_PATH', 'PYTHONPATH'):
             env.pop(name, None)
-        for script in ('verify-gtk-icons.py', 'verify-theme-installer.py', 'verify-installer-gui.py',
+        for script in ('verify-spectacle-pacing.py', 'verify-gtk-icons.py', 'verify-theme-installer.py', 'verify-installer-gui.py',
                        'verify-uninstaller-gui.py', 'verify-desktop-layout.py'):
             subprocess.run(['python3', str(project / 'tools' / script)], cwd=base,
                            env=env, check=True, timeout=900)

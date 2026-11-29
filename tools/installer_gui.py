@@ -49,6 +49,11 @@ DETAILS = {
     'quick-style': ('Install shared Sequoia surfaces and controls for supported KDE Qt Quick applications, '
                     'with reversible application launchers.\n\n'
                     'Close and reopen affected applications from the application menu after installation.'),
+    'capture-fix': ('Improve Spectacle recording smoothness with the KPipeWire 6.8.3 frame-pacing fix. '
+                    'Other KPipeWire versions and computers without Spectacle are skipped.\n\n'
+                    'Builds for your computer and affects only Spectacle. Close Spectacle completely and reopen it after installation. '
+                    'System library updates automatically disable the fix until this component is rebuilt. '
+                    'Remove it through the uninstaller to restore the previous launcher. Hardware encoding still requires working drivers.'),
     'login': ('Install the login-screen theme for Plasma Login Manager. This requires administrator permission '
               'and does not replace SDDM.\n\nThe new login screen takes effect after reboot.'),
     'modal-dimming': ('Build and enable the KWin effect that dims windows behind modal dialogs. Requires Plasma 6.7 or newer '
@@ -239,7 +244,9 @@ class InstallerWindow(QMainWindow):
                 text += '\n\nUnavailable on this computer: Plasma Login Manager is not installed. Choose Skip to continue.'
             packages = packages_for(distro, components, apps) if distro in DISTROS else []
             text += '\n\nDependencies (only missing packages are installed):\n' + (', '.join(packages) or 'None')
-            text += '\n\nAdministrator permission is requested only when needed. The desktop shell restarts after this page installs.'
+            text += '\n\nAdministrator permission is requested only when needed.'
+            if step.key != 'capture-fix':
+                text += ' The desktop shell restarts after this page installs.'
             widgets = self.step_widgets[step.key]
             widgets['details'].setPlainText(text)
             if step.state == 'installed':
@@ -343,8 +350,11 @@ class InstallerWindow(QMainWindow):
         success = code == 0 and exit_status == QProcess.NormalExit
         widgets['progress'].setRange(0, 1)
         widgets['progress'].setValue(1 if success else 0)
-        step.state = 'installed' if success else 'failed'
-        if success:
+        skipped = success and ('SKIPPED: ' + step.key) in self.attempt_output.splitlines()
+        step.state = 'skipped' if skipped else 'installed' if success else 'failed'
+        if skipped:
+            widgets['log'].appendPlainText('\nThis component is not applicable on this computer. Choose Skip to continue.')
+        elif success:
             components, apps = self.selection(step)
             for other in self.install_steps:
                 if other is not step and other.kind == 'component' and other.key in components and other.state != 'installed':

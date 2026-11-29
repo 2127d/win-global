@@ -151,6 +151,16 @@ class WizardTests(unittest.TestCase):
         self.window.go_back()
         self.assertEqual(self.window.current_step().state, 'failed')
 
+    def test_unsupported_recording_fix_is_skipped_not_installed(self):
+        self.visit('capture-fix')
+        self.assertIn('KPipeWire 6.8.3', self.window.step_widgets['capture-fix']['details'].toPlainText())
+        self.start_fake()
+        self.window.attempt_output = 'Skipping Spectacle recording fix: Unsupported version\nSKIPPED: capture-fix\n'
+        self.finish_fake()
+        self.assertEqual(self.window.current_step().state, 'skipped')
+        self.assertEqual(self.window.next.text(), 'Skip')
+        self.assertNotIn('Installation complete.', self.window.all_logs())
+
     def test_failed_process_start_reenables_controls(self):
         self.visit('fonts')
         self.start_fake()

@@ -1,0 +1,155 @@
+diff --git a/autotests/TestEncoder.cpp b/autotests/TestEncoder.cpp
+index 5c906ac..d14a736 100644
+--- a/autotests/TestEncoder.cpp
++++ b/autotests/TestEncoder.cpp
+@@ -53,6 +53,15 @@ public:
+     }
+ };
+ 
++class CountingEncoder : public Encoder
++{
++public:
++    explicit CountingEncoder(PipeWireProduce *produce) : Encoder(produce) {}
++    bool initialize(const QSize &) override { return true; }
++    bool filterFrame(const PipeWireFrame &) override { ++accepted; return true; }
++    int accepted = 0;
++};
++
+ // This is a pretty simple smoke test that verifies all the encoders can
+ // initialize properly. This verifies that things like filter chains are correct.
+ class TestEncoder : public QObject
+@@ -64,6 +73,53 @@ private Q_SLOTS:
+         m_produce = std::make_unique<TestProduce>();
+     }
+ 
++    void testFramePacing_data()
++    {
++        QTest::addColumn<int>("sourceRate");
++        QTest::addColumn<int>("numerator");
++        QTest::addColumn<int>("denominator");
++        QTest::addColumn<int>("samples");
++        QTest::addColumn<int>("expected");
++        QTest::addRow("60Hz") << 60 << 60 << 1 << 600 << 600;
++        QTest::addRow("30Hz") << 30 << 60 << 1 << 300 << 300;
++        QTest::addRow("200Hz-to-60") << 200 << 60 << 1 << 2000 << 600;
++        QTest::addRow("fractional-59.94") << 0 << 60000 << 1001 << 600 << 600;
++    }
++
++    void testFramePacing()
++    {
++        QFETCH(int, sourceRate);
++        QFETCH(int, numerator);
++        QFETCH(int, denominator);
++        QFETCH(int, samples);
++        QFETCH(int, expected);
++        TestProduce produce;
++        auto encoder = std::make_unique<CountingEncoder>(&produce);
++        auto counter = encoder.get();
++        produce.m_encoder = std::move(encoder);
++        produce.setMaxFramerate({quint32(numerator), quint32(denominator)});
++        for (int i = 0; i < samples; ++i) {
++            PipeWireFrame frame{};
++            const auto timestamp = sourceRate ? 1'000'000'000LL * i / sourceRate
++                                             : 1'000'000'000LL * i * denominator / numerator;
++            frame.presentationTimestamp = std::chrono::nanoseconds(timestamp);
++            produce.processFrame(frame);
++            produce.m_pendingFilterFrames = 0;
++            const int count = counter->accepted;
++            produce.processFrame(frame); // duplicate timestamps must stay rejected
++            QCOMPARE(counter->accepted, count);
++        }
++        QCOMPARE(counter->accepted, expected);
++        // Long gaps resume immediately without allowing a burst of catch-up frames.
++        PipeWireFrame resumed{};
++        resumed.presentationTimestamp = std::chrono::seconds(60);
++        produce.processFrame(resumed);
++        QCOMPARE(counter->accepted, expected + 1);
++        resumed.presentationTimestamp = std::chrono::seconds(60) + std::chrono::milliseconds(1);
++        produce.processFrame(resumed);
++        QCOMPARE(counter->accepted, expected + 1);
++    }
++
+     void testEncoder_data()
+     {
+         QTest::addColumn<std::shared_ptr<Encoder>>("encoder");
+diff --git a/src/pipewireproduce.cpp b/src/pipewireproduce.cpp
+index 1b10528..0e737a6 100644
+--- a/src/pipewireproduce.cpp
++++ b/src/pipewireproduce.cpp
+@@ -136,6 +136,7 @@ Fraction PipeWireProduce::maxFramerate() const
+ void PipeWireProduce::setMaxFramerate(const Fraction &framerate)
+ {
+     m_maxFramerate = framerate;
++    m_nextFrameTimestamp.reset();
+ 
+     if (m_stream) {
+         m_stream->setMaxFramerate(framerate);
+@@ -272,6 +273,7 @@ void PipeWireProduce::discardFrameState()
+ {
+     // The queues contain work for the old encoder, which was just destroyed.
+     m_lastDroppedFrame = {};
++    m_nextFrameTimestamp.reset();
+     m_pendingFilterFrames = 0;
+     m_pendingEncodeFrames = 0;
+ }
+@@ -714,17 +716,22 @@ void PipeWireProduce::processFrame(const PipeWireFrame &frame)
+     }
+ 
+     auto pts = framePts(frame.presentationTimestamp);
+-    // Always accept the first frame: it carries the initial screen content
+-    // and, for a static screen, may be the only frame ever delivered.
+-    if (m_previousPts >= 0) {
+-        if (pts <= m_previousPts) {
+-            return;
+-        }
+-
+-        auto frameTime = 1000.0 / (m_maxFramerate.numerator / m_maxFramerate.denominator);
+-        if ((pts - m_previousPts) < frameTime) {
+-            return;
+-        }
++    // Keep timestamp ordering in the encoder's time base, but rate-limit in
++    // the original nanosecond time base. Integer milliseconds alternate 16/17
++    // at 60 Hz, so comparing them to 16.666 ms drops one third of the frames.
++    if (m_previousPts >= 0 && pts <= m_previousPts) {
++        return;
++    }
++    const auto timestamp = frame.presentationTimestamp;
++    const auto interval = m_maxFramerate.numerator && m_maxFramerate.denominator
++        ? std::chrono::nanoseconds(1'000'000'000LL * m_maxFramerate.denominator / m_maxFramerate.numerator)
++        : std::chrono::nanoseconds::zero();
++    // Half an encoder tick accommodates source jitter without letting it
++    // accumulate: accepted frames advance an absolute deadline.
++    constexpr auto tolerance = std::chrono::microseconds(500);
++    if (timestamp && m_nextFrameTimestamp && interval.count() > 0
++        && *timestamp + tolerance < *m_nextFrameTimestamp) {
++        return;
+     }
+ 
+     if (m_encoderPaused) {
+@@ -752,6 +759,14 @@ void PipeWireProduce::processFrame(const PipeWireFrame &frame)
+ 
+     m_pendingFilterFrames++;
+     m_previousPts = pts;
++    if (timestamp && interval.count() > 0) {
++        if (!m_nextFrameTimestamp) {
++            m_nextFrameTimestamp = *timestamp + interval;
++        } else {
++            const auto missedIntervals = std::max<int64_t>(0, (*timestamp + tolerance - *m_nextFrameTimestamp) / interval);
++            *m_nextFrameTimestamp += (missedIntervals + 1) * interval;
++        }
++    }
+ 
+     m_passthroughCondition.notify_all();
+ }
+diff --git a/src/pipewireproduce_p.h b/src/pipewireproduce_p.h
+index 9db9caf..155d62b 100644
+--- a/src/pipewireproduce_p.h
++++ b/src/pipewireproduce_p.h
+@@ -238,6 +238,7 @@ public:
+     std::atomic_bool m_deactivated = false;
+ 
+     int64_t m_previousPts = -1;
++    std::optional<std::chrono::nanoseconds> m_nextFrameTimestamp;
+ 
+     std::atomic_int m_pendingFilterFrames = 0;
+     std::atomic_int m_pendingEncodeFrames = 0;

@@ -20,6 +20,7 @@ import widget_payload
 import shell_overrides
 import modal_dimming
 import gtk_icons
+import spectacle_pacing
 from login_payload import FILES as LOGIN_FILES, stage as stage_login
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -379,11 +380,15 @@ def main():
     if action == 'install':
         if 'login' in args.components and not login_available():
             raise RuntimeError('The login theme requires Plasma Login Manager. Deselect the login screen on systems using SDDM.')
+        if 'capture-fix' in args.components and not spectacle_pacing.applicable():
+            args.components.remove('capture-fix')
+            if not args.components:
+                return
         if not args.skip_deps:
             dependencies(args.distro, args.components)
         perform(args)
         live_prefix = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local/share').absolute()
-        if not args.skip_restart and args.system_root == Path('/') and args.prefix == live_prefix:
+        if not args.skip_restart and set(args.components) != {'capture-fix'} and args.system_root == Path('/') and args.prefix == live_prefix:
             print('STEP: Restarting Plasma shell', flush=True)
             run('systemctl', '--user', 'restart', 'plasma-plasmashell.service')
             print('COMPLETED: Plasma shell restarted', flush=True)
@@ -419,6 +424,7 @@ def archive_native_style_overrides(prefix, system_root):
 
 def perform(args):
     receipt = Receipt(args.prefix, USER_STATE, user_allowed)
+    capture_config = spectacle_pacing.config_home() if spectacle_pacing.live_install(args.prefix, args.system_root) else None
     if args.action == 'uninstall':
         removing_quick = ('quick-style' in args.components and
                           'sequoia-eleven/quick-islands/installation.json' in receipt.data['files'])
@@ -444,9 +450,13 @@ def perform(args):
             modal_dimming.check_restore(args.prefix)
         if 'icons' in args.components and gtk_icons.live_install(args.prefix, args.system_root):
             gtk_icons.check_restore(args.prefix)
+        if 'capture-fix' in args.components:
+            spectacle_pacing.remove(args.prefix, capture_config, check=True, force=args.force)
         if args.check:
             print('Removal checks passed.')
             return
+        if 'capture-fix' in args.components:
+            spectacle_pacing.remove(args.prefix, capture_config, force=args.force)
         if 'icons' in args.components and gtk_icons.live_install(args.prefix, args.system_root):
             gtk_icons.restore(args.prefix)
         if 'modal-dimming' in args.components:
@@ -498,6 +508,8 @@ def perform(args):
             stage_login(native)
         if 'widgets' in components:
             widget_payload.stage(native, PLUGINDIR)
+        capture_stage = (spectacle_pacing.prepare(stage / 'spectacle-pacing', args.prefix, capture_config, args.force)
+                         if 'capture-fix' in components else None)
         validate_system_payload(native, components)
         receipt.validate(incoming, args.force, scope=lambda name: name in incoming or scope(name))
         obsolete = legacy_files(args.prefix, components) if not receipt.manifest.exists() else ()
@@ -511,6 +523,7 @@ def perform(args):
             receipt.install(user, force=args.force,
                             original_overrides=original_user_files(user, stage), obsolete=obsolete,
                             scope=lambda name: user_scope(name, components))
+        spectacle_pacing.install(capture_stage, args.prefix, capture_config, args.force)
     live_prefix = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local/share').absolute()
     if 'widgets' in components and args.system_root == Path('/') and args.prefix == live_prefix:
         # An old user-level copy wins over the freshly rebuilt native package.

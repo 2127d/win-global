@@ -24,6 +24,7 @@ COMPONENTS = {
     'global-theme': ('Global Theme, desktop layout & splash', 'Coordinated presets and top bar/dock layout. Includes the styles, colors, icons, wallpaper, fonts and widgets referenced by the presets.'),
     'lockscreen': ('Lock screen', 'Clock, password field and media controls.'),
     'quick-style': ('Qt Quick application styling', 'Shared KDE application surfaces and switches.'),
+    'capture-fix': ('Spectacle recording fix', 'Smoother recording with KPipeWire 6.8.3. Builds a private fix for Spectacle; other versions are skipped.'),
     'login': ('Login screen', 'Requires the existing Plasma Login Manager; takes effect after reboot.'),
     'modal-dimming': ('Modal dimming', 'Optional KWin effect for coordinated dialog and title-bar dimming. Requires Plasma 6.7 or newer; embedded popups need app integration.'),
 }
@@ -139,8 +140,19 @@ def packages_for(distro, components, apps=()):
     selected = set(resolve_components(components))
     apps = set(apps)
     packages = []
-    if selected & NATIVE or selected & {'login', 'widgets', 'modal-dimming'} or apps:
+    if selected & NATIVE or selected & {'login', 'widgets', 'modal-dimming', 'capture-fix'} or apps:
         packages += BUILD[distro] + ['gettext']
+    if 'capture-fix' in selected:
+        packages += {
+            'fedora': ['patch', *(f'pkgconfig({name})' for name in (
+                'libavcodec', 'libavutil', 'libavformat', 'libavfilter', 'libswscale',
+                'libpipewire-0.3', 'libva', 'libva-drm', 'gbm', 'epoxy', 'libdrm', 'egl'))],
+            'arch': ['patch', 'ffmpeg', 'pipewire', 'libva', 'mesa', 'libepoxy', 'libdrm', 'libglvnd'],
+            'ubuntu': ['patch', 'libavcodec-dev', 'libavutil-dev', 'libavformat-dev', 'libavfilter-dev',
+                       'libswscale-dev', 'libpipewire-0.3-dev', 'libva-dev', 'libgbm-dev', 'libepoxy-dev', 'libdrm-dev', 'libegl-dev'],
+            'debian': ['patch', 'libavcodec-dev', 'libavutil-dev', 'libavformat-dev', 'libavfilter-dev',
+                       'libswscale-dev', 'libpipewire-0.3-dev', 'libva-dev', 'libgbm-dev', 'libepoxy-dev', 'libdrm-dev', 'libegl-dev'],
+        }[distro]
     if 'modal-dimming' in selected:
         packages += {'fedora': ['kwin-devel', 'libepoxy-devel', 'libdrm-devel', 'vulkan-loader-devel', 'qt6-qttools'],
                      'arch': ['kwin', 'libepoxy', 'libdrm', 'vulkan-headers', 'qt6-tools'],
@@ -248,7 +260,7 @@ def install_dependencies(distro, components, apps=()):
     packages = packages_for(distro, components, apps)
     missing = []
     for name in packages:
-        query = (['rpm', '-q', '--quiet', name] if distro == 'fedora' else
+        query = (['rpm', '-q', '--quiet', *(['--whatprovides'] if name.startswith('pkgconfig(') else []), name] if distro == 'fedora' else
                  ['pacman', '-Q', name] if distro == 'arch' else
                  ['dpkg-query', '-W', '-f=${db:Status-Status}', name])
         result = subprocess.run(query, capture_output=True, text=True)

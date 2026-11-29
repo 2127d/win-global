@@ -40,6 +40,11 @@ INTRO = '''SEQUOIA ELEVEN — INSTALLER
    components for the destination system. Optional app makeovers have their own pages.
    Global Theme automatically includes the components referenced by its presets.
    Their later pages are marked installed; skip Global Theme to choose each piece.
+   Spectacle recording fix has its own page. It builds a private KPipeWire 6.8.3
+   frame-pacing correction for Spectacle; other versions are skipped. Close and
+   reopen Spectacle afterward. Library updates disable the fix until rebuilt.
+   Remove it through the uninstaller. Hardware encoding still requires working
+   drivers. See desktop/spectacle-pacing/README.md for scope and source details.
    Modal dimming has its own optional page. It builds a native
    KWin effect for Plasma 6.7+, with Weather integration for embedded dialogs.
    It requires administrator permission for its shared plugin.
