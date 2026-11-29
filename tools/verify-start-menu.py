@@ -25,6 +25,8 @@ def child(stage):
     mode = os.environ.get('SEQUOIA_START_TEST_MODE', 'light')
     assert mode in ('light', 'dark')
     (stage / 'config/plasmarc').write_text(f'[Theme]\nname=sequoia-eleven-{mode}\n')
+    (stage / 'config/kdeglobals').write_bytes(
+        (ROOT / f'themes/color-schemes/SequoiaEleven{mode.title()}Solid.colors').read_bytes())
     marker = stage / 'launched'
     (stage / 'data/applications/sequoia-start-test.desktop').write_text(
         '[Desktop Entry]\nType=Application\nName=Sequoia Launch Test\nIcon=applications-development\n'
@@ -100,8 +102,8 @@ KSvg.FrameSvgItem {
     QTest.qWait(700)
     menu = view.rootObject().findChild(QObject, 'menu')
 
-    def evaluate(source):
-        expression = QQmlExpression(QQmlEngine.contextForObject(menu), menu, source)
+    def evaluate(source, target=menu):
+        expression = QQmlExpression(QQmlEngine.contextForObject(target), target, source)
         result, _ = expression.evaluate()
         assert not expression.hasError(), expression.error().toString()
         return result
@@ -118,6 +120,29 @@ KSvg.FrameSvgItem {
     assert evaluate('opened')
     assert evaluate('backend.apps.count') > 0
     assert evaluate('backend.categories.count') > 0
+    # The content fades only while another portion is available below it.
+    original_height = cfg.value('menuHeight')
+    cfg.insert('menuHeight', 480)
+    QTest.qWait(100)
+    scroll = menu.findChild(QObject, 'startPageScroll')
+    assert scroll is not None
+    assert evaluate('remainingBelow > 0 && fadeStrength > 0', scroll)
+    evaluate('contentItem.contentY = contentItem.originY + contentItem.contentHeight - contentItem.height', scroll)
+    QTest.qWait(100)
+    assert evaluate('fadeStrength === 0 && !layer.enabled', scroll)
+    evaluate('contentItem.contentY -= 10', scroll)
+    QTest.qWait(50)
+    assert evaluate('fadeStrength > 0 && fadeStrength < 1', scroll)
+    evaluate('contentItem.contentY = contentItem.originY', scroll)
+    cfg.insert('menuHeight', original_height)
+    cfg.insert('showRecommended', False)
+    cfg.insert('showAllApps', False)
+    QTest.qWait(100)
+    assert evaluate('remainingBelow === 0 && fadeStrength === 0 && !layer.enabled', scroll)
+    cfg.insert('showRecommended', defaults['showRecommended'])
+    cfg.insert('showAllApps', defaults['showAllApps'])
+    QTest.qWait(100)
+    print('PASS: bottom fade while scrolling, gradual release near the end, no mask at the bottom or when everything fits')
     initial_favorites = evaluate('backend.favorites')
     favorite_roles = {bytes(name).decode(): role for role, name in initial_favorites.roleNames().items()}
     for row in range(initial_favorites.rowCount()):

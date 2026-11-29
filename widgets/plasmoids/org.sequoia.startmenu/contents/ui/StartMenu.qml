@@ -161,7 +161,8 @@ FocusScope {
                         NumberAnimation { property: "x"; from: 0; to: -pages.width; duration: startMenu.motionDuration; easing.type: Easing.InOutCubic }
                     }
                 }
-                QQC2.ScrollView {
+                FadingScrollView {
+                    objectName: "startSearchScroll"
                     anchors.fill: parent
                     anchors.leftMargin: 28; anchors.rightMargin: 28
                     visible: !!search.text.trim().length
@@ -306,8 +307,9 @@ FocusScope {
     }
     Component {
         id: pageComponent
-        QQC2.ScrollView {
+        FadingScrollView {
             id: pageView
+            objectName: "startPageScroll"
             property string destination: "home"
             readonly property bool showPinned: destination === "home" || destination === "pinned"
             readonly property bool showRecent: (destination === "home" && configuration.showRecommended) || destination === "recommended"

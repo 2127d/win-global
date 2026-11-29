@@ -32,6 +32,7 @@ For an existing installation, use `--upgrade` instead of `--install`. Right-clic
 - App tooltips appear directly above the hovered icon in pinned, recommended, search, grid, list, and category results. They follow scrolling and close when the pointer leaves, a context menu opens, or Start closes.
 - Type to search installed apps, settings, indexed files, and recent documents. File results depend on the corresponding Plasma search providers.
 - Escape clears search, returns to the main page, or closes the menu. Alt+Left returns to the main page. Tab/Shift+Tab and Enter activate controls without a mouse.
+- Scrollable pages and search results fade gently above the account bar while more content remains below. The fade eases away at the bottom and is absent when everything fits. Software rendering retains normal scrolling without the shader fade.
 - Power actions use Plasma's session backend and its normal confirmation behavior.
 - The View menu opens 4px below its control at the same width. Power opens 4px
   above its button, aligned to the button's right edge. Both use native Plasma
@@ -39,6 +40,11 @@ For an existing installation, use `--upgrade` instead of `--install`. Right-clic
   Arrow keys select an entry; Enter activates it and Escape returns to the button. Clicking outside a dropdown dismisses it, including blank areas inside Start; that first click is consumed.
 
 ## Build and verify
+
+The bottom fade uses a bundled Qt shader. After editing `contents/shaders/scroll-fade.frag`,
+regenerate its adjacent `.qsb` file with Qt 6's shader baker:
+`qsb --qt6 --qsbversion 64 -o scroll-fade.frag.qsb scroll-fade.frag`.
+Run this from the shader directory; on Fedora the executable is `/usr/lib64/qt6/bin/qsb`.
 
 From the repository root:
 

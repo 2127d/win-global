@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Package the editable Start menu as dist/widgets/start-menu.tar.gz."""
+import hashlib
 import json
 from popup_components import sync
 from pathlib import Path
@@ -20,6 +21,8 @@ def build(destination=None):
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tarfile.open(destination, 'w:gz') as archive:
         archive.add(SOURCE, arcname=SOURCE.name)
+    digest = hashlib.sha256(destination.read_bytes()).hexdigest()
+    destination.with_name(destination.name + '.sha256').write_text(digest + '  ' + destination.name + '\n')
     print(f'Packaged {destination}')
     return destination
 
