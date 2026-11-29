@@ -429,6 +429,8 @@ def perform(args):
                 receipt.install(temporary, force=args.force, scope=shell_overrides.is_shell)
             scope = lambda name: not shell_overrides.is_shell(name) and component_for(name) in args.components
         receipt.uninstall(force=args.force, scope=scope)
+        if shell_overrides.scope(args.components) and not retained_shell:
+            shell_overrides.prune_empty_shell(args.prefix)
         if shared:
             system_action('uninstall', args)
         refresh(args.prefix)

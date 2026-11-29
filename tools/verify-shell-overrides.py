@@ -71,6 +71,35 @@ class ShellTests(unittest.TestCase):
         self.remove('plasma-style', 'lockscreen')
         self.assertFalse(payload_files(self.live / shell.SHELL))
 
+    def test_last_shell_removal_prunes_untracked_empty_legacy_directories(self):
+        self.install('plasma-style', 'lockscreen')
+        receipt = self.receipt()
+        # Older installers did not record pre-existing shell directories.
+        receipt.data['directories'] = [name for name in receipt.data['directories']
+                                       if name != shell.SHELL and not shell.is_shell(name)]
+        receipt.save()
+        (self.live / shell.SHELL / 'contents/legacy/empty').mkdir(parents=True)
+        self.remove('plasma-style')
+        self.assertTrue((self.live / shell.SHELL / 'metadata.json').is_file())
+        self.remove('lockscreen')
+        self.assertFalse((self.live / shell.SHELL).exists(),
+                         'An empty user package must not shadow the system shell')
+
+    def test_empty_shell_cleanup_preserves_custom_files_and_symlinks(self):
+        root = self.live / shell.SHELL
+        (root / 'contents/empty').mkdir(parents=True)
+        custom = root / 'contents/custom.qml'
+        custom.write_text('// user content\n')
+        outside = self.base / 'outside'
+        (outside / 'keep-empty').mkdir(parents=True)
+        link = root / 'linked-directory'
+        link.symlink_to(outside, target_is_directory=True)
+        shell.prune_empty_shell(self.live)
+        self.assertEqual(custom.read_text(), '// user content\n')
+        self.assertTrue(link.is_symlink())
+        self.assertTrue((outside / 'keep-empty').is_dir())
+        self.assertFalse((root / 'contents/empty').exists())
+
     def test_remove_lock_screen_retains_launcher_and_refresh(self):
         self.install('plasma-style')
         original = self.read(shell.COMPACT)

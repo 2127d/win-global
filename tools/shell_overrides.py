@@ -92,3 +92,22 @@ def stage(stage_root, prefix, selected, managed, *, removing=()):
 def scope(components):
     """Whether a selection operates on the composed shell package."""
     return bool(set(components) & COMPONENTS)
+
+
+def prune_empty_shell(prefix):
+    """Retire empty legacy directories that would shadow the system shell.
+
+    Older/standalone installations may have created directories absent from the
+    receipt. Plasma still selects such a package even without metadata. Only
+    remove empty directories; custom files and symlinks must remain untouched.
+    """
+    root = Path(prefix) / SHELL
+    if not root.is_dir() or root.is_symlink() or any(p.is_symlink() for p in root.parents):
+        return
+    directories = sorted(root.rglob('*'), key=lambda p: len(p.parts), reverse=True)
+    for path in [*directories, root]:
+        if path.is_dir() and not path.is_symlink():
+            try:
+                path.rmdir()
+            except OSError:
+                pass  # Never remove files or nonempty directories.
