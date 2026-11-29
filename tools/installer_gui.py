@@ -108,7 +108,7 @@ class InstallerWindow(QMainWindow):
         self.global_box.setChecked(True)
         self.global_box.toggled.connect(self.global_toggled)
         choices.addWidget(self.global_box)
-        choices.addWidget(label('Includes the theme components below. Modal dimming, the Animation kit and app makeovers are optional.'))
+        choices.addWidget(label('Includes the theme components below. Modal dimming and app makeovers are optional.'))
         theme = QGroupBox('Theme components')
         grid = QGridLayout(theme)
         for i, (key, (title, description)) in enumerate(COMPONENTS.items()):
@@ -123,7 +123,6 @@ class InstallerWindow(QMainWindow):
             box.blockSignals(False)
             grid.addWidget(box, i // 2, i % 2)
         choices.addWidget(theme)
-        choices.addWidget(label(COMPONENTS['animation-kit'][1]))
         if not self.login_available:
             choices.addWidget(label('Login screen unavailable: this computer does not have Plasma Login Manager. '
                                     'It will be omitted from the Global Theme installation.'))
@@ -240,8 +239,7 @@ class InstallerWindow(QMainWindow):
                         'Theme files install for your account. Native plugins and login assets install system-wide.',
                         'Changed installed theme files are backed up, then replaced. Backup locations appear in the log.',
                         'Plasma shell restarts after all selected components and app makeovers finish installing.',
-                        ('Animation kit: saves a restorable snapshot, applies Your palette and restarts Plasma. Panel layout is preserved.'
-                         if 'animation-kit' in components else 'Existing components and panel layout are preserved.'),
+                        'Existing components and panel layout are preserved.',
                         'Remove themes or app makeovers with ./uninstall-gui.py.']
             if 'icons' in components:
                 summary += ['', 'GTK icons: Adwaita for native and Flatpak apps, including GTK 3. KDE keeps Sequoia Tahoe icons.',

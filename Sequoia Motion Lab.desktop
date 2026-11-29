@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Sequoia Motion Lab
-Comment=Compare animation palettes without changing desktop settings
-Icon=org.sequoia.MotionLab
-Exec=sequoia-motion-lab
-Terminal=false
-Categories=Settings;DesktopSettings;

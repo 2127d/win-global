@@ -41,58 +41,10 @@ static void updateOpenMenu(QMenu *menu) {
             "live menu shrinks back and redraws without intermediate resizes");
     require(menu->isVisible() && !events.hides, "live updates preserve native popup grab");
 }
-static double popupFrameError(const QImage &a, const QImage &b, const QRect &interior) {
-    double error = 0;
-    for (int y=interior.top(); y<=interior.bottom(); ++y) {
-        for (int x=interior.left(); x<=interior.right(); ++x) {
-            const auto first=a.pixelColor(x,y), second=b.pixelColor(x,y);
-            error += qAbs(first.red()-second.red()) + qAbs(first.green()-second.green()) + qAbs(first.blue()-second.blue());
-        }
-    }
-    return error / (interior.width()*interior.height()*3);
-}
-static void checkPopupMotion(GwenviewMenuInput &input) {
-    auto loaded = [](const QString &name) {
-        auto request = QDBusMessage::createMethodCall("org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "isEffectLoaded");
-        request << name;
-        const auto reply = QDBusConnection::sessionBus().call(request);
-        return reply.type() == QDBusMessage::ReplyMessage && reply.arguments().first().toBool();
-    };
-    require(loaded("sequoia-motion-fadingpopups"), "popup motion effect loaded in private compositor");
-    require(loaded("blur") || loaded("sequoia_liquid_glass_v6"), "backdrop effect loaded in private compositor");
-    input.move(QPoint(400,350), 1); QTest::qWait(100);
-    ei_device_button_button(input.buttons, 0x111, true);
-    ei_device_frame(input.buttons, ei_now(input.context)); input.dispatch(); QTest::qWait(40);
-    ei_device_button_button(input.buttons, 0x111, false);
-    ei_device_frame(input.buttons, ei_now(input.context)); input.dispatch(); QTest::qWait(2050);
-    auto menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
-    require(menu, "desktop context menu opens for animation check");
-    const QRect interior = menu->geometry().adjusted(24,24,-24,-24);
-    const auto opening = gwenviewCompositorCapture();
-    opening.save(qEnvironmentVariable("SEQUOIA_DESKTOP_MENU_CAPTURE") + "motion-opening.png");
-    QTest::qWait(700);
-    const auto before = gwenviewCompositorCapture();
-    before.save(qEnvironmentVariable("SEQUOIA_DESKTOP_MENU_CAPTURE") + "motion-open.png");
-    menu->hide(); QTest::qWait(60);
-    const auto closing = gwenviewCompositorCapture();
-    closing.save(qEnvironmentVariable("SEQUOIA_DESKTOP_MENU_CAPTURE") + "motion-closing.png");
-    const double openingError = popupFrameError(before, opening, interior);
-    const double error = popupFrameError(before, closing, interior);
-    fprintf(stderr, "POPUP FRAME: opening material discontinuity %.3f RGB levels\n", openingError);
-    require(openingError < 1.0, "popup blur remains present until the opening translation finishes");
-    fprintf(stderr, "POPUP FRAME: closing material discontinuity %.3f RGB levels\n", error);
-    require(error < 1.0, "popup blur remains present when the closing translation starts");
-    QTest::qWait(1800);
-    fprintf(stderr, "PASS: actual Plasma desktop popup animation retains its material through opening and closing\n");
-}
 static void startDesktopMenuCheck() {
     if (!qEnvironmentVariableIsSet("SEQUOIA_DESKTOP_MENU_CHECK")) return;
     QTimer::singleShot(5000, qApp, [] {
         GwenviewMenuInput input;
-        if (qEnvironmentVariableIsSet("SEQUOIA_DESKTOP_MENU_MOTION_CHECK")) {
-            checkPopupMotion(input);
-            std::_Exit(0);
-        }
         int levels = 0;
         for (const QPoint point : {QPoint(400, 350), QPoint(1550, 350)}) {
             input.move(point, 1); QTest::qWait(120);

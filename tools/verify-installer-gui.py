@@ -40,8 +40,7 @@ class WizardTests(unittest.TestCase):
         self.assertEqual(window.pages.currentIndex(), 1)
         self.assertTrue(all(not box.isEnabled() for key, box in window.component_boxes.items()
                             if key not in platform.OPTIONAL_COMPONENTS))
-        self.assertTrue(window.component_boxes['animation-kit'].isEnabled())
-        self.assertNotIn('animation-kit', window.selection()[0])
+        self.assertNotIn('animation-kit', window.component_boxes)
         self.assertTrue(all(box.isEnabled() for box in window.app_boxes.values()))
         window.global_box.setChecked(False)
         self.assertFalse(window.next.isEnabled())
@@ -74,23 +73,6 @@ class WizardTests(unittest.TestCase):
         self.window.app_boxes['gwenview'].setChecked(True)
         self.assertTrue(self.window.next.isEnabled())
         self.assertEqual(self.window.selection(), ([], ['gwenview']))
-
-    def test_animation_kit_is_always_opt_in(self):
-        window = self.window
-        box = window.component_boxes['animation-kit']
-        self.assertFalse(box.isChecked())
-        box.setChecked(True)
-        self.assertIn('animation-kit', window.selection()[0])
-        window.global_box.setChecked(False)
-        self.assertEqual(set(window.selection()[0]), {'animation-kit', 'widgets', 'quick-style'})
-        self.assertFalse(window.component_boxes['widgets'].isEnabled())
-        window.advance()
-        window.advance()
-        self.assertIn('restorable snapshot', window.review.toPlainText())
-        window.go_back()
-        box.setChecked(False)
-        self.assertEqual(window.selection()[0], [])
-
     def test_widgets_only_and_preset_dependencies(self):
         window = self.window
         window.advance()

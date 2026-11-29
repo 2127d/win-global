@@ -17,7 +17,6 @@ spec.loader.exec_module(exporter)
 REQUIRED = {
     'desktop/components/library': ('CMakeLists.txt', 'plugin.cpp', 'qml/qmldir',
                                    'native/glass-material/glassrim.cpp'),
-    'tools/motion-lab': ('palettes.json',),
     'apps/qrca': ('override.json', 'qrca-26.08.3/CMakeLists.txt', 'launch.py'),
     'apps/merkuro': ('scheduleweather.h', 'scheduleweather.cpp', 'accountdialogs.cpp',
                      'qml/SequoiaToday.qml'),

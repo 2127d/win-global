@@ -34,10 +34,9 @@ Plasma panels and desktop widgets retain their existing finishes.
 
 ## Standalone design apps
 
-The standalone development packages live in `../apps/sequoia-component-library`
-and `../apps/sequoia-motion-lab`, with their own installers and runtime archives.
-The theme repository bundles the component library, motion palette QML, QRCA,
-and Merkuro sources as regular directories. Installing the theme does not require
+The standalone component library lives in `../apps/sequoia-component-library`,
+with its own installer and runtime archive. The theme repository bundles the
+component library, QRCA, and Merkuro sources as regular directories. Installing the theme does not require
 those sibling projects.
 
 After cloning or downloading the repository, run `python3 install-gui.py` from
@@ -47,8 +46,6 @@ the installer handles system build dependencies as before. The optional
 `python3 tools/export-installer.py`.
 
 `python3 tools/component-library.py` opens the bundled component catalog.
-The separate Motion Lab application still uses its standalone development
-package; its theme installation data is already bundled in `tools/motion-lab`.
 
 When updating the standalone sources, copy the corresponding changes into these
 bundled directories and commit them with the theme changes. Keep build caches
@@ -183,9 +180,7 @@ The native Qt wizard guides you through:
    decorations, Plasma style, colors, icons, wallpaper, fonts and widgets. Those
    requirements are shown in the selection and review; turn off Global Theme to
    choose those parts individually. Login, lock screen and Qt Quick styling remain
-   separate choices. **Animation kit — Your palette** is optional and unchecked
-   even with the complete desktop. It captures a restorable snapshot before
-   applying the custom Motion Lab animations and restarting Plasma.
+   separate choices.
 3. **Review and install:** inspect the selection and dependency list, then follow
    progress in the window. Administrator passwords are requested through a
    separate dialog; the installer itself runs as your desktop user. Logs can be saved.
@@ -790,129 +785,6 @@ without changing its icon or clickable area. It saves the original QML alongside
 it as `main.qml.before-compact-highlight`. Reload the widget to see changes.
 
 ## Development and previews
-
-### Motion palette lab
-
-Open **Sequoia Motion Lab.desktop** or run `python3 tools/motion-lab.py` to
-compare Your palette, Precise, Balanced, and Relaxed animation palettes. The lab
-opens with Your palette beside Balanced. This standalone Qt
-preview changes no Plasma, KWin, application-style, or desktop animation settings.
-Choose a family on the left, compare two palettes, and click a scene to play it
-forward or backward. **Replay both** synchronizes the comparison; slow playback
-and reduced motion help inspect it. Each side's duration control edits just that
-family. Switching a side's preset resets that side's edits.
-
-| Family | Shared behavior | Your palette (ms) | Precise / Balanced / Relaxed (ms) |
-| --- | --- | --- | --- |
-| Controls | Hover, focus, toggles; short color and position transitions | 200 | 90 / 120 / 150 |
-| Dock & launch | Icon lift and a single launch pulse | 370 | 140 / 180 / 230 |
-| Menus & popups | Menus, tray, calendar, confirmation and notification entry | 160 (Precise) | 160 / 220 / 280 |
-| In-app navigation | Settings pages, tabs and Start menu categories | 200 | 200 / 260 / 340 |
-| Windows | Open, close, minimize, restore and maximize | 240 (Precise) | 240 / 320 / 420 |
-| Workspace & session | Virtual desktops, Overview and session transitions | 200 | 300 / 400 / 540 |
-| Status & attention | One finite cue, followed by a persistent state | 450 | 220 / 300 / 400 |
-
-These are proposed family timings, not measurements of installed effects.
-Entrances use OutCubic (Your palette/Precise/Balanced) or OutQuint (Relaxed).
-Your palette uses InCubic exits at 85% of entry time, except menus and windows,
-which use the full Precise behavior: 8 px travel and exits at 70% (112 ms for
-menus, 168 ms for windows). The original presets use 70%.
-Navigation and workspace transitions use InOutCubic at the
-same duration in either direction. Reduced motion removes translation, scaling
-and pulsing, with fades capped at 80 ms. Direct dragging, scrolling, actual
-progress, notification dwell, and authentication timing remain independent.
-Window and workspace scenes represent the proposed feel; they do not execute
-real KWin effects. Integration into each component happens after palette review.
-
-**Save A/B as candidate** exports all seven timings, category mappings, easing,
-category-specific travel and exit overrides, and reduced-motion policy to a new
-JSON file in `~/.local/share/sequoia-eleven/motion-lab/palettes/`.
-Slow playback is only an inspection aid and is not exported. Candidates can mix
-family timings through the per-family controls; choosing a preset again resets
-those edits. Run `python3 tools/motion-lab.py --check` to verify all four palettes
-across all seven families, reverse transitions, finite pulses, and reduced
-motion, and produce a verification image in the app cache. Requires PySide6.
-
-### Applying the approved motion palette
-
-Select **Animation kit — Your palette** in the installer to apply the custom
-Motion Lab preset. Popup translations retain compositor blur and contrast during
-opening and closing, including Liquid Glass. Material roles are restored when
-an animation finishes or another effect takes over. This option is unchecked by default, including with
-**Install the complete desktop**. It includes the widgets and Qt Quick styling
-used by the palette. Applying it restarts Plasma.
-
-The installer notifies the running KWin session of the new animation speed and
-checks that Overview uses 200 ms. Earlier installers used an absolute config
-filename, which suppresses KDE change notifications and could leave Overview at
-300 ms despite saving the setting. Use the updated installer if the log reports
-`KWin workspace timing did not update`. The isolated regression check
-`python3 tools/verify-motion-notifications.py` reproduces this failure and verifies
-the fix, reapplication and restoration without changing the live desktop.
-
-Immediately before applying the kit, the installer saves the animation settings,
-enabled effects and replaced files under
-`~/.local/share/sequoia-eleven/backups/motion-TIMESTAMP/` (or `XDG_DATA_HOME`).
-Reinstallation restores the original baseline before refreshing the kit, so its
-own custom settings never replace the baseline. Unrelated settings and theme
-installation records are retained during restoration.
-During a refresh, newer theme files, retired widget overrides and changed user
-settings are preserved as the next snapshot's baseline. The previous snapshot
-remains intact. The logout effect supports Plasma 6.7 and 6.8, including 6.8's
-fade retargeting when the logout dialog closes before its opening fade ends.
-
-Remove **Animation kit** using `python3 uninstall-gui.py` to restore the snapshot,
-or run `python3 tools/install-motion-palette.py --remove`. Removing its required
-widgets or Qt Quick styling also restores the kit first. If a managed animation
-setting or file has since been edited, restoration stops for review.
-
-For command-line installation with dependencies:
-
-```sh
-python3 tools/install-theme.py install --components animation-kit
-```
-
-For an existing installation with the required widgets and Qt Quick styling,
-`python3 tools/install-motion-palette.py --install` applies or refreshes the kit.
-To prepare and verify it before activation:
-
-```sh
-python3 tools/install-motion-palette.py --stage .staging/motion-approved
-python3 tools/verify-dock-motion.py
-python3 tools/verify-motion-palette.py
-python3 tools/install-motion-palette.py --apply-stage .staging/motion-approved
-```
-
-Use a new staging directory when preparing another installation. The native
-verification command uses `.staging/motion-approved`, or accepts `--stage PATH`.
-The installer prints a
-`--restore BACKUP` command; restoration refuses to overwrite files changed since
-installation. Older installations made before the Animation kit option can
-still be restored with their printed `--restore BACKUP` command.
-
-This installs separately named KWin effects and a per-user dock package, refreshes
-the existing application and lock-screen QML overlays, and adds a shell-only
-Plasma controls overlay. Controls use 200 ms; dock feedback uses 370 ms and one
-450 ms attention cue; popup entry/exit uses 160/112 ms; window entry/exit uses
-240/168 ms; page navigation and session fades use 200 ms. The existing Magic Lamp
-minimize effect is retained at 240 ms. Dock speed controls continue to scale the
-370 ms baseline. The theme's native control style reloads through D-Bus; reopen
-Qt Quick applications to refresh cached components.
-
-KWin's workspace speed baseline makes Overview use 200 ms. Desktop slide uses
-spring physics and retains its gesture handling, so it has no exact millisecond
-duration. GTK/browser/third-party internal motion, busy indicators, notification
-dwell, and operation progress remain under their owners' control. Panel hide/show
-uses native **Sliding Popups**, enabled with 200 ms in both directions; its
-configured 300 ms is scaled by the kit's 2/3 global factor. Later changes to the
-system animation speed still scale the slide. Theme upgrades automatically
-refresh an active kit. Reapply after upgrading Plasma; staging checks the
-installed effect source before transforming it. The application and Plasma
-controls retain the system's animation-disabled setting.
-
-Run `python3 tools/verify-motion-installer.py` for isolated snapshot, refresh,
-failure recovery and restore checks. The native verifier also checks that
-Sliding Popups stays loaded with 200 ms timing alongside the custom effects.
 
 ### Other previews
 

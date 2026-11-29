@@ -23,7 +23,7 @@ PAYLOAD = (
 EXCLUDED = {'.git', '.staging', '__pycache__', 'CMakeFiles', 'CMakeCache.txt'}
 # These source trees are bundled in the checkout. Also accept legacy development
 # links when exporting, embedding their contents as real directories.
-EMBEDDED_SOURCES = ('desktop/components/library', 'tools/motion-lab', 'apps/qrca', 'apps/merkuro')
+EMBEDDED_SOURCES = ('desktop/components/library', 'apps/qrca', 'apps/merkuro')
 INTRO = '''SEQUOIA ELEVEN — INSTALLER
 
 1. Extract this entire archive to a writable folder on a KDE Plasma 6 computer.
@@ -34,14 +34,10 @@ INTRO = '''SEQUOIA ELEVEN — INSTALLER
    dependencies and builds native theme components for the destination system.
    Choose Desktop widgets for widgets alone, or individual styles and artwork.
    Global Theme automatically includes the components referenced by its presets.
-   Animation kit — Your palette is optional and unchecked by default, including
-   with the complete desktop. It saves a restorable snapshot before applying
-   custom system animations, keeps panel sliding enabled and restarts Plasma.
-   Remove the Animation kit in the uninstaller to restore the saved animations.
-   Modal dimming is also optional and unchecked by default. It builds a native
+   Modal dimming is optional and unchecked by default. It builds a native
    KWin effect for Plasma 6.7+, with Weather integration for embedded dialogs.
-   It is independent of the Animation kit and requires administrator permission
-   for its shared plugin. Remove it using the matching uninstaller checkbox.
+   It requires administrator permission for its shared plugin.
+   Remove it using the matching uninstaller checkbox.
    The Icons component keeps native and Flatpak GTK apps on default Adwaita
    icons (including GTK 3), while KDE uses Sequoia Tahoe. Automatic KDE-to-GTK
    appearance syncing is disabled; removing Icons restores the saved settings.

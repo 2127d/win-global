@@ -18,7 +18,6 @@ from installer_platform import (COMPONENTS, DISTROS, NATIVE, detected_distro,
                                 install_dependencies, native_layout, packages_for, sudo_command)
 import widget_payload
 import shell_overrides
-import motion_install
 import modal_dimming
 import gtk_icons
 from login_payload import FILES as LOGIN_FILES, stage as stage_login
@@ -364,10 +363,7 @@ def main():
     if action == 'install':
         print('Modified installed theme files will be backed up before replacement; backup paths appear in the log.')
     print('Desktop widgets include the custom tray, trash, animated task manager and layout widgets. '
-          'Desktop settings change when you apply a theme/layout, install Icons, or opt into the Animation kit. The login theme takes effect after reboot.')
-    if 'animation-kit' in args.components:
-        print('Animation kit: ' + ('capture a restorable snapshot, apply Motion Lab’s Your palette and restart Plasma.'
-                                   if action == 'install' else 'restore the pre-installation animation settings and files.'))
+          'Desktop settings change when you apply a theme/layout or install Icons. The login theme takes effect after reboot.')
     if 'icons' in args.components:
         print('GTK icons: use Adwaita for native/Flatpak GTK apps, including GTK 3; disable KDE-to-GTK appearance syncing. '
               'Uninstalling Icons restores the saved preferences. Alternate prefixes/system roots do not change desktop settings.')
@@ -381,14 +377,11 @@ def main():
         raise RuntimeError('Run this script as the desktop user, without sudo. '
                            'It requests sudo only for dependencies and shared theme/login files.')
     if action == 'install':
-        if 'animation-kit' in args.components and args.system_root != Path('/'):
-            raise RuntimeError('The Animation kit requires the current desktop session; use --stage for offline preparation.')
         if 'login' in args.components and not login_available():
             raise RuntimeError('The login theme requires Plasma Login Manager. Deselect the login screen on systems using SDDM.')
         if not args.skip_deps:
             dependencies(args.distro, args.components)
-        with motion_install.theme_installation(args.prefix, args.components):
-            perform(args)
+        perform(args)
         live_prefix = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local/share').absolute()
         if not args.skip_restart and args.system_root == Path('/') and args.prefix == live_prefix:
             print('STEP: Restarting Plasma shell', flush=True)
@@ -403,9 +396,6 @@ def perform(args):
     if args.action == 'uninstall':
         removing_quick = ('quick-style' in args.components and
                           'sequoia-eleven/quick-islands/installation.json' in receipt.data['files'])
-        motion_backup = motion_install.active_backup(args.prefix) if 'animation-kit' in args.components else None
-        if motion_backup:
-            motion_install.check_restore(motion_backup)
         current_shell = shell_overrides.installed(receipt.data['files'])
         change_shell = bool(current_shell & set(args.components))
         scope = lambda name: change_shell if shell_overrides.is_shell(name) else component_for(name) in args.components
@@ -435,9 +425,6 @@ def perform(args):
             gtk_icons.restore(args.prefix)
         if 'modal-dimming' in args.components:
             modal_dimming.restore(args.prefix)
-        if motion_backup:
-            motion_install.restore(motion_backup)
-            receipt = Receipt(args.prefix, USER_STATE, user_allowed)
         if change_shell and retained_shell:
             # Both independent options share a complete shell package. Retain
             # the other layer when removing just the style or the lock screen.

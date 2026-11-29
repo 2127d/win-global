@@ -5,14 +5,12 @@ import os
 from pathlib import Path
 import shlex
 import signal
-import shutil
 import subprocess
 import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument('--plugins', type=Path, required=True)
 p.add_argument('--output', type=Path, required=True)
-p.add_argument('--motion-script', type=Path, help='Exercise popup animation frames using this effect script')
 p.add_argument('--glass', action='store_true', help='Use Liquid Glass instead of stock Blur')
 a = p.parse_args(); a.output.mkdir(parents=True, exist_ok=True)
 probe = a.output.resolve() / 'desktop-menu-check.so'
@@ -29,19 +27,6 @@ with tempfile.TemporaryDirectory(prefix='gwenview-test-', ignore_cleanup_errors=
     text=(ROOT/'themes/color-schemes/SequoiaElevenDarkTransparent.colors').read_text()
     (base/'config/kdeglobals').write_text(text+'\n[Icons]\nTheme=breeze-dark\n')
     kwin = '[Plugins]\nblurEnabled=' + ('false' if a.glass else 'true') + '\nsequoia_liquid_glass_v6Enabled=' + ('true' if a.glass else 'false') + '\n'
-    if a.motion_script:
-        from motion_palette import effect_sources
-        package = base/'data/kwin/effects/sequoia-motion-fadingpopups'
-        shutil.copytree(effect_sources()/'fadingpopups', package)
-        import json
-        metadata = json.loads((package/'metadata.json').read_text())
-        metadata['KPlugin']['Id'] = 'sequoia-motion-fadingpopups'
-        (package/'metadata.json').write_text(json.dumps(metadata))
-        shutil.copy2(a.motion_script, package/'contents/code/main.js')
-        kwin += 'sequoia-motion-fadingpopupsEnabled=true\nfadingpopupsEnabled=false\n'
-        with (base/'config/kdeglobals').open('a') as config:
-            config.write('[KDE]\nAnimationDurationFactor=10\n')
-        env['SEQUOIA_DESKTOP_MENU_MOTION_CHECK'] = '1'
     (base/'config/kwinrc').write_text(kwin)
     env.update(QT_QPA_PLATFORM='offscreen',QT_QPA_PLATFORMTHEME='kde',QT_STYLE_OVERRIDE='SequoiaElevenGlass' if a.glass else 'SequoiaEleven',
         QT_PLUGIN_PATH=str(a.plugins.resolve()), QT_FORCE_STDERR_LOGGING='1', KWIN_SCREENSHOT_NO_PERMISSION_CHECKS='1',

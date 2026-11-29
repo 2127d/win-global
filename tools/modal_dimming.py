@@ -6,12 +6,17 @@ from pathlib import Path
 import shutil
 import subprocess
 from installer_platform import build_jobs
-from motion_install import dbus_command
 from theme_files import copy_file, Receipt
 
 ROOT = Path(__file__).resolve().parents[1]
 EFFECT = 'sequoia_modal_dimming'
 KEY = EFFECT + 'Enabled'
+
+def dbus_command():
+    for command in ('qdbus-qt6', 'qdbus6', '/usr/lib/qt6/bin/qdbus', '/usr/lib64/qt6/bin/qdbus'):
+        if shutil.which(command):
+            return command
+    raise RuntimeError('Modal dimming requires the Qt 6 qdbus utility.')
 
 def plugin_path(plugindir):
     return 'usr/' + plugindir + '/kwin/effects/plugins/' + EFFECT + '.so'

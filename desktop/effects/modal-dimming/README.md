@@ -1,7 +1,7 @@
 # Sequoia Modal Dimming
 
 An optional native KWin effect for Plasma 6.7 and newer. This is a desktop effect,
-independent of the decoration, Animation kit, and Weather makeover.
+independent of the decoration and Weather makeover.
 
 For embedded popups, the application shades/blurs its own content and reports the
 current overlay opacity. The effect shades only the server-side decoration, leaving
