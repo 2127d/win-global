@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import ctypes,os,json
-from PySide6.QtWidgets import QApplication,QWidget,QListWidget,QComboBox,QTabWidget
+from PySide6.QtWidgets import QApplication,QWidget,QListWidget,QComboBox,QTabWidget,QCheckBox
 from PySide6.QtCore import QMetaObject,QSettings
 from PySide6.QtTest import QTest
 from shiboken6 import wrapInstance
@@ -25,11 +25,27 @@ out=args.output
 for i in range(nav.count()):
  nav.setCurrentRow(i);QTest.qWait(75);w.grab().save(str(out/('tab-'+str(i)+'.png')))
  print('PASS page:',nav.item(i).text())
-assert nav.count() == 8, nav.count()
+assert nav.count() == 9, nav.count()
+toggle=w.findChild(QCheckBox, '_quickStylingEnabled');assert toggle
+assert toggle.isChecked(), 'Qt Quick styling should default to enabled'
+toggle.setChecked(False)
+QMetaObject.invokeMethod(w, 'save')
+settings=QSettings(str(Path(os.environ['XDG_CONFIG_HOME'])/'sequoiaelevenrc'), QSettings.IniFormat)
+assert settings.value('QtQuick/Enabled', type=bool) is False
+toggle.setChecked(True)
+QMetaObject.invokeMethod(w, 'reset')
+assert not toggle.isChecked(), 'Reset should restore the saved disabled state'
+QMetaObject.invokeMethod(w, 'defaults')
+assert toggle.isChecked(), 'Defaults should enable Qt Quick styling'
+settings.sync()
+assert settings.value('QtQuick/Enabled', type=bool) is False, 'Defaults must not save prematurely'
+QMetaObject.invokeMethod(w, 'save')
+settings.sync()
+assert settings.value('QtQuick/Enabled', True, type=bool) is True
 assert not any(w.findChild(QComboBox, 'tooltipShape'+s) for s in ('Applications','Settings','Desktop','RunningApps'))
 path=Path(os.environ['XDG_CONFIG_HOME'])/'sequoiatooltipsrc'
 for method in ('defaults', 'reset', 'save'):
  QMetaObject.invokeMethod(w, method)
  assert not path.exists(), method
-print('PASS: eight native pages; Defaults, Reset and Save do not create tooltip overrides')
+print('PASS: nine native pages; Qt Quick toggle persistence/defaults/reset; no tooltip overrides')
 w.close()

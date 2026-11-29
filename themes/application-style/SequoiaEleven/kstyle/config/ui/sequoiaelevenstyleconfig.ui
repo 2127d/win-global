@@ -520,6 +520,40 @@
        </item>
       </layout>
      </widget>
+     <widget class="QWidget" name="QtQuick">
+      <attribute name="title">
+       <string>Qt Quick</string>
+      </attribute>
+      <layout class="QVBoxLayout" name="qtQuickLayout">
+       <item>
+        <widget class="QCheckBox" name="_quickStylingEnabled">
+         <property name="text">
+          <string>Enable Qt Quick styling</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="qtQuickRestartNote">
+         <property name="text">
+          <string>Close and reopen affected applications after changing this setting.</string>
+         </property>
+         <property name="wordWrap">
+          <bool>true</bool>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <spacer name="qtQuickSpacer">
+         <property name="orientation">
+          <enum>Qt::Vertical</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size><width>20</width><height>40</height></size>
+         </property>
+        </spacer>
+       </item>
+      </layout>
+     </widget>
      <widget class="QWidget" name="Views">
       <attribute name="title"><string>Views</string></attribute>
       <layout class="QVBoxLayout" name="viewsLayout">

@@ -5,6 +5,12 @@
 
   <kcfgfile name="sequoiaelevenrc" />
 
+  <group name="QtQuick">
+    <entry name="QuickStylingEnabled" key="Enabled" type="Bool">
+      <default>true</default>
+    </entry>
+  </group>
+
   <!-- common options -->
   <group name="Common">
 

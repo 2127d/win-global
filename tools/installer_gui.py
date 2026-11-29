@@ -1,20 +1,61 @@
-"""Native Qt installation wizard; all installation runs in a separate process."""
+"""Page-by-page Qt installer; each component runs in its own subprocess."""
 import codecs
+from dataclasses import dataclass, field
 import os
 from pathlib import Path
 import sys
 
-from PySide6.QtCore import QProcess, QProcessEnvironment, Qt
-from PySide6.QtGui import QFont
-from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QFileDialog,
-    QFrame, QGridLayout, QGroupBox, QHBoxLayout, QLabel, QMainWindow, QMessageBox,
-    QPlainTextEdit, QProgressBar, QPushButton, QRadioButton, QScrollArea,
-    QStackedWidget, QVBoxLayout, QWidget)
+from PySide6.QtCore import QProcess, QProcessEnvironment, Qt, QUrl, QUrlQuery
+from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import (QApplication, QButtonGroup, QFileDialog, QHBoxLayout,
+    QLabel, QMainWindow, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
+    QRadioButton, QStackedWidget, QVBoxLayout, QWidget)
 
-from installer_platform import (APPS, COMPONENTS, DISTROS, OPTIONAL_COMPONENTS, detected_distro,
+from installer_platform import (APPS, COMPONENTS, DISTROS, detected_distro,
                                 login_available, packages_for, resolve_components)
 
 ROOT = Path(__file__).resolve().parents[1]
+BUG_URL = 'https://github.com/2127d/win-global/issues/new'
+DETAILS = {
+    'global-theme': ('Install coordinated light and dark presets, splash screens, and a top bar/dock layout. '
+                     'This also installs the styles, artwork, fonts, and widgets those presets need. '
+                     'Their later pages will be marked installed. Skip this page to choose each piece individually.\n\n'
+                     'After installation, choose Sequoia Eleven in System Settings → Colors & Themes → Global Theme. '
+                     'Enable Desktop layout there only if you want to replace your current panel layout.'),
+    'application-style': ('Install the native style for application controls, menus, toolbars, and floating surfaces. '
+                          'This builds a Qt plugin and requests administrator permission for shared files.\n\n'
+                          'Choose a Sequoia Eleven style in System Settings → Application Style, then reopen applications.'),
+    'decorations': ('Install rounded window borders and title-bar buttons, including solid and transparent finishes. '
+                    'This builds a native decoration plugin and requests administrator permission.\n\n'
+                    'Choose a Sequoia Eleven decoration in System Settings → Window Decorations.'),
+    'plasma-style': ('Install the panel and widget artwork, launcher geometry, and centered widget picker. '
+                     'Your panel arrangement stays in place.\n\n'
+                     'Choose Sequoia Eleven in System Settings → Plasma Style. The desktop shell restarts after installation.'),
+    'colors': ('Install light and dark color schemes with solid and transparent finishes.\n\n'
+               'Choose a Sequoia Eleven palette in System Settings → Colors. This page can be installed on its own.'),
+    'icons': ('Install the Sequoia Tahoe icon family for KDE. Native and Flatpak GTK applications use Adwaita, '
+              'including GTK 3 apps. Automatic KDE-to-GTK appearance syncing is disabled; uninstalling Icons restores it.\n\n'
+              'Choose Sequoia Tahoe in System Settings → Icons, then reopen applications.'),
+    'wallpaper': ('Install Michigan Glass light/dark wallpapers, Natural Colors artwork, and classic Sequoia Eleven wallpapers.\n\n'
+                  'Choose one from the desktop wallpaper settings. Michigan Glass can follow the Plasma style’s light/dark mode.'),
+    'fonts': ('Install the bundled Adwaita Sans and Nunito font families for your account.\n\n'
+              'Choose your preferred font in System Settings → Fonts. Applications may need to be reopened to see new fonts.'),
+    'widgets': ('Install the custom tray, trash, animated task manager, Start Menu, Folder Stack, Dock Separator, '
+                'Kpple Menu, and Window Title Fork. Native widgets are built for your installed Plasma version.\n\n'
+                'Add them through Add Widgets, or apply the Global Theme’s desktop layout. Installing widgets alone keeps your layout.'),
+    'lockscreen': ('Install the Sequoia clock, password-field presentation, wallpaper, and media controls for the lock screen. '
+                   'Authentication remains handled by KDE.\n\n'
+                   'Lock your screen after installation to see the new appearance.'),
+    'quick-style': ('Install shared Sequoia surfaces and controls for supported KDE Qt Quick applications, '
+                    'with reversible application launchers.\n\n'
+                    'Close and reopen affected applications from the application menu after installation.'),
+    'login': ('Install the login-screen theme for Plasma Login Manager. This requires administrator permission '
+              'and does not replace SDDM.\n\nThe new login screen takes effect after reboot.'),
+    'modal-dimming': ('Build and enable the KWin effect that dims windows behind modal dialogs. Requires Plasma 6.7 or newer '
+                      'and administrator permission for the shared plugin. Weather also supports its embedded dialogs.\n\n'
+                      'This page enables the effect immediately. Removing it restores the previous setting.'),
+}
+
 
 def label(text, size=None):
     widget = QLabel(text)
@@ -27,6 +68,18 @@ def label(text, size=None):
         widget.setFont(font)
     return widget
 
+
+@dataclass
+class InstallStep:
+    key: str
+    kind: str
+    title: str
+    description: str
+    state: str = 'pending'
+    completed: list = field(default_factory=list)
+    installed_by: str = ''
+
+
 class InstallerWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -34,35 +87,42 @@ class InstallerWindow(QMainWindow):
         self.resize(900, 790)
         self.setMinimumSize(660, 580)
         self.process = None
-        self.completed = []
+        self.running_step = None
+        self.attempt_output = ''
         self.decoder = codecs.getincrementaldecoder('utf-8')('replace')
         self.detected = detected_distro()
         self.login_available = login_available()
         self.distro_buttons = {}
-        self.component_boxes = {}
-        self.individual_choices = {}
-        self.app_boxes = {}
+        order = ['global-theme', *(key for key in COMPONENTS if key != 'global-theme')]
+        self.install_steps = [InstallStep(key, 'component', *COMPONENTS[key]) for key in order]
+        self.install_steps += [InstallStep(key, 'app', *value) for key, value in APPS.items()]
+        self.step_widgets = {}
         outer = QWidget()
         self.setCentralWidget(outer)
         layout = QVBoxLayout(outer)
         layout.setContentsMargins(30, 24, 30, 24)
         layout.setSpacing(16)
         layout.addWidget(label('SEQUOIA ELEVEN', 11))
-        self.steps = label('1  Distribution     /     2  Components     /     3  Review & install')
+        self.steps = label('1  Distribution     /     2  Install components     /     3  Summary')
         layout.addWidget(self.steps)
         self.pages = QStackedWidget()
         layout.addWidget(self.pages, 1)
         self.make_distro_page()
-        self.make_components_page()
-        self.make_review_page()
-        self.make_progress_page()
+        for step in self.install_steps:
+            self.make_component_page(step)
+        self.make_summary_page()
         footer = QHBoxLayout()
         self.back = QPushButton('Back')
         self.back.clicked.connect(self.go_back)
         footer.addWidget(self.back)
         footer.addStretch()
+        self.report = QPushButton('Report bug')
+        self.report.clicked.connect(self.report_bug)
+        footer.addWidget(self.report)
+        self.install = QPushButton('Install')
+        self.install.clicked.connect(self.start_install)
+        footer.addWidget(self.install)
         self.next = QPushButton('Continue')
-        self.next.setDefault(True)
         self.next.clicked.connect(self.advance)
         footer.addWidget(self.next)
         layout.addLayout(footer)
@@ -95,236 +155,249 @@ class InstallerWindow(QMainWindow):
         layout.addStretch()
         layout.addWidget(label('Designed for KDE Plasma 6. Available components depend on your installed KDE and Qt versions.'))
 
-    def make_components_page(self):
-        layout = self.page('Make it yours', 'Install the complete desktop theme, choose individual components, or add an app makeover.')
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QFrame.NoFrame)
-        content = QWidget()
-        choices = QVBoxLayout(content)
-        choices.setContentsMargins(0, 0, 8, 0)
-        self.global_box = QCheckBox('Install the complete desktop')
-        self.global_box.setFont(QFont(self.font().family(), 13, QFont.Bold))
-        self.global_box.setChecked(True)
-        self.global_box.toggled.connect(self.global_toggled)
-        choices.addWidget(self.global_box)
-        choices.addWidget(label('Includes the theme components below. Modal dimming and app makeovers are optional.'))
-        theme = QGroupBox('Theme components')
-        grid = QGridLayout(theme)
-        for i, (key, (title, description)) in enumerate(COMPONENTS.items()):
-            box = QCheckBox(title)
-            box.setToolTip(description)
-            box.setAccessibleDescription(description)
-            box.toggled.connect(lambda checked, component=key: self.component_toggled(component, checked))
-            self.component_boxes[key] = box
-            self.individual_choices[key] = False
-            box.blockSignals(True)
-            box.setChecked(key not in OPTIONAL_COMPONENTS and (key != 'login' or self.login_available))
-            box.blockSignals(False)
-            grid.addWidget(box, i // 2, i % 2)
-        choices.addWidget(theme)
-        if not self.login_available:
-            choices.addWidget(label('Login screen unavailable: this computer does not have Plasma Login Manager. '
-                                    'It will be omitted from the Global Theme installation.'))
-        apps = QGroupBox('App makeovers')
-        app_layout = QVBoxLayout(apps)
-        for key, (title, description) in APPS.items():
-            box = QCheckBox(title)
-            box.toggled.connect(self.sync)
-            self.app_boxes[key] = box
-            app_layout.addWidget(box)
-            app_layout.addWidget(label(description))
-        choices.addWidget(apps)
-        choices.addWidget(label('Global Theme presets include their required styles, artwork and widgets. '
-                               'You can also install widgets or individual styles on their own. '
-                               'Choose your theme in System Settings and enable Desktop layout to use the top bar and dock.'))
-        choices.addStretch()
-        scroll.setWidget(content)
-        layout.addWidget(scroll, 1)
-        self.selection_note = label('')
-        layout.addWidget(self.selection_note)
+    def make_component_page(self, step):
+        layout = self.page(step.title, step.description)
+        details = QPlainTextEdit()
+        details.setReadOnly(True)
+        details.setAccessibleName(step.title + ' installation details')
+        details.setMaximumHeight(235)
+        layout.addWidget(details)
+        status = label('Ready to install', 14)
+        layout.addWidget(status)
+        progress = QProgressBar()
+        progress.setRange(0, 1)
+        progress.setValue(0)
+        progress.hide()
+        layout.addWidget(progress)
+        log = QPlainTextEdit()
+        log.setReadOnly(True)
+        log.setAccessibleName(step.title + ' installation log')
+        log.setPlaceholderText('Install this component to see its progress here, or choose Skip to continue.')
+        layout.addWidget(log, 1)
+        save = QPushButton('Save log…')
+        save.clicked.connect(self.save_log)
+        layout.addWidget(save, alignment=Qt.AlignLeft)
+        self.step_widgets[step.key] = dict(details=details, status=status, progress=progress, log=log)
 
-    def make_review_page(self):
-        layout = self.page('Ready to install', 'Review your choices. Administrator permission is requested only when needed.')
-        self.review = QPlainTextEdit()
-        self.review.setReadOnly(True)
-        self.review.setAccessibleName('Installation summary')
-        layout.addWidget(self.review, 1)
-        layout.addWidget(label('Native builds can take several minutes. Keep this window open until installation finishes. '
-                               'App versions are checked before installation; incompatible makeovers stop the run.'))
+    def make_summary_page(self):
+        layout = self.page('Installation summary', 'Review what was installed, skipped, or needs attention. Use Back to revisit any page.')
+        self.summary = QPlainTextEdit()
+        self.summary.setReadOnly(True)
+        self.summary.setAccessibleName('Installation summary')
+        layout.addWidget(self.summary, 1)
+        save = QPushButton('Save all logs…')
+        save.clicked.connect(self.save_log)
+        layout.addWidget(save, alignment=Qt.AlignLeft)
 
-    def make_progress_page(self):
-        layout = self.page('Installing Sequoia Eleven', 'Follow progress below. You can save the log if you need help.')
-        self.status = label('Preparing…', 14)
-        layout.addWidget(self.status)
-        self.progress = QProgressBar()
-        self.progress.setRange(0, 0)
-        layout.addWidget(self.progress)
-        self.log = QPlainTextEdit()
-        self.log.setReadOnly(True)
-        self.log.setAccessibleName('Installation log')
-        layout.addWidget(self.log, 1)
-        self.save = QPushButton('Save log…')
-        self.save.clicked.connect(self.save_log)
-        layout.addWidget(self.save, alignment=Qt.AlignLeft)
+    def current_step(self):
+        index = self.pages.currentIndex() - 1
+        return self.install_steps[index] if 0 <= index < len(self.install_steps) else None
 
     def distro(self):
         return next((key for key, button in self.distro_buttons.items() if button.isChecked()), None)
 
-    def global_toggled(self, checked):
-        self.sync()
-
-    def component_toggled(self, key, checked):
-        self.individual_choices[key] = checked
-        self.sync()
-
-    def requested_components(self):
-        return [key for key in COMPONENTS
-                      if ((self.global_box.isChecked() and key not in OPTIONAL_COMPONENTS) or self.individual_choices[key])
-                      and (key != 'login' or self.login_available)]
-
-    def selection(self):
-        return resolve_components(self.requested_components()), [key for key, box in self.app_boxes.items() if box.isChecked()]
+    def selection(self, step=None):
+        step = step or self.current_step()
+        if not step:
+            return [], []
+        return (resolve_components([step.key]), []) if step.kind == 'component' else ([], [step.key])
 
     def sync(self):
         if not hasattr(self, 'next'):
             return
         page = self.pages.currentIndex()
-        components, apps = self.selection()
-        required = set(components) - set(self.requested_components())
-        for key, box in self.component_boxes.items():
-            box.blockSignals(True)
-            box.setChecked(key in components)
-            box.blockSignals(False)
-            box.setEnabled((not self.global_box.isChecked() or key in OPTIONAL_COMPONENTS)
-                           and key not in required and (key != 'login' or self.login_available))
+        step = self.current_step()
+        running = self.running_step is not None
         distro = self.distro()
-        matches = distro == self.detected
+        matches = bool(distro and distro == self.detected)
         self.distro_note.setText('' if matches else 'Choose the distribution detected on this computer. '
                                 f'Detected: {DISTROS.get(self.detected, self.detected or "unknown")}.')
-        self.selection_note.setText(f'{len(components)} theme components · {len(apps)} app makeovers'
-                                    if components or apps else 'Select at least one component or app makeover to continue.')
-        if required:
-            self.selection_note.setText(self.selection_note.text() + '\nRequired by your selection: '
-                                        + ', '.join(COMPONENTS[c][0] for c in components if c in required))
-        self.back.setVisible(page in (1, 2))
-        self.next.setText('Install' if page == 2 else 'Continue')
-        self.next.setEnabled(bool(distro and matches) if page == 0 else bool(components or apps))
+        self.back.setVisible(page > 0)
+        self.back.setEnabled(not running)
+        self.report.setVisible(page > 0)
+        self.install.setVisible(step is not None)
+        self.install.setEnabled(bool(step and step.state != 'installed' and not running and matches
+                                     and (step.key != 'login' or self.login_available)))
+        self.install.setText('Installing…' if running else 'Install')
+        self.next.setEnabled(not running and (page != 0 or matches))
+        self.next.setDefault(step is None)
+        self.install.setDefault(step is not None and self.install.isEnabled())
+        if page == 0:
+            self.steps.setText('1  Distribution     /     2  Install components     /     3  Summary')
+            self.next.setText('Continue')
+        elif step:
+            self.steps.setText(f'Component {page} of {len(self.install_steps)}  ·  {DISTROS.get(distro, "")}')
+            self.next.setText('Next' if step.state == 'installed' else 'Skip')
+            components, apps = self.selection(step)
+            text = DETAILS.get(step.key, step.description + '\n\n'
+                               'Build a private Sequoia makeover while retaining the original application. '
+                               'Compatibility is checked before installing dependencies. Reopen the application after installation.')
+            if step.key == 'global-theme':
+                text += '\n\nAlso installs: ' + ', '.join(COMPONENTS[key][0] for key in components if key != step.key) + '.'
+            if step.key == 'login' and not self.login_available:
+                text += '\n\nUnavailable on this computer: Plasma Login Manager is not installed. Choose Skip to continue.'
+            packages = packages_for(distro, components, apps) if distro in DISTROS else []
+            text += '\n\nDependencies (only missing packages are installed):\n' + (', '.join(packages) or 'None')
+            text += '\n\nAdministrator permission is requested only when needed. The desktop shell restarts after this page installs.'
+            widgets = self.step_widgets[step.key]
+            widgets['details'].setPlainText(text)
+            if step.state == 'installed':
+                widgets['status'].setText('Installed' + (' with ' + step.installed_by if step.installed_by else '') + ' — choose Next')
+            elif step.state == 'pending' or step.state == 'skipped':
+                widgets['status'].setText('Unavailable — choose Skip' if step.key == 'login' and not self.login_available
+                                          else 'Ready to install' if step.state == 'pending' else 'Skipped — you can still install this component')
+        else:
+            self.steps.setText('Installation summary')
+            self.next.setText('Close')
+            self.summary.setPlainText('\n'.join(f'{step.title}: ' + {
+                'installed': 'Installed' + (' with ' + step.installed_by if step.installed_by else ''),
+                'failed': 'Failed — see this page’s log; earlier completed work remains',
+                'skipped': 'Skipped', 'pending': 'Not visited', 'running': 'Installing',
+            }[step.state] for step in self.install_steps)
+                + '\n\nChoose installed theme components in System Settings. Reopen apps to load their makeovers.'
+                + (' Reboot to load the login screen.' if any(s.key == 'login' and s.state == 'installed' for s in self.install_steps) else ''))
 
     def go_back(self):
-        self.pages.setCurrentIndex(self.pages.currentIndex() - 1)
-        self.sync()
+        if self.running_step is None and self.pages.currentIndex() > 0:
+            self.pages.setCurrentIndex(self.pages.currentIndex() - 1)
+            self.sync()
 
     def advance(self):
-        page = self.pages.currentIndex()
-        if page == 3:
+        if self.running_step is not None or not self.next.isEnabled():
+            return
+        if self.pages.currentIndex() == len(self.install_steps) + 1:
             self.close()
             return
-        if page == 2:
-            self.start_install()
-            return
-        self.pages.setCurrentIndex(page + 1)
-        if page == 1:
-            components, apps = self.selection()
-            summary = [DISTROS[self.distro()], '', 'Theme components:']
-            summary += ['  • ' + COMPONENTS[key][0] for key in components] or ['  None']
-            required = set(components) - set(self.requested_components())
-            if required:
-                summary += ['', 'Included for your selected components: '
-                            + ', '.join(COMPONENTS[c][0] for c in components if c in required)]
-            summary += ['', 'App makeovers:']
-            summary += ['  • ' + APPS[key][0] + ' — ' + APPS[key][1] for key in apps] or ['  None']
-            summary += ['', 'Dependencies (only missing packages will be installed):',
-                        ', '.join(packages_for(self.distro(), components, apps)) or 'None', '',
-                        'Theme files install for your account. Native plugins and login assets install system-wide.',
-                        'Changed installed theme files are backed up, then replaced. Backup locations appear in the log.',
-                        'Plasma shell restarts after all selected components and app makeovers finish installing.',
-                        'Existing components and panel layout are preserved.',
-                        'Remove themes or app makeovers with ./uninstall-gui.py.']
-            if 'icons' in components:
-                summary += ['', 'GTK icons: Adwaita for native and Flatpak apps, including GTK 3. KDE keeps Sequoia Tahoe icons.',
-                            'Automatic KDE-to-GTK appearance syncing is disabled. Removing Icons restores the saved preferences.',
-                            'Restart GTK apps after installation; log out/back in if X11 icons remain cached.']
-            if not self.login_available and self.global_box.isChecked():
-                summary += ['', 'Login screen omitted: Plasma Login Manager is not installed.']
-            self.review.setPlainText('\n'.join(summary))
+        step = self.current_step()
+        if step and step.state in ('pending', 'skipped'):
+            step.state = 'skipped'
+        self.pages.setCurrentIndex(self.pages.currentIndex() + 1)
         self.sync()
 
     def start_install(self):
-        components, apps = self.selection()
-        self.pages.setCurrentIndex(3)
-        self.back.hide()
-        self.next.setEnabled(False)
-        self.next.setText('Installing…')
-        self.steps.setText('Installation in progress')
-        self.process = QProcess(self)
-        self.process.setProcessChannelMode(QProcess.MergedChannels)
+        step = self.current_step()
+        if not step or self.running_step is not None or not self.install.isEnabled():
+            return
+        components, apps = self.selection(step)
+        step.state = 'running'
+        step.completed.clear()
+        widgets = self.step_widgets[step.key]
+        if widgets['log'].toPlainText():
+            widgets['log'].appendPlainText('\n— Retrying installation —\n')
+        widgets['status'].setText('Preparing…')
+        widgets['progress'].setRange(0, 0)
+        widgets['progress'].show()
+        self.running_step = step
+        self.attempt_output = ''
+        self.decoder = codecs.getincrementaldecoder('utf-8')('replace')
+        if self.process:
+            self.process.deleteLater()
+        process = QProcess(self)
+        self.process = process
+        process.setProcessChannelMode(QProcess.MergedChannels)
         environment = QProcessEnvironment.systemEnvironment()
         environment.insert('SEQUOIA_GUI', '1')
         environment.insert('SUDO_ASKPASS', str(ROOT / 'tools/installer-askpass.py'))
         environment.insert('PYTHONUNBUFFERED', '1')
-        self.process.setProcessEnvironment(environment)
-        self.process.setWorkingDirectory(str(ROOT))
-        self.process.readyReadStandardOutput.connect(self.read_output)
-        self.process.finished.connect(self.finished)
-        self.process.errorOccurred.connect(self.process_error)
-        self.process.start('/usr/bin/python3', ['-u', str(ROOT / 'tools/installer_run.py'),
-                            '--distro', self.distro(), '--components', *components, '--apps', *apps])
+        process.setProcessEnvironment(environment)
+        process.setWorkingDirectory(str(ROOT))
+        process.readyReadStandardOutput.connect(lambda: self.read_output(process))
+        process.finished.connect(lambda code, status: self.finished(code, status, process))
+        process.errorOccurred.connect(lambda error: self.process_error(error, process))
+        self.sync()
+        process.start('/usr/bin/python3', ['-u', str(ROOT / 'tools/installer_run.py'),
+                                        '--distro', self.distro(), '--components', *components, '--apps', *apps])
 
-    def read_output(self):
-        text = self.decoder.decode(bytes(self.process.readAllStandardOutput()))
-        cursor = self.log.textCursor()
+    def read_output(self, process=None):
+        process = process or self.process
+        if process is not self.process or not self.running_step:
+            return
+        step = self.running_step
+        widgets = self.step_widgets[step.key]
+        text = self.decoder.decode(bytes(process.readAllStandardOutput()))
+        self.attempt_output += text
+        cursor = widgets['log'].textCursor()
         cursor.movePosition(cursor.MoveOperation.End)
         cursor.insertText(text)
-        self.log.setTextCursor(cursor)
-        # Scan the complete log so split process-output lines are handled too.
-        for line in self.log.toPlainText().splitlines():
+        widgets['log'].setTextCursor(cursor)
+        for line in self.attempt_output.splitlines():
             if line.startswith('STEP: '):
-                self.status.setText(line[6:])
-            if line.startswith('COMPLETED: ') and line[11:] not in self.completed:
-                self.completed.append(line[11:])
+                widgets['status'].setText(line[6:])
+            if line.startswith('COMPLETED: ') and line[11:] not in step.completed:
+                step.completed.append(line[11:])
 
-    def process_error(self, error):
-        if error == QProcess.FailedToStart:
-            self.log.appendPlainText(self.process.errorString())
-            self.finished(1, QProcess.CrashExit)
+    def process_error(self, error, process=None):
+        process = process or self.process
+        if process is self.process and self.running_step and error == QProcess.FailedToStart:
+            self.step_widgets[self.running_step.key]['log'].appendPlainText(process.errorString())
+            self.finished(1, QProcess.CrashExit, process)
 
-    def finished(self, code, exit_status):
-        self.read_output()
+    def finished(self, code, exit_status, process=None):
+        process = process or self.process
+        if process is not self.process or not self.running_step:
+            return
+        self.read_output(process)
+        step = self.running_step
+        widgets = self.step_widgets[step.key]
         success = code == 0 and exit_status == QProcess.NormalExit
-        self.progress.setRange(0, 1)
-        self.progress.setValue(1 if success else 0)
+        widgets['progress'].setRange(0, 1)
+        widgets['progress'].setValue(1 if success else 0)
+        step.state = 'installed' if success else 'failed'
         if success:
-            self.status.setText('Installation complete')
-            self.log.appendPlainText('\nSelect installed theme components in System Settings. '
-                                     'Close and reopen apps to load their makeovers.'
-                                     + (' Reboot to load the login screen.' if 'login' in self.selection()[0] else ''))
-            if 'settings' in self.selection()[1]:
-                self.log.appendPlainText('Open “System Settings (Sequoia Eleven)” from the application menu.')
+            components, apps = self.selection(step)
+            for other in self.install_steps:
+                if other is not step and other.kind == 'component' and other.key in components and other.state != 'installed':
+                    other.state = 'installed'
+                    other.installed_by = step.title
+                    self.step_widgets[other.key]['log'].appendPlainText(
+                        'Installed with ' + step.title + '. See that page’s log for details.')
+            widgets['log'].appendPlainText('\nInstallation complete. Choose Next to continue.'
+                + (' Reboot to load the login screen.' if step.key == 'login' else '')
+                + (' Open “System Settings (Sequoia Eleven)” from the application menu.' if step.key == 'settings' else ''))
         else:
-            self.status.setText('Installation stopped — see the details below')
-            self.log.appendPlainText('\nCompleted: ' + (', '.join(self.completed) or 'No complete installation steps.')
-                                     + '\nEarlier completed steps and installed dependencies remain. '
-                                     'Fix the reported issue and reopen the installer to retry.')
-        self.steps.setText('Finished' if success else 'Needs attention')
-        self.next.setText('Close')
-        self.next.setEnabled(True)
+            widgets['status'].setText('Installation failed — retry, report a bug, or skip this page')
+            widgets['log'].appendPlainText('\nCompleted in this attempt: ' + (', '.join(step.completed) or 'No complete installation steps.')
+                + '\nEarlier completed steps and installed dependencies remain. Choose Install to retry, '
+                'or Skip to continue with other components.')
+        self.running_step = None
+        self.sync()
+
+    def all_logs(self):
+        sections = [f'Sequoia Eleven installer — {DISTROS.get(self.distro(), "Unknown distribution")}']
+        for step in self.install_steps:
+            log = self.step_widgets[step.key]['log'].toPlainText()
+            sections.append(f'\n=== {step.title} [{step.state}] ===\n' + log)
+        return '\n'.join(sections)
 
     def save_log(self):
         filename, _ = QFileDialog.getSaveFileName(self, 'Save installation log', 'sequoia-install.log', 'Log files (*.log)')
         if filename:
             try:
-                Path(filename).write_text(self.log.toPlainText())
+                Path(filename).write_text(self.all_logs())
             except OSError as error:
                 QMessageBox.warning(self, 'Could not save log', str(error))
 
+    def report_bug(self):
+        step = self.current_step()
+        title = step.title if step else 'Installation summary'
+        url = QUrl(BUG_URL)
+        query = QUrlQuery()
+        query.addQueryItem('title', 'Installer: ' + title)
+        query.addQueryItem('body', f'Component: {title}\nDistribution: {DISTROS.get(self.distro(), "Unknown")}\n'
+                           f'Status: {step.state if step else "summary"}\n\n'
+                           'What happened?\n\nWhat did you expect?\n\n'
+                           'Use Save log in the installer and attach the log here after reviewing it.')
+        url.setQuery(query)
+        if not QDesktopServices.openUrl(url):
+            QMessageBox.warning(self, 'Could not open bug report', 'Open ' + BUG_URL + ' in your browser and attach the saved installation log.')
+
     def closeEvent(self, event):
-        if self.process and self.process.state() != QProcess.NotRunning:
-            QMessageBox.information(self, 'Installation is running',
-                                    'Wait for installation to finish before closing this window.')
+        if self.running_step is not None:
+            QMessageBox.information(self, 'Installation is running', 'Wait for this component to finish before closing the window.')
             event.ignore()
         else:
             event.accept()
+
 
 def main():
     app = QApplication(sys.argv)

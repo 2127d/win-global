@@ -27,119 +27,187 @@ class WizardTests(unittest.TestCase):
     def setUp(self):
         with patch.object(gui, 'detected_distro', return_value='fedora'):
             self.window = gui.InstallerWindow()
-        self.addCleanup(self.window.close)
+        self.addCleanup(self.cleanup)
 
-    def test_distribution_and_global_exclusivity(self):
+    def cleanup(self):
+        self.window.running_step = None
+        self.window.close()
+
+    def visit(self, key):
+        window = self.window
+        window.pages.setCurrentIndex(1 + next(i for i, step in enumerate(window.install_steps) if step.key == key))
+        window.sync()
+        return window.current_step()
+
+    def start_fake(self):
+        with patch.object(gui.QProcess, 'start') as start:
+            self.window.start_install()
+        return start
+
+    def finish_fake(self, code=0):
+        from PySide6.QtCore import QByteArray
+        with patch.object(self.window.process, 'readAllStandardOutput', return_value=QByteArray()):
+            self.window.finished(code, QProcess.NormalExit)
+
+    def test_distribution_is_unchanged_and_global_theme_comes_first(self):
         window = self.window
         self.assertEqual(set(window.distro_buttons), {'arch', 'fedora', 'ubuntu', 'debian'})
         self.assertEqual(window.pages.currentIndex(), 0)
+        self.assertTrue(window.report.isHidden())
+        self.assertTrue(window.install.isHidden())
         window.distro_buttons['arch'].setChecked(True)
         self.assertFalse(window.next.isEnabled())
+        window.advance()
+        self.assertEqual(window.pages.currentIndex(), 0)
         window.distro_buttons['fedora'].setChecked(True)
         window.advance()
-        self.assertEqual(window.pages.currentIndex(), 1)
-        self.assertTrue(all(not box.isEnabled() for key, box in window.component_boxes.items()
-                            if key not in platform.OPTIONAL_COMPONENTS))
-        self.assertNotIn('animation-kit', window.component_boxes)
-        self.assertTrue(all(box.isEnabled() for box in window.app_boxes.values()))
-        window.global_box.setChecked(False)
-        self.assertFalse(window.next.isEnabled())
-        for name in ('icons', 'colors'):
-            window.component_boxes[name].setChecked(True)
-        window.global_box.setChecked(True)
-        window.global_box.setChecked(False)
-        self.assertEqual(set(window.selection()[0]), {'icons', 'colors'})
-        window.app_boxes['settings'].setChecked(True)
-        self.assertEqual(window.selection()[1], ['settings'])
-        window.advance()
-        self.assertIn('Settings makeover', window.review.toPlainText())
-        self.assertIn('Fedora', window.review.toPlainText())
-        window.go_back()
-        self.assertEqual(set(window.selection()[0]), {'icons', 'colors'})
+        self.assertEqual(window.current_step().key, 'global-theme')
+        self.assertEqual(window.next.text(), 'Skip')
+        self.assertEqual(window.install.text(), 'Install')
+        self.assertFalse(window.report.isHidden())
+        self.assertEqual([step.key for step in window.install_steps],
+                         ['global-theme', *[key for key in platform.COMPONENTS if key != 'global-theme'], *platform.APPS])
 
-    def test_modal_dimming_is_independent_and_opt_in(self):
-        window = self.window
-        box = window.component_boxes['modal-dimming']
-        self.assertTrue(box.isEnabled())
-        self.assertFalse(box.isChecked())
-        self.assertNotIn('modal-dimming', window.selection()[0])
-        window.global_box.setChecked(False)
-        box.setChecked(True)
-        self.assertEqual(window.selection(), (['modal-dimming'], []))
-
-    def test_apps_only(self):
-        self.window.advance()
-        self.window.global_box.setChecked(False)
-        self.window.app_boxes['gwenview'].setChecked(True)
-        self.assertTrue(self.window.next.isEnabled())
-        self.assertEqual(self.window.selection(), ([], ['gwenview']))
-    def test_widgets_only_and_preset_dependencies(self):
+    def test_skip_never_installs_and_back_preserves_page_state(self):
         window = self.window
         window.advance()
-        window.global_box.setChecked(False)
-        window.component_boxes['widgets'].setChecked(True)
-        self.assertEqual(window.selection(), (['widgets'], []))
-        window.component_boxes['global-theme'].setChecked(True)
-        for component in platform.COMPONENT_REQUIRES['global-theme']:
-            self.assertTrue(window.component_boxes[component].isChecked())
-        self.assertFalse(window.component_boxes['icons'].isEnabled())
-        self.assertNotIn('login', window.selection()[0])
-        self.assertNotIn('quick-style', window.selection()[0])
-        window.advance()
-        self.assertIn('Included for your selected components', window.review.toPlainText())
-        window.go_back()
-        window.component_boxes['global-theme'].setChecked(False)
-        self.assertEqual(window.selection(), (['widgets'], []))
-        self.assertTrue(window.component_boxes['icons'].isEnabled())
-
-    def test_review_explains_gtk_icon_defaults(self):
-        self.window.advance()
-        self.window.advance()
-        review = self.window.review.toPlainText()
-        self.assertIn('Adwaita', review)
-        self.assertIn('KDE-to-GTK', review)
-        self.assertNotIn('Desktop settings and panel layout stay as they are', review)
-
-    def test_unavailable_login_is_omitted(self):
-        self.window.login_available = False
-        self.window.sync()
-        self.assertNotIn('login', self.window.selection()[0])
-        self.window.advance()
-        self.window.advance()
-        self.assertIn('Login screen omitted', self.window.review.toPlainText())
-
-    def test_launch_uses_selected_options_and_askpass(self):
-        self.window.global_box.setChecked(False)
-        self.window.component_boxes['colors'].setChecked(True)
-        self.window.app_boxes['gwenview'].setChecked(True)
         with patch.object(gui.QProcess, 'start') as start:
-            self.window.start_install()
-            command, args = start.call_args.args
-        self.assertEqual(command, '/usr/bin/python3')
-        self.assertEqual(args[-6:], ['--distro', 'fedora', '--components', 'colors', '--apps', 'gwenview'])
-        self.assertEqual(self.window.process.processEnvironment().value('SEQUOIA_GUI'), '1')
-        self.assertTrue(self.window.process.processEnvironment().value('SUDO_ASKPASS').endswith('installer-askpass.py'))
-        self.assertFalse(self.window.next.isEnabled())
+            window.advance()
+            self.assertEqual(window.current_step().key, 'application-style')
+            window.go_back()
+            self.assertEqual(window.current_step().state, 'skipped')
+            self.assertTrue(window.install.isEnabled())
+            start.assert_not_called()
 
-    def test_process_output_failure_and_success(self):
-        with patch.object(gui.QProcess, 'start'):
-            self.window.start_install()
-        self.window.process.start('/usr/bin/python3', ['-c',
-            'print("COMPLETED: Selected theme components"); print("STEP: App makeover"); raise SystemExit(2)'])
-        self.assertTrue(self.window.process.waitForFinished(5000))
-        self.assertIn('stopped', self.window.status.text())
-        self.assertIn('Selected theme components', self.window.completed)
-        self.assertIn('remain', self.window.log.toPlainText())
-        self.assertTrue(self.window.next.isEnabled())
-        self.window.finished(0, QProcess.NormalExit)
-        self.assertEqual(self.window.status.text(), 'Installation complete')
+    def test_single_component_and_app_commands(self):
+        window = self.window
+        for key, expected in [('colors', ['--components', 'colors', '--apps']),
+                              ('gwenview', ['--components', '--apps', 'gwenview'])]:
+            with self.subTest(key=key):
+                self.visit(key)
+                start = self.start_fake()
+                command, args = start.call_args.args
+                self.assertEqual(command, '/usr/bin/python3')
+                self.assertEqual(args[2:], ['--distro', 'fedora', *expected])
+                self.assertEqual(window.process.processEnvironment().value('SEQUOIA_GUI'), '1')
+                self.assertTrue(window.process.processEnvironment().value('SUDO_ASKPASS').endswith('installer-askpass.py'))
+                self.assertFalse(window.next.isEnabled())
+                self.assertFalse(window.back.isEnabled())
+                self.assertFalse(window.install.isEnabled())
+                page = window.pages.currentIndex()
+                window.go_back(); window.advance(); window.start_install()
+                self.assertEqual(window.pages.currentIndex(), page)
+                self.finish_fake()
+                self.assertEqual(window.next.text(), 'Next')
+                self.assertFalse(window.install.isEnabled())
 
-    def test_failed_process_start(self):
-        with patch.object(gui.QProcess, 'start'):
-            self.window.start_install()
+    def test_global_theme_discloses_and_completes_required_pages(self):
+        window = self.window
+        self.visit('global-theme')
+        self.assertIn('Also installs:', window.step_widgets['global-theme']['details'].toPlainText())
+        self.assertIn('Desktop layout', window.step_widgets['global-theme']['details'].toPlainText())
+        self.start_fake(); self.finish_fake()
+        installed = {step.key for step in window.install_steps if step.state == 'installed'}
+        self.assertEqual(installed, set(platform.resolve_components(['global-theme'])))
+        window.advance()
+        self.assertEqual(window.current_step().key, 'application-style')
+        self.assertEqual(window.next.text(), 'Next')
+        self.assertFalse(window.install.isEnabled())
+        self.assertIn('Global Theme', window.step_widgets['application-style']['status'].text())
+        self.visit('lockscreen')
+        self.assertEqual(window.next.text(), 'Skip')
+        self.assertTrue(window.install.isEnabled())
+
+    def test_failure_can_retry_or_skip_without_losing_logs(self):
+        window = self.window
+        step = self.visit('colors')
+        self.start_fake()
+        window.process.start('/usr/bin/python3', ['-c',
+            'print("COMPLETED: Dependencies"); print("STEP: Color schemes"); raise SystemExit(2)'])
+        self.assertTrue(window.process.waitForFinished(5000))
+        self.assertEqual(step.state, 'failed')
+        self.assertEqual(window.next.text(), 'Skip')
+        self.assertTrue(window.install.isEnabled())
+        self.assertIn('Dependencies', step.completed)
+        self.assertIn('remain', window.all_logs())
+        self.start_fake()
+        window.process.start('/usr/bin/python3', ['-c', 'print("COMPLETED: Color schemes")'])
+        self.assertTrue(window.process.waitForFinished(5000))
+        self.assertEqual(step.state, 'installed')
+        self.assertEqual(step.completed, ['Color schemes'])
+        self.assertEqual(window.next.text(), 'Next')
+        self.assertIn('Retrying installation', window.all_logs())
+        window.advance(); window.go_back()
+        self.assertEqual(window.current_step().state, 'installed')
+        self.assertIn('Dependencies', window.all_logs())
+
+    def test_failed_global_theme_does_not_mark_dependencies_installed(self):
+        self.visit('global-theme')
+        self.start_fake(); self.finish_fake(1)
+        self.assertFalse(any(step.state == 'installed' for step in self.window.install_steps))
+        self.window.advance()
+        self.assertEqual(self.window.current_step().key, 'application-style')
+        self.assertTrue(self.window.install.isEnabled())
+        self.window.go_back()
+        self.assertEqual(self.window.current_step().state, 'failed')
+
+    def test_failed_process_start_reenables_controls(self):
+        self.visit('fonts')
+        self.start_fake()
         self.window.process_error(QProcess.FailedToStart)
-        self.assertIn('stopped', self.window.status.text())
+        self.assertEqual(self.window.current_step().state, 'failed')
+        self.assertTrue(self.window.install.isEnabled())
         self.assertTrue(self.window.next.isEnabled())
+        self.assertEqual(self.window.next.text(), 'Skip')
+
+    def test_unavailable_login_has_an_explanation_and_can_be_skipped(self):
+        self.window.login_available = False
+        self.visit('login')
+        self.assertFalse(self.window.install.isEnabled())
+        self.assertTrue(self.window.next.isEnabled())
+        self.assertIn('Unavailable', self.window.step_widgets['login']['details'].toPlainText())
+        self.window.advance()
+        self.assertEqual(self.window.current_step().key, 'modal-dimming')
+
+    def test_icon_page_explains_gtk_and_summary_distinguishes_results(self):
+        self.visit('icons')
+        details = self.window.step_widgets['icons']['details'].toPlainText()
+        self.assertIn('Adwaita', details)
+        self.assertIn('KDE-to-GTK', details)
+        self.visit('colors'); self.start_fake(); self.finish_fake()
+        self.visit('fonts'); self.start_fake(); self.finish_fake(1)
+        self.visit('global-theme')
+        while self.window.current_step(): self.window.advance()
+        summary = self.window.summary.toPlainText()
+        self.assertIn('Color schemes: Installed', summary)
+        self.assertIn('Fonts: Failed', summary)
+        self.assertIn('Icons: Skipped', summary)
+        self.assertEqual(self.window.next.text(), 'Close')
+
+    def test_report_bug_opens_draft_without_submitting_or_attaching_logs(self):
+        from PySide6.QtCore import QUrlQuery
+        self.visit('fonts')
+        self.window.step_widgets['fonts']['log'].setPlainText('private local path')
+        with patch.object(gui.QDesktopServices, 'openUrl', return_value=True) as open_url:
+            self.window.report_bug()
+        url = open_url.call_args.args[0]
+        self.assertEqual(url.host(), 'github.com')
+        self.assertEqual(url.path(), '/2127d/win-global/issues/new')
+        query = QUrlQuery(url)
+        self.assertIn('Fonts', query.queryItemValue('title'))
+        self.assertIn('Fedora', query.queryItemValue('body'))
+        self.assertNotIn('private local path', query.queryItemValue('body'))
+
+    def test_save_logs_includes_all_pages(self):
+        self.visit('colors')
+        self.window.step_widgets['colors']['log'].setPlainText('color output')
+        self.window.step_widgets['fonts']['log'].setPlainText('font output')
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / 'install.log'
+            with patch.object(gui.QFileDialog, 'getSaveFileName', return_value=(str(path), '')):
+                self.window.save_log()
+            self.assertIn('color output', path.read_text())
+            self.assertIn('font output', path.read_text())
 
 class PlatformTests(unittest.TestCase):
     def test_build_jobs_detection_and_override(self):

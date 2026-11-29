@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "sequoiaelevenquickstyle.h"
+#include "sequoiaelevenstyleconfigdata.h"
 #include "../../../../desktop/glass-material/glassrim.h"
 
 #include <QCoreApplication>
@@ -30,6 +31,10 @@ void initializeQuickStyle()
     app->setProperty("sequoiaQuickStyleInitialized", true);
     SequoiaGlass::registerTypes();
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    // QML imports are selected at startup; the setting takes effect on relaunch.
+    if (!StyleConfigData::quickStylingEnabled()) {
+        return;
+    }
     // NewStuff is also hosted by QWidget apps (Dolphin, Konsole, games)
     // and Plasma. Expose only its module and the component library there;
     // leave their unrelated Quick/Plasma controls untouched.

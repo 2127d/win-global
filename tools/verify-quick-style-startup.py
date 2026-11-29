@@ -57,6 +57,15 @@ with tempfile.TemporaryDirectory(prefix='sequoia-quick-startup-') as temporary:
         check(name, True)
     # Empty style tests native auto-selection rather than wrapper configuration.
     check('systemsettings', True, {'QT_QUICK_CONTROLS_STYLE': ''})
+    config = Path(env['XDG_CONFIG_HOME']) / 'sequoiaelevenrc'
+    config.parent.mkdir(parents=True, exist_ok=True)
+    config.write_text('[QtQuick]\nEnabled=false\n')
+    for name in ('systemsettings', 'kinfocenter', 'plasma-systemmonitor',
+                 'plasma-discover', 'kcmshell6', 'merkuro-calendar'):
+        check(name, False)
+    config.write_text('[QtQuick]\nEnabled=true\n')
+    check('systemsettings', True)
+    config.unlink()
     for name in ('plasmashell', 'plasmawindowed', 'plasma-login-greeter', 'unrelated-app'):
         check(name, False)
     fingerprinted.write_text('upgraded KDE component')
@@ -67,5 +76,5 @@ with tempfile.TemporaryDirectory(prefix='sequoia-quick-startup-') as temporary:
     check('systemsettings', False)
     manifest.unlink()
     check('systemsettings', False)
-print('PASS: direct native-style activation, real QML loading, path preservation/deduplication, '
+print('PASS: direct native-style activation, Qt Quick toggle off/on, real QML loading, path preservation/deduplication, '
       'Plasma isolation, and missing/invalid/stale overlay fallback')

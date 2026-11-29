@@ -30,11 +30,17 @@ INTRO = '''SEQUOIA ELEVEN — INSTALLER
 2. Open the extracted Sequoia-Eleven folder.
 3. Run: python3 install-gui.py
    Or open "Install Sequoia Eleven.desktop" (KDE may ask you to trust the launcher).
-4. Choose your distribution and components. The installer downloads missing
-   dependencies and builds native theme components for the destination system.
-   Choose Desktop widgets for widgets alone, or individual styles and artwork.
+4. Choose your distribution, then walk through one page per component, starting
+   with Global Theme. Each page explains what changes and offers Report bug,
+   Install, and Skip. Install only that page, or Skip to leave it out.
+   After a successful installation, Skip becomes Next. Failed pages can be
+   retried or skipped without closing the installer. Save log includes all pages.
+   Report bug opens a GitHub issue draft for you to review and submit.
+   The installer downloads missing dependencies and builds native theme
+   components for the destination system. Optional app makeovers have their own pages.
    Global Theme automatically includes the components referenced by its presets.
-   Modal dimming is optional and unchecked by default. It builds a native
+   Their later pages are marked installed; skip Global Theme to choose each piece.
+   Modal dimming has its own optional page. It builds a native
    KWin effect for Plasma 6.7+, with Weather integration for embedded dialogs.
    It requires administrator permission for its shared plugin.
    Remove it using the matching uninstaller checkbox.

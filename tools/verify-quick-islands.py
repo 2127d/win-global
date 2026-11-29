@@ -26,12 +26,25 @@ with tempfile.TemporaryDirectory(prefix='sequoia-quick-check-') as temporary:
     probe = Path(temporary) / 'probe.py'
     probe.write_text('import json, os, sys; print(json.dumps({"args":sys.argv[1:], "qml":os.environ.get("QML_IMPORT_PATH"), "style":os.environ.get("QT_QUICK_CONTROLS_STYLE")}))')
     command = [str(target / 'sequoia-quick'), sys.executable, str(probe), 'argument with spaces', '--page-id', 'overview.page']
-    env = dict(os.environ, QML_IMPORT_PATH='/existing/imports')
+    config = Path(temporary) / 'config'
+    config.mkdir()
+    settings = config / 'sequoiaelevenrc'
+    env = dict(os.environ, XDG_CONFIG_HOME=str(config), QML_IMPORT_PATH='/existing/imports',
+               QT_QUICK_CONTROLS_STYLE='Fusion')
     result = subprocess.run(command, env=env, check=True, capture_output=True, text=True)
     data = json.loads(result.stdout)
     assert data['args'] == ['argument with spaces', '--page-id', 'overview.page']
     assert data['qml'] == str(target / 'qml') + os.pathsep + '/existing/imports'
     assert data['style'] == 'org.kde.desktop'
+    settings.write_text('[QtQuick]\nEnabled=false\n')
+    result = subprocess.run(command, env=env, check=True, capture_output=True, text=True)
+    data = json.loads(result.stdout)
+    assert data['args'] == ['argument with spaces', '--page-id', 'overview.page']
+    assert data['qml'] == '/existing/imports'
+    assert data['style'] == 'Fusion'
+    settings.write_text('[QtQuick]\nEnabled=true\n')
+    result = subprocess.run(command, env=env, check=True, capture_output=True, text=True)
+    assert json.loads(result.stdout)['qml'] == str(target / 'qml') + os.pathsep + '/existing/imports'
     subprocess.run(install, check=True, stdout=subprocess.DEVNULL)
     manifest_path = target / 'qml/manifest.json'
     manifest = json.loads(manifest_path.read_text())
@@ -67,12 +80,16 @@ with tempfile.TemporaryDirectory(prefix='sequoia-quick-check-') as temporary:
     # Exercise the actual dynamic loader from a prefix containing spaces without
     # opening the calendar or accessing the user's accounts.
     probe = Path(temporary) / 'merkuro-calendar'
-    probe.write_text('#!/usr/bin/python3\nfrom pathlib import Path\n'
-                     'assert "merkuro-qml.so" in Path("/proc/self/maps").read_text()\n')
+    probe.write_text('#!/usr/bin/python3\nfrom pathlib import Path\nimport os\n'
+                     'assert ("merkuro-qml.so" in Path("/proc/self/maps").read_text()) '
+                     '== (os.environ.get("EXPECT_BRIDGE", "true") == "true")\n')
     probe.chmod(0o755)
     result = subprocess.run([str(target / 'sequoia-quick'), str(probe)],
                             env=env, capture_output=True, text=True, check=True)
     assert 'cannot be preloaded' not in result.stderr, result.stderr
+    settings.write_text('[QtQuick]\nEnabled=false\n')
+    subprocess.run([str(target / 'sequoia-quick'), str(probe)],
+                   env=env | {'EXPECT_BRIDGE': 'false'}, capture_output=True, text=True, check=True)
     subprocess.run(install + ['--remove'], check=True, stdout=subprocess.DEVNULL)
     assert not desktop.exists()
-print('PASS: installation/refresh, paths with spaces, argument forwarding, import precedence, stale-version fallback, edit protection, exact restoration')
+print('PASS: installation/refresh, Qt Quick toggle off/on and bridge bypass, paths with spaces, argument forwarding, import precedence, stale-version fallback, edit protection, exact restoration')

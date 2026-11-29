@@ -52,6 +52,7 @@ StyleConfig::StyleConfig(QWidget *parent)
     // Load after setting up the one-time choices.
     load();
 
+    connect(_quickStylingEnabled, &QAbstractButton::toggled, this, &StyleConfig::updateChanged);
     connect(_viewDrawTreeBranchLines, &QAbstractButton::toggled, this, &StyleConfig::updateChanged);
     connect(_viewInvertSortIndicator, &QAbstractButton::toggled, this, &StyleConfig::updateChanged);
     connect(_tabBarTabExpandFullWidth, &QAbstractButton::toggled, this, &StyleConfig::updateChanged);
@@ -141,6 +142,7 @@ StyleConfig::StyleConfig(QWidget *parent)
 //__________________________________________________________________
 void StyleConfig::save()
 {
+    StyleConfigData::setQuickStylingEnabled(_quickStylingEnabled->isChecked());
     StyleConfigData::setViewDrawTreeBranchLines(_viewDrawTreeBranchLines->isChecked());
     StyleConfigData::setViewInvertSortIndicator(_viewInvertSortIndicator->isChecked());
     StyleConfigData::setTabBarTabExpandFullWidth(_tabBarTabExpandFullWidth->isChecked());
@@ -234,7 +236,9 @@ void StyleConfig::updateChanged()
     bool modified(false);
 
     // check if any value was modified
-    if (_viewDrawTreeBranchLines->isChecked() != StyleConfigData::viewDrawTreeBranchLines())
+    if (_quickStylingEnabled->isChecked() != StyleConfigData::quickStylingEnabled())
+        modified = true;
+    else if (_viewDrawTreeBranchLines->isChecked() != StyleConfigData::viewDrawTreeBranchLines())
         modified = true;
     else if (_viewInvertSortIndicator->isChecked() != StyleConfigData::viewInvertSortIndicator())
         modified = true;
@@ -398,6 +402,7 @@ void StyleConfig::populate()
 {
     _loading = true;
 
+    _quickStylingEnabled->setChecked(StyleConfigData::quickStylingEnabled());
     _viewDrawTreeBranchLines->setChecked(StyleConfigData::viewDrawTreeBranchLines());
     _viewInvertSortIndicator->setChecked(StyleConfigData::viewInvertSortIndicator());
     _tabBarTabExpandFullWidth->setChecked(StyleConfigData::tabBarTabExpandFullWidth());

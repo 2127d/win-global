@@ -171,21 +171,28 @@ The native Qt wizard guides you through:
 
 1. **Distribution:** Arch Linux, Fedora, Ubuntu, or Debian. The installed distro
    is detected and checked before invoking its package manager.
-2. **Components:** choose the complete desktop or individual components.
-   The complete-desktop option checks and grays out the standard theme choices; turning it
-   off restores your individual choices. **Settings**, **Gwenview**, **KCalc**, **Weather**, and **QRCA** makeovers
-   are separate, optional choices, including when installing no theme components.
-   **Desktop widgets** can be installed on their own. Selecting **Global Theme,
-   desktop layout & splash** automatically includes its required application style,
-   decorations, Plasma style, colors, icons, wallpaper, fonts and widgets. Those
-   requirements are shown in the selection and review; turn off Global Theme to
-   choose those parts individually. Login, lock screen and Qt Quick styling remain
-   separate choices.
-3. **Review and install:** inspect the selection and dependency list, then follow
-   progress in the window. Administrator passwords are requested through a
-   separate dialog; the installer itself runs as your desktop user. Logs can be saved.
+2. **Install page by page:** Global Theme comes first, followed by a separate
+   page for every style, color scheme, icon set, wallpaper, font family bundle,
+   widget bundle, lock/login screen, Qt Quick styling, and modal dimming option.
+   Each page explains what changes, how to use it, and which dependencies it needs.
+   Choose **Install** to install that component now, or **Skip** to continue.
+   After a successful install, Skip changes to **Next**. You can go Back to revisit
+   pages; completed installations and logs stay visible.
 
-![Graphical installer component choices](preview/installer-components.png)
+   Global Theme includes its required application style, decorations, Plasma style,
+   colors, icons, wallpaper, fonts, and widgets. Those later pages are marked as
+   installed after it succeeds. Skip Global Theme to choose individual pieces.
+   Applying its desktop layout remains a separate choice in System Settings.
+   **Settings**, **Gwenview**, **KCalc**, **Weather**, and **QRCA** makeovers each have
+   their own optional page after the theme components.
+3. **Progress and help:** each page shows its own installation log. If a component
+   fails, use Install to retry or Skip to continue with another component. Earlier
+   completed work remains. **Report bug** opens a GitHub issue draft for you to
+   review and submit; **Save log** saves all page logs for attachment. Administrator
+   passwords are requested in a separate dialog only when needed. The final
+   summary distinguishes installed, skipped, and failed components.
+
+![Global Theme installation page](preview/installer-components.png)
 
 If PySide6 QtWidgets is missing, the launcher offers to install the distribution
 package using KDE's dialog and authentication tools (`kdialog` and `pkexec`).
@@ -511,6 +518,10 @@ light/dark settings. Previews: [light](preview/switches-light.png),
 [dark](preview/switches-dark.png).
 
 ## Floating Qt Quick applications
+
+In **Sequoia Application Style → Qt Quick**, use **Enable Qt Quick styling** to
+turn the application overlays on or off without uninstalling the theme. Click
+**Apply**, then close and reopen affected applications. Styling is enabled by default.
 
 Qt Quick apps use a separate component layer from the compiled Qt Widgets style.
 `./install.sh` includes this extension. After KDE updates, refresh just this
