@@ -21,6 +21,28 @@ spec.loader.exec_module(installer)
 
 
 class ThemeTests(unittest.TestCase):
+    def test_native_install_retires_shadowing_preview_plugins(self):
+        system = self.base / 'system'
+        names = ('styles/sequoiaeleven6.so', 'kstyle_config/sequoiaelevenstyleconfig.so')
+        for name in names:
+            self.put(self.live, 'sequoia-eleven/downloads-style/' + name, 'old preview')
+            self.put(system, 'usr/' + installer.PLUGINDIR + '/' + name, 'updated native plugin')
+        glass = self.put(self.live, 'sequoia-eleven/downloads-style/styles/sequoiaeleven_glass6.so', 'separate glass preview')
+        installer.archive_native_style_overrides(self.live, system)
+        backup, = (self.live / 'sequoia-eleven/backups').glob('native-style-overrides-*')
+        for name in names:
+            self.assertFalse((self.live / 'sequoia-eleven/downloads-style' / name).exists())
+            self.assertEqual((backup / name).read_text(), 'old preview')
+        self.assertEqual(glass.read_text(), 'separate glass preview')
+        installer.archive_native_style_overrides(self.live, system)
+        self.assertEqual(len(list(backup.parent.iterdir())), 1)
+
+    def test_native_override_kept_without_installed_replacement(self):
+        old = self.put(self.live, 'sequoia-eleven/downloads-style/styles/sequoiaeleven6.so', 'old preview')
+        installer.archive_native_style_overrides(self.live, self.base / 'missing-system')
+        self.assertEqual(old.read_text(), 'old preview')
+        self.assertFalse((self.live / 'sequoia-eleven/backups').exists())
+
     def test_quick_uninstall_archives_leftovers_and_allows_reinstall(self):
         quick = 'sequoia-eleven/quick-islands'
         self.put(self.stage, quick + '/installation.json', '{"launchers": {}}')

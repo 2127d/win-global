@@ -391,6 +391,32 @@ def main():
         perform(args)
 
 
+def archive_native_style_overrides(prefix, system_root):
+    """Retire old preview copies that shadow the newly installed native style."""
+    relative = ('styles/sequoiaeleven6.so', 'kstyle_config/sequoiaelevenstyleconfig.so')
+    directory = prefix / 'sequoia-eleven/downloads-style'
+    targets = []
+    for name in relative:
+        target = directory / name
+        replacement = system_root / 'usr' / PLUGINDIR / name
+        if exists(target) and replacement.is_file():
+            Receipt.check_parents(target)
+            if not target.is_file() and not target.is_symlink():
+                raise RuntimeError(f'Expected a native style file: {target}')
+            targets.append((name, target))
+    if not targets:
+        return
+    backups = prefix / 'sequoia-eleven/backups'
+    Receipt.check_parents(backups / 'native-style-overrides')
+    backups.mkdir(parents=True, exist_ok=True)
+    backup = Path(tempfile.mkdtemp(prefix='native-style-overrides-', dir=backups))
+    for name, target in targets:
+        saved = backup / name
+        saved.parent.mkdir(parents=True, exist_ok=True)
+        target.rename(saved)
+    print(f'Saved older per-user native style overrides: {backup}')
+
+
 def perform(args):
     receipt = Receipt(args.prefix, USER_STATE, user_allowed)
     if args.action == 'uninstall':
@@ -479,6 +505,8 @@ def perform(args):
             receipt.target(name)
         if payload_files(native):
             system_action('install', args, native)
+            if 'application-style' in components:
+                archive_native_style_overrides(args.prefix, args.system_root)
         if payload_files(user):
             receipt.install(user, force=args.force,
                             original_overrides=original_user_files(user, stage), obsolete=obsolete,

@@ -169,7 +169,7 @@ run if your file manager asks), or run:
 
 The native Qt wizard guides you through:
 
-1. **Distribution:** Arch Linux, Fedora, Ubuntu, or Debian. The installed distro
+1. **Distribution:** Arch Linux, Fedora 44 or 45, Ubuntu, or Debian. The installed distro
    is detected and checked before invoking its package manager.
 2. **Install page by page:** Global Theme comes first, followed by a separate
    page for every style, color scheme, icon set, wallpaper, font family bundle,
@@ -258,7 +258,8 @@ python3 tools/install-kcalc.py --remove
 
 ## Command-line installation
 
-Tested on Fedora 44, Plasma 6.8.2, Qt 6.11.2, and KDE Frameworks 6.31.
+Fedora 44 and Fedora 45 are supported. The recorded Fedora 44 test environment
+used Plasma 6.8.2, Qt 6.11.2, and KDE Frameworks 6.31.
 
 Run as the desktop user, without starting the script with sudo:
 
