@@ -209,7 +209,8 @@ def stage_user(stage, prefix, components=None):
     quick = Path('sequoia-eleven/quick-islands')
     marker = prefix / quick / 'installation.json'
     if (prefix / quick).exists() and not marker.is_file():
-        raise RuntimeError('Existing Quick application overlay is not managed by Sequoia.')
+        raise RuntimeError(f'Existing Quick application overlay has no ownership record: {marker}. '
+                           f'Preserve {prefix / quick} in a backup outside that path, then retry installation.')
     if marker.exists():
         (stage / quick).mkdir(parents=True, exist_ok=True)
         shutil.copy2(marker, stage / quick / marker.name)
@@ -259,6 +260,21 @@ def legacy_files(prefix, components=None):
         if path.is_dir():
             result.extend(name + '/' + child for child in payload_files(path))
     return result
+
+
+def archive_quick_leftovers(prefix):
+    """Preserve untracked files after removing a managed Quick installation."""
+    target = prefix / 'sequoia-eleven/quick-islands'
+    marker = target / 'installation.json'
+    Receipt.check_parents(marker)
+    if not target.is_dir() or exists(marker):
+        return
+    backups = prefix / 'sequoia-eleven/backups'
+    Receipt.check_parents(backups / 'snapshot')
+    backups.mkdir(parents=True, exist_ok=True)
+    backup = Path(tempfile.mkdtemp(prefix='quick-islands-uninstall-', dir=backups))
+    shutil.move(str(target), str(backup / target.name))
+    print(f'Preserved leftover Quick application styling files in {backup}')
 
 
 def refresh(prefix):
@@ -385,6 +401,8 @@ def main():
 def perform(args):
     receipt = Receipt(args.prefix, USER_STATE, user_allowed)
     if args.action == 'uninstall':
+        removing_quick = ('quick-style' in args.components and
+                          'sequoia-eleven/quick-islands/installation.json' in receipt.data['files'])
         motion_backup = motion_install.active_backup(args.prefix) if 'animation-kit' in args.components else None
         if motion_backup:
             motion_install.check_restore(motion_backup)
@@ -429,6 +447,9 @@ def perform(args):
                 receipt.install(temporary, force=args.force, scope=shell_overrides.is_shell)
             scope = lambda name: not shell_overrides.is_shell(name) and component_for(name) in args.components
         receipt.uninstall(force=args.force, scope=scope)
+        if removing_quick and not any(name.startswith('sequoia-eleven/quick-islands/')
+                                      for name in receipt.data['files']):
+            archive_quick_leftovers(args.prefix)
         if shell_overrides.scope(args.components) and not retained_shell:
             shell_overrides.prune_empty_shell(args.prefix)
         if shared:

@@ -22,6 +22,44 @@ spec.loader.exec_module(installer)
 
 
 class ThemeTests(unittest.TestCase):
+    def test_quick_uninstall_archives_leftovers_and_allows_reinstall(self):
+        quick = 'sequoia-eleven/quick-islands'
+        self.put(self.stage, quick + '/installation.json', '{"launchers": {}}')
+        self.put(self.stage, quick + '/qml/managed.qml', 'managed')
+        receipt = Receipt(self.live, installer.USER_STATE, installer.user_allowed)
+        receipt.install(self.stage)
+        extra = self.put(self.live, quick + '/qml/custom.qml', '// preserve custom content')
+        command = [sys.executable, str(ROOT / 'tools/install-theme.py'), 'uninstall',
+                   '--prefix', str(self.live), '--keep-system', '--components', 'quick-style']
+        subprocess.run([*command, '--check'], check=True, capture_output=True)
+        self.assertTrue(extra.is_file())
+        self.assertFalse((self.live / 'sequoia-eleven/backups').exists())
+        result = subprocess.run(command, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.live / quick).exists())
+        backup, = (self.live / 'sequoia-eleven/backups').glob('quick-islands-uninstall-*')
+        self.assertEqual((backup / 'quick-islands/qml/custom.qml').read_text(), '// preserve custom content')
+        self.assertFalse((backup / 'quick-islands/qml/managed.qml').exists())
+        # Exercise the same staging preflight that previously blocked reinstall.
+        stage = self.base / 'reinstall'
+        def build_quick(*args, **kwargs):
+            self.put(stage, quick + '/installation.json', '{"launchers": {}}')
+        with patch.object(installer, 'run', side_effect=build_quick) as build:
+            installer.stage_user(stage, self.live, {'quick-style'})
+            build.assert_called_once()
+
+    def test_quick_uninstall_preserves_unmanaged_overlay(self):
+        quick = 'sequoia-eleven/quick-islands'
+        extra = self.put(self.live, quick + '/qml/custom.qml', '// separate installation')
+        result = subprocess.run([sys.executable, str(ROOT / 'tools/install-theme.py'), 'uninstall',
+                                 '--prefix', str(self.live), '--keep-system', '--components', 'quick-style'],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(extra.read_text(), '// separate installation')
+        self.assertFalse((self.live / 'sequoia-eleven/backups').exists())
+        with self.assertRaisesRegex(RuntimeError, 'no ownership record'):
+            installer.stage_user(self.stage, self.live, {'quick-style'})
+
     def test_legacy_shared_material_receipt_is_retained_without_widening_scope(self):
         name = 'sequoia-eleven/newstuff/qml/org/sequoia/components/GlassPillSurface.qml'
         self.assertTrue(installer.user_allowed(name))
