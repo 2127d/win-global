@@ -54,7 +54,7 @@ def child(stage):
         ('PlaceholderText', 'Window', 'ForegroundInactive')):
         palette.setColor(getattr(QPalette.ColorRole, role), QColor(*map(int, scheme['Colors:' + section][key].split(','))))
     app.setPalette(palette)
-    QIcon.setThemeName('breeze')
+    QIcon.setThemeName(os.environ.get('SEQUOIA_START_TEST_ICON_THEME', 'breeze'))
     errors = []
 
     def messages(kind, context, message):
@@ -108,6 +108,10 @@ KSvg.FrameSvgItem {
         assert not expression.hasError(), expression.error().toString()
         return result
 
+    def visual_items(item, name):
+        return ([item] if item.objectName() == name else []) + [
+            found for child in item.childItems() for found in visual_items(child, name)]
+
     def settle():
         QTest.qWait(320)
         pages = view.rootObject().findChild(QObject, 'startPages')
@@ -120,29 +124,37 @@ KSvg.FrameSvgItem {
     assert evaluate('opened')
     assert evaluate('backend.apps.count') > 0
     assert evaluate('backend.categories.count') > 0
-    # The content fades only while another portion is available below it.
+    # Each edge fades only while another portion is available beyond it.
     original_height = cfg.value('menuHeight')
     cfg.insert('menuHeight', 480)
     QTest.qWait(100)
     scroll = menu.findChild(QObject, 'startPageScroll')
     assert scroll is not None
-    assert evaluate('remainingBelow > 0 && fadeStrength > 0', scroll)
+    assert evaluate('remainingBelow > 0 && fadeStrength > 0 && topFadeStrength === 0', scroll)
+    evaluate('contentItem.contentY = contentItem.originY + 10', scroll)
+    QTest.qWait(50)
+    assert evaluate('topFadeStrength > 0 && topFadeStrength < 1', scroll)
+    evaluate('contentItem.contentY = contentItem.originY + scrollableHeight / 2', scroll)
+    QTest.qWait(100)
+    assert evaluate('topFadeStrength > 0 && fadeStrength > 0', scroll)
+    assert view.grabWindow().save(str(ROOT / 'preview/start-menu-scrolled.png'))
     evaluate('contentItem.contentY = contentItem.originY + contentItem.contentHeight - contentItem.height', scroll)
     QTest.qWait(100)
-    assert evaluate('fadeStrength === 0 && !layer.enabled', scroll)
+    assert evaluate('fadeStrength === 0 && topFadeStrength > 0', scroll)
     evaluate('contentItem.contentY -= 10', scroll)
     QTest.qWait(50)
     assert evaluate('fadeStrength > 0 && fadeStrength < 1', scroll)
     evaluate('contentItem.contentY = contentItem.originY', scroll)
+    assert evaluate('topFadeStrength === 0', scroll)
     cfg.insert('menuHeight', original_height)
     cfg.insert('showRecommended', False)
     cfg.insert('showAllApps', False)
     QTest.qWait(100)
-    assert evaluate('remainingBelow === 0 && fadeStrength === 0 && !layer.enabled', scroll)
+    assert evaluate('remainingBelow === 0 && fadeStrength === 0 && topFadeStrength === 0 && !layer.enabled', scroll)
     cfg.insert('showRecommended', defaults['showRecommended'])
     cfg.insert('showAllApps', defaults['showAllApps'])
     QTest.qWait(100)
-    print('PASS: bottom fade while scrolling, gradual release near the end, no mask at the bottom or when everything fits')
+    print('PASS: top/bottom scroll fades, gradual release at each end, both disabled when everything fits')
     initial_favorites = evaluate('backend.favorites')
     favorite_roles = {bytes(name).decode(): role for role, name in initial_favorites.roleNames().items()}
     for row in range(initial_favorites.rowCount()):
@@ -163,21 +175,30 @@ KSvg.FrameSvgItem {
     assert not evaluate('backend.isPinned("applications:sequoia-start-test.desktop")')
     print('PASS: pin, reorder, and unpin persist across desktop IDs and application URLs')
 
+    cfg.insert('animationDuration', 600)
+    pages = view.rootObject().findChild(QObject, 'startPages')
     for destination in ('pinned', 'recommended', 'apps', 'category'):
         if destination == 'category':
             evaluate('showCategory(backend.categories.modelForRow(0), backend.categories.labelForRow(0))')
         else:
             evaluate('navigate(' + json.dumps(destination) + ')')
+        QTest.qWait(50)
+        assert pages.property('busy')
+        assert pages.property('currentItem').x() < 0, 'Show all must enter from the left and move right'
         settle()
         assert evaluate('page') == destination
         assert view.rootObject().findChild(QObject, 'startPages').property('currentItem').property('destination') == destination
         evaluate('goBack()')
+        QTest.qWait(50)
+        assert pages.property('busy')
+        assert pages.property('currentItem').x() > 0, 'Back must enter from the right and move left'
         settle()
         assert evaluate('page') == 'home'
+    cfg.insert('animationDuration', defaults['animationDuration'])
     for mode in (0, 1, 2):
         cfg.insert('appView', mode)
         settle()
-    print('PASS: all pages, Back transitions, Category/List/Grid views')
+    print('PASS: Show all moves right, Back moves left, all pages and Category/List/Grid views')
 
     search = view.rootObject().findChild(QObject, 'startSearch')
     search.setProperty('text', 'Sequoia Launch Test')
@@ -329,6 +350,14 @@ KSvg.FrameSvgItem {
     assert abs(power_menu.x() + power_menu.width() - point.x()) <= 1
     assert abs(power_menu.y() + power_menu.height() + 4 - point.y()) <= 1
     assert power_menu.transientParent() == popup
+    for action, filename in [('system-lock-screen', 'start-lock.svg'),
+                             ('system-switch-user', 'start-switch-user.svg')]:
+        icons = visual_items(power_menu.contentItem(), 'startDropdownIcon-' + action)
+        assert len(icons) == 1, action
+        icon = icons[0]
+        assert icon.property('valid'), action
+        assert evaluate('String(source)', icon).endswith('/icons/' + filename), icon.property('source')
+    print('PASS: Lock and Switch User load their dedicated bundled icons')
     assert power_menu.grabWindow().save(str(ROOT / 'preview/start-power-menu.png'))
     QTest.keyClick(power_menu, Qt.Key_Escape)
     QTest.qWait(100)
@@ -387,10 +416,6 @@ KSvg.FrameSvgItem {
     collection = collection_component.createWithInitialProperties({'menu': menu})
     assert collection is not None, [e.toString() for e in collection_component.errors()]
     collection.setParentItem(view.rootObject())
-
-    def visual_items(item, name):
-        return ([item] if item.objectName() == name else []) + [
-            found for child in item.childItems() for found in visual_items(child, name)]
 
     QTest.qWait(40)
     assert len(visual_items(collection, 'startAppTile')) == 4

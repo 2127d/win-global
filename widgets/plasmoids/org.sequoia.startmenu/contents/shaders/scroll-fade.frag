@@ -7,10 +7,13 @@ layout(std140, binding = 0) uniform buf {
     float qt_Opacity;
     float fadeStart;
     float fadeStrength;
+    float topFadeStrength;
 };
 layout(binding = 1) uniform sampler2D source;
 void main()
 {
     float fade = smoothstep(fadeStart, 1.0, qt_TexCoord0.y);
-    fragColor = texture(source, qt_TexCoord0) * qt_Opacity * (1.0 - fadeStrength * fade);
+    float topFade = 1.0 - smoothstep(0.0, 1.0 - fadeStart, qt_TexCoord0.y);
+    fragColor = texture(source, qt_TexCoord0) * qt_Opacity
+        * (1.0 - fadeStrength * fade) * (1.0 - topFadeStrength * topFade);
 }

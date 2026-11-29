@@ -14,9 +14,9 @@
     "system-reboot.svg": "afdd2ce3ccf1a98ff081deea1ddcba71fb9cb311fb63ab4b329a0b4950f52edd",
     "system-suspend.svg": "41295a978fdc5d9d359f0d06f1da781ab4ef087c1804d80f20d4d26db9312ae0",
     "system-suspend-hibernate.svg": "41295a978fdc5d9d359f0d06f1da781ab4ef087c1804d80f20d4d26db9312ae0",
-    "system-lock-screen.svg": "5d4e580c4cba81ffd38950b3fc02cb43bb9b86801a74a61f3cd6ec2a56253aa3",
-    "system-switch-user.svg": "b6077bd486ab560fa9bc28db15c5ab30af275349a85da34aec5ce5fa7b9172a7",
-    "system-log-out.svg": "27ec09eda6f9d0f0f4de56c9898f53a5d1d72adba06699624397db82b27128c5"
+    "system-log-out.svg": "27ec09eda6f9d0f0f4de56c9898f53a5d1d72adba06699624397db82b27128c5",
+    "start-lock.svg": "5d4e580c4cba81ffd38950b3fc02cb43bb9b86801a74a61f3cd6ec2a56253aa3",
+    "start-switch-user.svg": "b6077bd486ab560fa9bc28db15c5ab30af275349a85da34aec5ce5fa7b9172a7"
   },
   "revision": "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7"
 }

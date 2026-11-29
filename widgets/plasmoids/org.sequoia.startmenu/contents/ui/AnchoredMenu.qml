@@ -83,7 +83,16 @@ PlasmaCore.Dialog {
                 required property var model
                 readonly property var entryData: model.display !== undefined ? model : popup.model[index]
                 readonly property string iconName: entryData?.decoration || ""
-                readonly property bool bundledIcon: ["system-shutdown", "system-reboot", "system-suspend", "system-suspend-hibernate", "system-lock-screen", "system-switch-user", "system-log-out"].indexOf(iconName) >= 0
+                // Use dedicated local assets for session actions, independently
+                // of theme icons or previously cached system-icon artwork.
+                readonly property string bundledFile: {
+                    if (iconName === "system-lock-screen" || iconName === "system-lock-screen-symbolic")
+                        return "start-lock.svg";
+                    if (iconName === "system-switch-user" || iconName === "system-switch-user-symbolic")
+                        return "start-switch-user.svg";
+                    return ["system-shutdown", "system-reboot", "system-suspend", "system-suspend-hibernate", "system-log-out"].indexOf(iconName) >= 0
+                        ? iconName + ".svg" : "";
+                }
                 width: entries.width
                 height: 38
                 text: entryData?.display || ""
@@ -100,9 +109,10 @@ PlasmaCore.Dialog {
                 contentItem: Item {
                     Kirigami.Icon {
                         id: icon
+                        objectName: "startDropdownIcon-" + entry.iconName
                         visible: !!entry.iconName
-                        source: entry.bundledIcon ? Qt.resolvedUrl("../icons/" + entry.iconName + ".svg") : entry.iconName
-                        isMask: entry.bundledIcon
+                        source: entry.bundledFile ? Qt.resolvedUrl("../icons/" + entry.bundledFile) : entry.iconName
+                        isMask: !!entry.bundledFile
                         color: Kirigami.Theme.textColor
                         width: 18; height: 18
                         x: 8

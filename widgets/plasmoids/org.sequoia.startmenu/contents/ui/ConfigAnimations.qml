@@ -18,7 +18,7 @@ QQC2.ScrollView {
         QQC2.SpinBox { id: duration; enabled: animations.checked; from: 100; to: 600; stepSize: 20; editable: true; Kirigami.FormData.label: qsTr("Duration (ms):") }
         QQC2.CheckBox { id: shrink; enabled: animations.checked; text: qsTr("Shrink app tiles when opening them") }
         QQC2.Label {
-            text: qsTr("Show all, category buttons, and Back slide pages to the left. Disable animations for instant page transitions. Opening and closing slide the whole menu from the taskbar using Plasma’s Sliding Popups effect and desktop animation speed.")
+            text: qsTr("Show all and category buttons slide pages to the right. Back slides left to the main menu. Disable animations for instant page transitions. Opening and closing slide the whole menu from the taskbar using Plasma’s Sliding Popups effect and desktop animation speed.")
             wrapMode: Text.Wrap; Layout.maximumWidth: 430; Kirigami.FormData.isSection: true
         }
         Rectangle {
@@ -39,7 +39,7 @@ QQC2.ScrollView {
             }
             SequentialAnimation {
                 id: preview
-                NumberAnimation { target: sample; property: "x"; from: 320; to: 55; duration: animations.checked ? duration.value : 0; easing.type: Easing.OutCubic }
+                NumberAnimation { target: sample; property: "x"; from: -220; to: 55; duration: animations.checked ? duration.value : 0; easing.type: Easing.OutCubic }
                 PauseAnimation { duration: 350 }
                 NumberAnimation { target: sample; property: "scale"; from: 1; to: shrink.checked && animations.checked ? 0.88 : 1; duration: animations.checked ? duration.value / 2 : 0 }
                 NumberAnimation { target: sample; property: "scale"; to: 1; duration: animations.checked ? duration.value / 2 : 0 }

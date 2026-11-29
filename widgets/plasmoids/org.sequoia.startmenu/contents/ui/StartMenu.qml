@@ -14,6 +14,7 @@ FocusScope {
     property bool opened: false
     property bool launching: false
     property string page: "home"
+    property int navigationDirection: 1
     property string categoryTitle: ""
     property var categoryModel: null
     property var pendingModel: null
@@ -55,8 +56,9 @@ FocusScope {
     }
     function navigate(destination) {
         if (pages.busy || page === destination || launching) return;
+        navigationDirection = destination === "home" ? -1 : 1;
         page = destination;
-        // Replace animates in the same leftward direction for forward and Back.
+        // Follow the action arrows: Show all moves right; Back moves left.
         pages.replace(pageComponent, { destination: destination }, QQC2.StackView.ReplaceTransition);
     }
     function showCategory(model, title) {
@@ -155,10 +157,10 @@ FocusScope {
                     visible: !search.text.trim().length
                     initialItem: pageComponent
                     replaceEnter: Transition {
-                        NumberAnimation { property: "x"; from: pages.width; to: 0; duration: startMenu.motionDuration; easing.type: Easing.InOutCubic }
+                        NumberAnimation { property: "x"; from: -startMenu.navigationDirection * pages.width; to: 0; duration: startMenu.motionDuration; easing.type: Easing.InOutCubic }
                     }
                     replaceExit: Transition {
-                        NumberAnimation { property: "x"; from: 0; to: -pages.width; duration: startMenu.motionDuration; easing.type: Easing.InOutCubic }
+                        NumberAnimation { property: "x"; from: 0; to: startMenu.navigationDirection * pages.width; duration: startMenu.motionDuration; easing.type: Easing.InOutCubic }
                     }
                 }
                 FadingScrollView {
