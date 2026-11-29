@@ -11,7 +11,7 @@ import shlex
 import subprocess
 import sysconfig
 
-DISTROS = {'arch': 'Arch Linux', 'fedora': 'Fedora', 'ubuntu': 'Ubuntu', 'debian': 'Debian'}
+DISTROS = {'arch': 'Arch Linux', 'fedora': 'Fedora 45', 'ubuntu': 'Ubuntu', 'debian': 'Debian'}
 COMPONENTS = {
     'application-style': ('Application style', 'Native controls, menus and floating surfaces.'),
     'decorations': ('Window decorations', 'Rounded title bars and window buttons.'),

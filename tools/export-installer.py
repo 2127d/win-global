@@ -69,9 +69,9 @@ This archive includes the theme, layout, installer and sources for the optional
 Settings/Gwenview/KCalc/Weather/QRCA makeovers. It excludes build caches, SDKs, screenshots, backups,
 and Firefox projects.
 
-The installer supports Arch, Fedora, Ubuntu and Debian when their releases
-provide the required Plasma 6 development packages. Tested with Fedora 44,
-Plasma 6.8.2 and Qt 6.11.2. Optional app makeovers require the
+The installer supports Arch, Fedora 45, Ubuntu and Debian when their releases
+provide the required Plasma 6 development packages. Fedora 44 is no longer
+supported. Optional app makeovers require the
 matching application versions shown by the installer. Weather bundles its own
 app and engine and accepts newer KWeather Flatpak versions. The login theme requires
 Plasma Login Manager; it does not support SDDM.

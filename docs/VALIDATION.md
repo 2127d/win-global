@@ -1,6 +1,8 @@
 # Validation — Sequoia Eleven 2.0
 
-Environment: Fedora 44, Plasma 6.7.5, Qt 6.11.2, KDE Frameworks 6.30.
+Historical test environment: Fedora 44, Plasma 6.7.5, Qt 6.11.2, KDE Frameworks 6.30.
+These records describe earlier releases. Current Fedora support is Fedora 45;
+Fedora 44 is no longer supported.
 
 ## Qt Quick activation from menu commands (2026-10-13)
 

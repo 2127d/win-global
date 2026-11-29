@@ -153,7 +153,8 @@ class InstallerWindow(QMainWindow):
         self.distro_note = label('')
         layout.addWidget(self.distro_note)
         layout.addStretch()
-        layout.addWidget(label('Designed for KDE Plasma 6. Available components depend on your installed KDE and Qt versions.'))
+        layout.addWidget(label('Designed for KDE Plasma 6. Fedora 45 is supported; Fedora 44 is no longer supported. '
+                               'Available components depend on your installed KDE and Qt versions.'))
 
     def make_component_page(self, step):
         layout = self.page(step.title, step.description)
