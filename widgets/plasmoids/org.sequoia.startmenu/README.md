@@ -25,8 +25,9 @@ For an existing installation, use `--upgrade` instead of `--install`. Right-clic
 
 ## Customize and use
 
-- Click the gear to open settings for menu size, launcher icon, pinned rows/columns, recommendations, and the default app view.
+- Click the gear to open settings for menu size, launcher icon, pinned rows/columns, recommendations, and the default app view. Settings have a floating navigation sidebar and a separate rounded island containing the page and OK/Apply/Cancel buttons. The outer canvas follows the decoration’s window palette in light, dark, and transparent themes. Plasma retains its native keyboard navigation and unsaved-change prompts.
 - Right-click an app to pin or unpin it and move it earlier or later. The **Pinned apps** settings page also provides ordering controls. Pins are stored separately for each widget instance.
+- **Pin to panel** adds an app to the task manager on the panel containing Start, including Sequoia Taskbar and the animated task manager. Already-pinned apps cannot be added twice. The action is available when that panel has a task manager accepting launchers; documents are excluded.
 - **Show all** and category buttons slide pages to the right, following their forward arrows. **Back** slides left to return to the main menu. These are button-driven transitions, not touch gestures.
 - Opening and closing slide from/to the taskbar edge using Plasma’s Sliding Popups effect, keeping the contents, background, shadow, and blur together. KWin owns the animation and releases its retained surface and forced blur at completion; the widget never delays hiding an empty native window. Desktop animation speed controls this slide; disabling widget animations removes the slide hint. Launching an app shrinks its tile. The **Animations** settings page controls page-transition duration, launch feedback, and reduced motion, with a preview.
 - App tooltips appear directly above the hovered icon in pinned, recommended, search, grid, list, and category results. They follow scrolling and close when the pointer leaves, a context menu opens, or Start closes.
@@ -66,3 +67,5 @@ reset after the popup hides. Hidden app views do not create tiles, limited
 collections load only their displayed tiles, and category cards load at most
 four preview icons. The verifier checks these limits with a 500-row fixture and
 exercises immediate native-window dismissal and repeated toggles.
+
+Run `python3 tools/verify-start-menu-settings.py --native --desktop-style` to check the real settings window, page changes, Apply/Cancel, and small-window layout under a private Wayland compositor. Add `--transparent` to check transparent window colors.

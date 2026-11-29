@@ -50,6 +50,13 @@ Item {
         separateLaunchers: false
         hideActivatedLaunchers: true
     }
+    function hasLauncher(url) { return tasks.launcherPosition(url) >= 0; }
+    function addLauncher(url) {
+        if (!url || hasLauncher(url)) return;
+        tasks.requestAddLauncher(url);
+        config.setValue("launchers", tasks.launcherList);
+        config.save();
+    }
     function pin(url) {
         if (!url) return;
         if (tasks.launcherPosition(url) >= 0) tasks.requestRemoveLauncher(url);

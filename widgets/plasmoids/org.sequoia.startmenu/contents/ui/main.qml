@@ -38,7 +38,27 @@ PlasmoidItem {
         requestedHeight: Plasmoid.configuration.menuHeight
     }
 
-    MenuBackend { id: dataBackend; configuration: Plasmoid.configuration; appletInterface: root }
+    // Find launchers only on this menu's panel, including Sequoia's task managers.
+    function panelLauncherTarget() {
+        if (Plasmoid.immutability === PlasmaCore.Types.SystemImmutable) return null;
+        let panel = root.parent;
+        while (panel && typeof panel.itemFor !== "function") panel = panel.parent;
+        if (!panel) return null;
+        if (panel.supportsLaunchers && typeof panel.hasLauncher === "function"
+            && typeof panel.addLauncher === "function") return panel;
+        for (const applet of panel.plasmoid.applets) {
+            const item = panel.itemFor(applet);
+            if (applet.immutability !== PlasmaCore.Types.SystemImmutable && item?.supportsLaunchers
+                && typeof item.hasLauncher === "function" && typeof item.addLauncher === "function") return item;
+        }
+        return null;
+    }
+    MenuBackend {
+        id: dataBackend
+        configuration: Plasmoid.configuration
+        appletInterface: root
+        panelTarget: () => root.panelLauncherTarget()
+    }
     function closeMenu() { popup.opened = false; }
     function toggleMenu() { popup.opened = !popup.opened; }
     Plasmoid.onActivated: toggleMenu()

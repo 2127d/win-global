@@ -80,6 +80,12 @@ KSvg.FrameSvgItem {
     width: testConfiguration.menuWidth; height: testConfiguration.menuHeight
     Start.MenuBackend { id: dataBackend; configuration: testConfiguration }
     QtObject {
+        id: testPanel
+        property var launchers: []
+        function hasLauncher(url) { return launchers.includes(url); }
+        function addLauncher(url) { launchers = launchers.concat([url]); }
+    }
+    QtObject {
         id: rejectedLaunch
         function trigger(index, action, argument) { return false; }
     }
@@ -174,6 +180,38 @@ KSvg.FrameSvgItem {
     evaluate('backend.togglePin("sequoia-start-test.desktop")')
     assert not evaluate('backend.isPinned("applications:sequoia-start-test.desktop")')
     print('PASS: pin, reorder, and unpin persist across desktop IDs and application URLs')
+
+    # Exercise the actual right-click action against a panel launcher receiver.
+    evaluate('backend.panelTarget = () => testPanel')
+    tiles = visual_items(menu, 'startAppTile')
+    tile = next(t for t in tiles if evaluate('menu.backend.panelLauncherUrl(entry).length > 0', t))
+    original_start_pins = evaluate('JSON.stringify(backend.configuration.favorites)')
+    evaluate('openContextMenu()', tile)
+    QTest.qWait(100)
+    action = tile.findChild(QObject, 'pinAppToPanel')
+    popup = tile.findChild(QObject, 'startAppContextMenu')
+    assert action is not None and action.property('visible') and action.property('enabled')
+    evaluate('triggered()', action)
+    assert evaluate('testPanel.launchers.length') == 1
+    assert evaluate('menu.backend.panelPinState(entry).enabled === false', tile)
+    evaluate('close()', popup)
+    QTest.qWait(150)
+    evaluate('openContextMenu()', tile)
+    QTest.qWait(100)
+    assert not action.property('enabled'), 'Already-pinned apps must not be added twice'
+    assert evaluate('menu.backend.pinToPanel(entry)', tile) is False
+    assert evaluate('testPanel.launchers.length') == 1
+    assert evaluate('JSON.stringify(backend.configuration.favorites)') == original_start_pins
+    evaluate('close()', popup)
+    assert evaluate('backend.panelPinState({url: "file:///tmp/document.pdf", favoriteId: "file:///tmp/document.pdf"}) === null')
+    evaluate('backend.panelTarget = () => null')
+    QTest.qWait(250)
+    evaluate('openContextMenu()', tile)
+    QTest.qWait(100)
+    assert not action.property('visible'), 'Panels without a task manager must not offer pinning'
+    evaluate('close()', popup)
+    QTest.qWait(150)
+    print('PASS: app context action pins to panel, preserves Start pins, rejects duplicates/documents, hides without a panel target')
 
     cfg.insert('animationDuration', 600)
     pages = view.rootObject().findChild(QObject, 'startPages')

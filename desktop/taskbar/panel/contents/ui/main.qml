@@ -51,6 +51,9 @@ ContainmentItem {
     // The leading slot is exclusively for an application launcher. It is outside
     // the reorderable widget model, so ordinary widgets cannot be moved into it.
     property Item launcherApplet: null
+    readonly property bool supportsLaunchers: Plasmoid.immutability !== PlasmaCore.Types.SystemImmutable
+    function hasLauncher(url) { return builtIn.hasLauncher(url); }
+    function addLauncher(url) { if (supportsLaunchers) builtIn.addLauncher(url); }
     property var launcherPicker: null
     readonly property real launcherLength: launcherApplet ? (isHorizontal ? launcherSlot.width : launcherSlot.height) + 4 : 0
 

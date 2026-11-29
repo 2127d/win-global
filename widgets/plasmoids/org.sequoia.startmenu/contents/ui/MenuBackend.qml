@@ -8,6 +8,7 @@ Item {
     id: backend
     required property var configuration
     property var appletInterface: null
+    property var panelTarget: () => null
     property string query: ""
     readonly property alias categories: categories
     readonly property var apps: applications.count > 0 ? applications.modelForRow(0) : null
@@ -67,6 +68,26 @@ Item {
     }
     Kicker.SystemModel { id: power }
     CoreAddons.KUser { id: user }
+
+    function panelLauncherUrl(entry) {
+        const url = String(entry?.url || "");
+        if (url.startsWith("applications:") || (url.startsWith("file:") && url.endsWith(".desktop"))) return url;
+        const id = desktopId(entry?.favoriteId);
+        if (id.startsWith("preferred://")) return id;
+        return id.endsWith(".desktop") && !id.includes("/") ? "applications:" + id : "";
+    }
+    function panelPinState(entry) {
+        const url = panelLauncherUrl(entry);
+        const target = url ? panelTarget() : null;
+        return target ? { enabled: !target.hasLauncher(url) } : null;
+    }
+    function pinToPanel(entry) {
+        const url = panelLauncherUrl(entry);
+        const target = url ? panelTarget() : null;
+        if (!target || target.hasLauncher(url)) return false;
+        target.addLauncher(url);
+        return true;
+    }
 
     // Plasma 6.8 exposes applications: URLs; older configurations store desktop
     // file IDs. Compare both forms without rewriting the user's saved list.

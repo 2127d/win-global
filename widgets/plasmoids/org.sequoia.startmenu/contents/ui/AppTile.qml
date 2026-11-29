@@ -15,6 +15,7 @@ QQC2.AbstractButton {
     required property var entry
     property bool listStyle: false
     property bool allowPin: true
+    property var panelPinState: null
     readonly property string favoriteId: entry?.favoriteId || ""
     readonly property string description: entry?.description || ""
     property bool launching: false
@@ -83,17 +84,32 @@ QQC2.AbstractButton {
         delay: 800
         text: tile.description ? tile.text + "\n" + tile.description : tile.text
     }
+    function openContextMenu() {
+        if (allowPin && (favoriteId || menu.backend.panelLauncherUrl(entry))) contextMenu.popup();
+    }
     TapHandler {
         acceptedButtons: Qt.RightButton
-        onTapped: if (tile.allowPin && tile.favoriteId) contextMenu.popup()
+        onTapped: tile.openContextMenu()
     }
-    Keys.onMenuPressed: if (allowPin && favoriteId) contextMenu.popup()
+    Keys.onMenuPressed: openContextMenu()
     QQC2.Menu {
         id: contextMenu
+        objectName: "startAppContextMenu"
+        onAboutToShow: tile.panelPinState = tile.menu.backend.panelPinState(tile.entry)
         QQC2.MenuItem {
             text: tile.menu.backend.isPinned(tile.favoriteId) ? qsTr("Unpin from Start") : qsTr("Pin to Start")
             icon.name: "pin"
+            enabled: !!tile.favoriteId
             onTriggered: tile.menu.backend.togglePin(tile.favoriteId)
+        }
+        QQC2.MenuItem {
+            objectName: "pinAppToPanel"
+            text: qsTr("Pin to panel")
+            icon.name: "pin"
+            visible: tile.panelPinState !== null
+            height: visible ? implicitHeight : 0
+            enabled: tile.panelPinState?.enabled ?? false
+            onTriggered: tile.menu.backend.pinToPanel(tile.entry)
         }
         QQC2.MenuItem {
             text: qsTr("Move earlier")
