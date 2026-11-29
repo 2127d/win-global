@@ -7,6 +7,7 @@ os.environ['QT_STYLE_OVERRIDE'] = 'Fusion'
 
 from pathlib import Path
 import importlib.util
+import json
 import shutil
 import subprocess
 import sys
@@ -267,6 +268,54 @@ class PlatformTests(unittest.TestCase):
                 if distro == 'fedora':
                     self.assertIn('-qf', query.call_args.args[0])
                     self.assertEqual(query.call_args.args[0][-1], '/usr/bin/gwenview')
+
+    def test_weather_flatpak_versions_and_manifest_are_independent(self):
+        with tempfile.TemporaryDirectory(prefix='sequoia weather flatpak ') as temporary:
+            location = Path(temporary)
+            binary = location / 'files/bin/kweather'
+            desktop = location / 'files/share/applications/org.kde.kweather.desktop'
+            for path in (binary, desktop):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text('fixture')
+            manifest = location / 'files/manifest.json'
+            for version in ('26.08.1', '26.08.3', '27.04.0', 'missing', 'invalid'):
+                with self.subTest(version=version), \
+                        patch.object(platform.subprocess, 'check_output', return_value=str(location) + '\n'):
+                    if version == 'missing':
+                        manifest.unlink()
+                    elif version == 'invalid':
+                        manifest.write_text('not JSON')
+                    else:
+                        manifest.write_text(json.dumps({'modules': [{'name': 'kweather', 'sources': [
+                            {'url': f'https://example.invalid/kweather-{version}.tar.xz'}]}]}))
+                    self.assertEqual(platform.app_problem('kweather'), '')
+            # The complete runner must reach Weather installation and restart
+            # when the Flatpak has updated, without changing the bundled fork.
+            with patch.object(platform.subprocess, 'check_output', return_value=str(location)), \
+                    patch.object(sys, 'argv', ['runner', '--distro', 'fedora', '--apps', 'kweather']), \
+                    patch.object(runner, 'install_dependencies') as deps, patch.object(runner, 'run') as run:
+                runner.main()
+                deps.assert_called_once()
+                self.assertTrue(run.call_args_list[0].args[0][-1].endswith('install-kweather.py'))
+                self.assertEqual(run.call_args_list[-1].args[0],
+                                 ['systemctl', '--user', 'restart', 'plasma-plasmashell.service'])
+            for path in (binary, desktop):
+                with self.subTest(missing=path.name), \
+                        patch.object(platform.subprocess, 'check_output', return_value=str(location)):
+                    path.unlink()
+                    self.assertIn('Install or repair the Flatpak', platform.app_problem('kweather'))
+                    path.write_text('fixture')
+
+    def test_weather_flatpak_unavailable(self):
+        for error in (FileNotFoundError('flatpak'), subprocess.CalledProcessError(1, 'flatpak'),
+                      subprocess.TimeoutExpired('flatpak', 15)):
+            with self.subTest(error=type(error).__name__), \
+                    patch.object(platform.subprocess, 'check_output', side_effect=error):
+                self.assertIn('deselect Weather makeover', platform.app_problem('kweather'))
+        for location in ('', 'relative/path'):
+            with self.subTest(location=location), \
+                    patch.object(platform.subprocess, 'check_output', return_value=location):
+                self.assertTrue(platform.app_problem('kweather'))
 
     def test_package_dispatch_and_scope(self):
         for distro, manager in [('arch', 'pacman'), ('fedora', 'dnf'), ('ubuntu', 'apt-get'), ('debian', 'apt-get')]:

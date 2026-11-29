@@ -33,7 +33,7 @@ APPS = {'settings': ('Settings makeover', 'Requires System Settings 6.8.3.'),
         'gwenview': ('Gwenview makeover', 'Requires Gwenview 26.08.3.'),
         'kcalc': ('KCalc makeover', 'Modern keys and mode-aware resizing. Requires KCalc 26.08.3.'),
         'qrca': ('QRCA makeover', 'Sequoia scanner, creator and QR export. Requires Qrca 26.08.3.'),
-        'kweather': ('Weather makeover', 'Atmospheric skies and Sequoia forecast cards. Requires KWeather 26.08.1 from Flatpak.')}
+        'kweather': ('Weather makeover', 'Atmospheric skies and Sequoia forecast cards. Requires KWeather from Flatpak; newer Flatpak versions are supported.')}
 NATIVE = {'application-style', 'decorations'}
 
 # A preset must never point at theme assets or layout widgets we did not install.
@@ -294,15 +294,20 @@ def application_version(executable):
 def app_problem(app):
     if app == 'kweather':
         try:
-            import json
-            location = Path(subprocess.check_output(['flatpak', 'info', '--show-location', 'org.kde.kweather'], text=True, stderr=subprocess.DEVNULL).strip())
-            manifest = json.loads((location / 'files/manifest.json').read_text())
-            source = next(m['sources'][0]['url'] for m in manifest['modules'] if m['name'] == 'kweather')
-            if source.endswith('/kweather-26.08.1.tar.xz'):
+            location = Path(subprocess.check_output(
+                ['flatpak', 'info', '--show-location', 'org.kde.kweather'],
+                text=True, stderr=subprocess.DEVNULL, timeout=15).strip())
+            # Weather builds its own app and engine from bundled sources. The
+            # installed Flatpak supplies metadata and a fallback, not libraries.
+            if (location.is_absolute()
+                    and (location / 'files/bin/kweather').is_file()
+                    and (location / 'files/share/applications/org.kde.kweather.desktop').is_file()):
                 return ''
-        except (OSError, ValueError, KeyError, StopIteration, subprocess.SubprocessError):
+        except (OSError, subprocess.SubprocessError):
             pass
-        return 'Weather makeover requires KWeather 26.08.1 installed through Flatpak (org.kde.kweather).'
+        return ('Weather makeover requires KWeather installed through Flatpak (org.kde.kweather), '
+                'with its executable and desktop entry available. Install or repair the Flatpak, '
+                'or deselect Weather makeover; its version does not need to match the bundled sources.')
     executable, required = {'settings': ('systemsettings', '6.8.3'), 'gwenview': ('gwenview', '26.08.3'), 'kcalc': ('kcalc', '26.08.3'), 'qrca': ('qrca', '26.08.3')}[app]
     version = application_version(executable)
     if version != required:

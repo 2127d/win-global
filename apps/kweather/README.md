@@ -112,6 +112,9 @@ If private runtime files are missing or modified, the launcher opens the Flatpak
 until the installation is repaired. The source remains pinned to version 26.08.1;
 update the fork and source manifest deliberately for later releases. Installation
 uses the current Flatpak desktop entry as metadata, without loading its libraries.
+The installed Flatpak does not need to match the bundled source version: newer
+Flatpak releases are supported. Preflight checks require its executable and
+desktop entry, rather than a particular version or build manifest.
 
 ## Verification
 

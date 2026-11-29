@@ -70,7 +70,8 @@ and Firefox projects.
 The installer supports Arch, Fedora, Ubuntu and Debian when their releases
 provide the required Plasma 6 development packages. Tested with Fedora 44,
 Plasma 6.8.2 and Qt 6.11.2. Optional app makeovers require the
-matching application versions shown by the installer. The login theme requires
+matching application versions shown by the installer. Weather bundles its own
+app and engine and accepts newer KWeather Flatpak versions. The login theme requires
 Plasma Login Manager; it does not support SDDM.
 Both the GUI and default command-line installation omit the login screen when
 Plasma Login Manager is unavailable. Other components can still be installed.

@@ -217,8 +217,10 @@ extract the updated installer and select only **Gwenview makeover** to retry.
 Use KDE Plasma 6 with Qt 6.7 or newer and KDE Frameworks 6.10 or newer for the
 native theme; window decorations require KDecoration3. The bundled app forks
 require **System Settings 6.8.2** (Qt 6.10+, Frameworks 6.26+),
-**Gwenview 26.08.2**, **KCalc 26.08.2**, and **KWeather 26.08.1** from Flatpak
-(Weather needs Qt 6.9+ and Frameworks 6.26+). Version checks run before package installation.
+**Gwenview 26.08.2**, **KCalc 26.08.2**, and **KWeather** from Flatpak
+(Weather needs Qt 6.9+ and Frameworks 6.26+). Weather bundles its own app and
+engine; newer KWeather Flatpak versions are supported. App prerequisite checks
+run before package installation.
 Quick styling and lock-screen overrides also validate the installed KDE sources;
 different releases may need updated overrides. Choosing a distro does not make
 older KDE releases compatible. The login screen is omitted from the GUI's full
