@@ -10,6 +10,20 @@ QtObject {
     required property var sourceModel
     property var entries: []
     property var availableEntries: []
+    property var entryObjects: new Map()
+    readonly property Component entryComponent: Component {
+        QtObject {
+            property string id: ""
+            property string kind: ""
+            property var applet: null
+            property int row: -1
+            property string title: ""
+            property string subtitle: ""
+            property var icon
+            property string source: ""
+            property bool menuOnly: false
+        }
+    }
     readonly property var customPlugins: [
         "org.kde.plasma.networkmanagement", "org.kde.plasma.bluetooth",
         "org.kde.plasma.notifications", "org.kde.plasma.volume",
@@ -31,6 +45,10 @@ QtObject {
     onSourceModelChanged: Qt.callLater(rebuild)
     Component.onCompleted: Qt.callLater(rebuild)
 
+    function sameEntries(left, right) {
+        return left.length === right.length && left.every((entry, index) => entry === right[index]);
+    }
+
     function rebuild() {
         if (!sourceModel || !configuration) return;
         const available = [];
@@ -49,14 +67,35 @@ QtObject {
             if (!id || seen.has(identity)) continue;
             if (kind === "Plasmoid" ? !policy.enabled.includes(id) : policy.disabled.includes(id)) continue;
             seen.add(identity);
-            available.push({ id, kind, applet, row,
+            const values = { id, kind, applet, row,
                 title: kind === "StatusNotifier" ? value("Title") || value("ToolTipTitle") : value("name"),
                 subtitle: kind === "StatusNotifier" ? value("ToolTipSubTitle") : value("message"),
                 icon: kind === "StatusNotifier" ? value("Icon") || value("IconName") : value("icon"),
-                source: value("DataEngineSource"), menuOnly: value("ItemIsMenu") });
+                source: value("DataEngineSource"), menuOnly: value("ItemIsMenu") };
+            values.title = values.title || "";
+            values.subtitle = values.subtitle || "";
+            values.source = values.source || "";
+            values.menuOnly = !!values.menuOnly;
+            let entry = entryObjects.get(identity);
+            if (!entry) {
+                entry = entryComponent.createObject(items, values);
+                entryObjects.set(identity, entry);
+            } else {
+                // A changing tray icon/tooltip must not replace the arrays and
+                // recreate every dashboard tile (including closed popups).
+                for (const key of Object.keys(values)) entry[key] = values[key];
+            }
+            available.push(entry);
         }
-        availableEntries = available;
-        entries = available.filter(entry => !policy.all && !policy.shown.includes(entry.id));
+        if (!sameEntries(availableEntries, available)) availableEntries = available;
+        const visible = available.filter(entry => !policy.all && !policy.shown.includes(entry.id));
+        if (!sameEntries(entries, visible)) entries = visible;
+        for (const [identity, entry] of entryObjects) {
+            if (!seen.has(identity)) {
+                entryObjects.delete(identity);
+                entry.destroy();
+            }
+        }
     }
     readonly property Connections modelConnections: Connections {
         target: items.sourceModel

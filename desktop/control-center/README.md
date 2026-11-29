@@ -4,6 +4,12 @@ The panel icon's slider knobs glide inward on hover, swap sides when the popup
 opens, and return when it closes. Timing follows Plasma's animation-speed setting,
 including disabled animations.
 
+Status icons and tooltips update their existing dashboard entries. They do not
+recreate the tile lists on each change, which keeps animated tray icons such as
+Spectacle's recording indicator from stalling the panel and live wallpaper.
+Run `python3 tools/verify-control-items.py` to check frequent updates, visibility
+policy changes, and adding or removing tray items.
+
 Forward navigation slides left and Back slides right using the shared
 `details/DetailNavigationStack.qml`. Contacts (including QR sharing), Network,
 Clipboard, Bluetooth details, the microphone test, and dashboard navigation use
