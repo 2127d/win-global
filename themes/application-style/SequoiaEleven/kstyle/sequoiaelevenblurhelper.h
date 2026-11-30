@@ -80,6 +80,11 @@ protected:
     //! update blur regions for given widget
     void update(QWidget *) const;
 
+#if SEQUOIAELEVEN_HAVE_QTQUICK
+private Q_SLOTS:
+    void updateSidebarBlur();
+#endif
+
 private:
     QSet<QWidget *> _widgets;
 #if SEQUOIAELEVEN_HAVE_QTQUICK

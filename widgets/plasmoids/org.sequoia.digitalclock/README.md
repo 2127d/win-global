@@ -15,11 +15,17 @@ The column scrolls with transparent fades at both edges on the GPU renderer.
 Escape, clicking the clock again, or activating another window dismisses it.
 
 Widgets use translucent, softly tinted cards with a fine rim and 18px gaps.
+Sidebar cards, notification stacks and the header have no drop shadows.
 Weather spans both columns with six upcoming hourly forecasts; the compact
 calendar and square digital clock share a row, with a square schedule below.
 The calendar supports month navigation and selecting a day for the schedule.
 Notifications, their stacked cards and the header share the same translucent
 material and fine rim. The gaps between islands remain fully transparent.
+The header also requests native KWin background blur through the updated
+SequoiaEleven application style. Its rounded blur region follows scrolling and
+resizing, disappears when the header leaves the viewport, and excludes the gaps.
+Install the matching application style update to enable this effect; the widget
+package alone cannot add compositor blur through QML.
 
 The digital clock and timer adapt Jack Faith’s **macOS Widgets 1.1** components.
 The clock uses a fitted digital readout and a smoothly fading seconds trail around

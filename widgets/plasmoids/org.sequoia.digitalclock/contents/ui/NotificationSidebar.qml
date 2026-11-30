@@ -18,6 +18,16 @@ PlasmaCore.Dialog {
     required property rect availableRect
     property bool opened: false
     property bool hadFocus: false
+    // The Sequoia application style forwards this rounded region to KWin.
+    // ListView's header lives in content coordinates, including its negative origin.
+    readonly property rect sequoiaHeaderBlurRect: cards.headerItem
+        ? Qt.rect(scrolling.leftPadding + cards.headerItem.x,
+            scrolling.topPadding + cards.headerItem.y - cards.contentY,
+            cards.headerItem.width, cards.headerItem.surface.height)
+        : Qt.rect(0, 0, 0, 0)
+    readonly property rect sequoiaHeaderBlurClip: Qt.rect(scrolling.leftPadding,
+        scrolling.topPadding, scrolling.availableWidth, scrolling.availableHeight)
+    readonly property real sequoiaHeaderBlurRadius: cards.headerItem ? cards.headerItem.surface.radius : 0
     signal settingsRequested()
     readonly property int edgeMargin: 12
     readonly property int sidebarWidth: Math.min(400, Math.max(1, availableRect.width - edgeMargin * 2))
@@ -90,6 +100,7 @@ PlasmaCore.Dialog {
                 model: history
                 reuseItems: false
                 header: Item {
+                    readonly property alias surface: heading
                     width: cards.width
                     height: heading.height + 12
                     SidebarCard {

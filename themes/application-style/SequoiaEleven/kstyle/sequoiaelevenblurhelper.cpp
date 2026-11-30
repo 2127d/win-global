@@ -159,6 +159,13 @@ bool BlurHelper::eventFilter(QObject *object, QEvent *event)
             _quickWindows.insert(window);
             connect(window, &QObject::destroyed, this, [this, window] { _quickWindows.remove(window); });
             connect(window, &QQuickWindow::colorChanged, this, [this, window] { updateQuickWindow(window); });
+            // The clock sidebar publishes its header geometry in window coordinates.
+            // Track scrolling/resizing without polling or touching other Plasma surfaces.
+            if (window->metaObject()->indexOfSignal("sequoiaHeaderBlurRectChanged()") >= 0) {
+                connect(window, SIGNAL(sequoiaHeaderBlurRectChanged()), this, SLOT(updateSidebarBlur()));
+                connect(window, SIGNAL(sequoiaHeaderBlurClipChanged()), this, SLOT(updateSidebarBlur()));
+                connect(window, SIGNAL(sequoiaHeaderBlurRadiusChanged()), this, SLOT(updateSidebarBlur()));
+            }
             // Applet settings opt in when their QML frame assigns its name.
             connect(window, &QObject::objectNameChanged, this, [this, window] { updateQuickWindow(window); });
         }
@@ -206,6 +213,11 @@ bool BlurHelper::eventFilter(QObject *object, QEvent *event)
 }
 
 #if SEQUOIAELEVEN_HAVE_QTQUICK
+void BlurHelper::updateSidebarBlur()
+{
+    updateQuickWindow(qobject_cast<QWindow *>(sender()));
+}
+
 void BlurHelper::updateQuickWindow(QWindow *window) const
 {
     auto quick = qobject_cast<QQuickWindow *>(window);
@@ -215,6 +227,21 @@ void BlurHelper::updateQuickWindow(QWindow *window) const
     // The Downloads fan explicitly opts out even when hosted by Plasma.
     if (quick->property("sequoiaNoBlur").toBool()) {
         KWindowEffects::enableBlurBehind(quick, false);
+        return;
+    }
+
+    if (quick->objectName() == QLatin1String("sequoiaClockSidebar")) {
+        const QRect rect = quick->property("sequoiaHeaderBlurRect").toRectF().toAlignedRect();
+        const QRect clip = quick->property("sequoiaHeaderBlurClip").toRectF().toAlignedRect();
+        const int radius = qBound(0, quick->property("sequoiaHeaderBlurRadius").toInt(),
+                                 qMax(0, qMin(rect.width(), rect.height()) / 2));
+        QRegion region;
+        if (!rect.isEmpty() && !clip.isEmpty()) {
+            region = roundedRegion(rect, radius, true, true, true, true)
+                & QRegion(clip) & QRegion(QRect(0, 0, quick->width(), quick->height()));
+        }
+        // Empty means the header is scrolled away, never whole-window blur.
+        KWindowEffects::enableBlurBehind(quick, !region.isEmpty(), region);
         return;
     }
 

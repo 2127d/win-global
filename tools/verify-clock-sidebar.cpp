@@ -8,9 +8,23 @@
 #include <QTimer>
 #include <QTest>
 #include <QSignalSpy>
+#include <QRegion>
+#include <dlfcn.h>
 #include <notificationmanager/server.h>
 #include <notificationmanager/notification.h>
 #include <cstdlib>
+// Observe the real style request and forward it to the native Wayland backend.
+namespace KWindowEffects {
+void enableBlurBehind(QWindow *window, bool enabled, const QRegion &region) {
+    using Function = void (*)(QWindow *, bool, const QRegion &);
+    static auto original = reinterpret_cast<Function>(dlsym(RTLD_NEXT, "_ZN14KWindowEffects16enableBlurBehindEP7QWindowbRK7QRegion"));
+    if (window->objectName() == "sequoiaClockSidebar") {
+        window->setProperty("testHeaderBlurEnabled", enabled);
+        window->setProperty("testHeaderBlurRegion", QVariant::fromValue(region));
+    }
+    if (original) original(window, enabled, region);
+}
+}
 static void require(bool ok, const char *message) {
     if (!ok) { fprintf(stderr, "FAIL: %s\n", message); std::_Exit(2); }
 }
@@ -52,6 +66,14 @@ static void start() {
         require(eval(content, "sidebar.backgroundHints === PlasmaCore.Dialog.NoBackground").toBool(), "no shared background");
         require(eval(content, "Math.abs(sidebar.x + sidebar.width + 12 - sidebar.availableRect.x - sidebar.availableRect.width) < 2").toBool(), "right edge placement");
         require(named(view, "sidebarClockCard") && named(view, "sidebarCalendarCard") && named(view, "sidebarScheduleCard"), "widget cards loaded");
+        if (qEnvironmentVariable("QT_STYLE_OVERRIDE") == "SequoiaEleven") {
+            const QRect header = view->property("sequoiaHeaderBlurRect").toRectF().toAlignedRect();
+            const auto region = view->property("testHeaderBlurRegion").value<QRegion>();
+            require(view->property("testHeaderBlurEnabled").toBool() && region.contains(header.center()),
+                    "native header background blur enabled");
+            require(!region.contains(header.topLeft()) && !region.contains(QPoint(header.center().x(), header.bottom() + 5)),
+                    "header blur respects rounded corners and transparent gaps");
+        }
         auto month = named(view, "sidebarMonthView");
         const int initialMonth = eval(month, "selectedMonth").toInt();
         eval(month, "changeMonth(1)");
@@ -107,6 +129,13 @@ static void start() {
         if (qEnvironmentVariable("QT_QUICK_BACKEND") != "software") {
             const auto frame = view->grabWindow();
             require(frame.pixelColor(frame.width()/2, 5).alpha() < frame.pixelColor(frame.width()/2, 40).alpha(), "top edge fades to transparent pixels");
+        }
+        if (qEnvironmentVariable("QT_STYLE_OVERRIDE") == "SequoiaEleven") {
+            require(!view->property("testHeaderBlurEnabled").toBool(), "blur disabled when header scrolls out of view");
+            eval(content, "cards.positionViewAtBeginning()");
+            QTest::qWait(100);
+            require(view->property("testHeaderBlurEnabled").toBool(), "header blur follows scrolling back into view");
+            fprintf(stderr, "PASS: native header blur, rounded region, clear gaps, and scroll tracking\n");
         }
         eval(content, "history.clear(Notifications.Notifications.ClearExpired)");
         QTest::qWait(200);
