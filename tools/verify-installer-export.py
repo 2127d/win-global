@@ -29,7 +29,11 @@ def main():
                          'themes/wallpapers/MichiganGlassNatural/contents/images/3440x1440.png',
                          'desktop/spectacle-pacing/vendor/kpipewire-6.8.3.tar.xz',
                          'desktop/spectacle-pacing/kpipewire-nanosecond-pacing.patch',
-                         'desktop/spectacle-pacing/launch-spectacle.py', 'tools/spectacle_pacing.py'):
+                         'desktop/spectacle-pacing/launch-spectacle.py', 'tools/spectacle_pacing.py',
+                         'desktop/wallpapers/org.sequoia.eleven.live/contents/shaders/blue-hour.frag.qsb',
+                         'desktop/wallpapers/org.sequoia.eleven.live/contents/config/main.xml',
+                         'desktop/wallpapers/org.sequoia.eleven.live/contents/ui/config.qml',
+                         'tools/build-live-wallpaper.py', 'tools/verify-live-wallpaper.py'):
             assert (project / relative).is_file(), relative
         for name in ('settings', 'gwenview', 'kcalc', 'kweather', 'qrca'):
             assert list((project / 'apps' / name).glob('*/CMakeLists.txt')), name

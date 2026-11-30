@@ -1,0 +1,13 @@
+{
+  "KPackageStructure": "Plasma/Wallpaper",
+  "KPlugin": {
+    "Id": "org.sequoia.eleven.live",
+    "Name": "Sequoia Eleven — Blue Hour",
+    "Description": "Breathing cobalt, violet light and refractive glass lettering, in light or midnight blue. A procedural live wallpaper.",
+    "Icon": "preferences-desktop-wallpaper",
+    "License": "MIT",
+    "Version": "1.1.1"
+  },
+  "X-KDE-ParentApp": "org.kde.plasmashell",
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

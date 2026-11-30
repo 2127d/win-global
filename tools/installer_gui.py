@@ -36,8 +36,11 @@ DETAILS = {
     'icons': ('Install the Sequoia Tahoe icon family for KDE. Native and Flatpak GTK applications use Adwaita, '
               'including GTK 3 apps. Automatic KDE-to-GTK appearance syncing is disabled; uninstalling Icons restores it.\n\n'
               'Choose Sequoia Tahoe in System Settings → Icons, then reopen applications.'),
-    'wallpaper': ('Install Michigan Glass light/dark wallpapers, Natural Colors artwork, and classic Sequoia Eleven wallpapers.\n\n'
-                  'Choose one from the desktop wallpaper settings. Michigan Glass can follow the Plasma style’s light/dark mode.'),
+    'wallpaper': ('Install Michigan Glass light/dark wallpapers, Natural Colors artwork, classic Sequoia Eleven wallpapers, '
+                  'and the Blue Hour live wallpaper.\n\n'
+                  'Choose one from the desktop wallpaper settings. Select Sequoia Eleven — Blue Hour as the wallpaper type '
+                  'and enable Dark appearance for midnight navy, glowing blues, and violet edges. '
+                  'Michigan Glass can follow the Plasma style’s light/dark mode.'),
     'fonts': ('Install the bundled Adwaita Sans and Nunito font families for your account.\n\n'
               'Choose your preferred font in System Settings → Fonts. Applications may need to be reopened to see new fonts.'),
     'widgets': ('Install the custom tray, trash, animated task manager, Start Menu, Folder Stack, Dock Separator, '

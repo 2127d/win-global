@@ -68,7 +68,7 @@ LAYOUT_WIDGETS = {
 USER_TREES = {
     'icons/SequoiaTahoe', 'icons/SequoiaTahoe-light', 'icons/SequoiaTahoe-dark',
     'wallpapers/SequoiaEleven', 'wallpapers/MichiganGlass',
-    'wallpapers/MichiganGlassNatural', 'fonts/sequoia-eleven',
+    'wallpapers/MichiganGlassNatural', 'plasma/wallpapers/org.sequoia.eleven.live', 'fonts/sequoia-eleven',
     'plasma/desktoptheme/sequoia-eleven-light', 'plasma/desktoptheme/sequoia-eleven-dark',
     'plasma/shells/org.kde.plasma.desktop', 'sequoia-eleven/quick-islands',
     *(f'plasma/plasmoids/{name}' for name in LAYOUT_WIDGETS),
@@ -128,6 +128,7 @@ def component_for(name):
     for prefix, component in (
         ('icons/', 'icons'), ('wallpapers/', 'wallpaper'), ('fonts/', 'fonts'),
         ('color-schemes/', 'colors'), ('plasma/desktoptheme/', 'plasma-style'),
+        ('plasma/wallpapers/', 'wallpaper'),
         ('plasma/look-and-feel/', 'global-theme'), ('plasma/plasmoids/', 'widgets'),
         ('plasma/shells/', 'lockscreen'),
         ('sequoia-eleven/quick-islands/', 'quick-style'), ('applications/', 'quick-style'),

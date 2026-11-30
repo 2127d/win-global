@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: MIT
+import QtQuick
+
+Item {
+    id: scene
+    objectName: "sequoiaBlueHour"
+    property bool animate: true
+    property real speed: 1
+    property real intensity: 1
+    property bool showTitle: true
+    property bool darkMode: false
+    readonly property real titlePixelSize: Math.min(width * 0.082, height * 0.155)
+    // Every oscillator is an integer harmonic of this 120-second cycle.
+    // Pausing retains the current frame, and resuming never jumps backward.
+    property real phase: 0
+    readonly property bool accelerated: GraphicsInfo.api !== GraphicsInfo.Software
+
+    Timer {
+        // A full-screen shader does not need to follow a 144/200 Hz monitor.
+        // Advance by elapsed time so a delayed frame does not slow the bloom.
+        interval: 34
+        repeat: true
+        running: scene.animate && scene.visible && scene.accelerated
+        property double previousTick: 0
+        onRunningChanged: previousTick = Date.now()
+        Component.onCompleted: previousTick = Date.now()
+        onTriggered: {
+            const now = Date.now();
+            // Discard long suspend gaps and backwards wall-clock adjustments.
+            const elapsed = Math.max(0, Math.min(250, now - previousTick));
+            previousTick = now;
+            scene.phase = (scene.phase + elapsed * Math.max(0.25, scene.speed) / 120000) % 1;
+        }
+    }
+
+    Rectangle { anchors.fill: parent; color: scene.darkMode ? "#080e20" : "#cde4ff" }
+    Item {
+        id: lettering
+        visible: scene.accelerated
+        anchors.fill: parent
+        Text {
+            anchors.centerIn: parent
+            text: "Sequoia Eleven"
+            color: "white"
+            font.family: "Noto Sans"
+            font.weight: Font.DemiBold
+            font.pixelSize: scene.titlePixelSize
+            font.letterSpacing: -scene.titlePixelSize * 0.045
+            renderType: Text.QtRendering
+            visible: scene.showTitle
+        }
+    }
+    ShaderEffectSource {
+        id: titleTexture
+        sourceItem: lettering
+        hideSource: scene.accelerated
+        visible: false
+        live: true
+        // Static glyph texture: bounded even on a 4K or ultrawide desktop.
+        textureSize: Qt.size(Math.min(2560, Math.max(1, scene.width)), Math.min(1440, Math.max(1, scene.height)))
+    }
+    ShaderEffect {
+        anchors.fill: parent
+        visible: scene.accelerated
+        property variant titleMask: titleTexture
+        property vector2d resolution: Qt.vector2d(width, height)
+        property vector2d maskSize: Qt.vector2d(titleTexture.textureSize.width, titleTexture.textureSize.height)
+        property real phase: scene.phase
+        property real intensity: scene.intensity
+        property real darkness: scene.darkMode ? 1 : 0
+        fragmentShader: Qt.resolvedUrl("../shaders/blue-hour.frag.qsb")
+    }
+    // Keep a legible, calm wallpaper on systems without the shader renderer.
+    Text {
+        anchors.centerIn: parent
+        visible: !scene.accelerated && scene.showTitle
+        text: "Sequoia Eleven"
+        color: scene.darkMode ? "#a8ceff" : "#3974ce"
+        font.family: "Noto Sans"
+        font.weight: Font.DemiBold
+        font.pixelSize: scene.titlePixelSize
+        font.letterSpacing: -scene.titlePixelSize * 0.045
+    }
+}

@@ -158,6 +158,16 @@ and uses its own build/install helper; existing panels are preserved.
   turquoise water. It includes the same eight sizes and is installed with the
   Wallpaper component as a separate choice.
 
+- **Blue Hour live wallpaper:** breathing cobalt-blue light behind refractive
+  “Sequoia Eleven” glass lettering, with violet edges and a drifting frosted veil.
+  Native Plasma graphics, with no video or downloaded images. Installed by the
+  Wallpaper component; choose **Sequoia Eleven — Blue Hour** as the wallpaper
+  type in Desktop and Wallpaper settings. Enable **Dark appearance** for midnight
+  navy, glowing blues, and deeper violet edges. Animation, speed, blue intensity,
+  and the title can be adjusted. Standalone upgrades need one Plasma Shell restart
+  to load updated wallpaper code; the theme installer handles this automatically.
+  [Source and standalone installation](desktop/wallpapers/org.sequoia.eleven.live/README.md).
+
 ## Install with the graphical interface
 
 Open **Install Sequoia Eleven.desktop** in this folder (allow the launcher to

@@ -69,6 +69,10 @@ its bundled Michigan Glass light/dark wallpaper. Select the package and use
 "Based on whether the Plasma style is light or dark" for automatic switching.
 The Wallpaper component also includes Michigan Glass Natural Colors (a single
 daytime appearance) and retains the classic Sequoia Eleven background.
+It also includes Blue Hour, a live wallpaper with breathing blue light and glass
+lettering. Select Sequoia Eleven — Blue Hour as the wallpaper type, then enable
+Dark appearance for the midnight palette. The installer restarts Plasma Shell
+to load updated wallpaper code; standalone upgrades need one shell restart too.
 
 This archive includes the theme, layout, installer and sources for the optional
 Settings/Gwenview/KCalc/Weather/QRCA makeovers. It excludes build caches, SDKs, screenshots, backups,

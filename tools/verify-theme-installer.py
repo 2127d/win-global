@@ -94,6 +94,7 @@ class ThemeTests(unittest.TestCase):
         self.assertEqual(sum(name.startswith(michigan) and name.endswith('.png')
                              for name in incoming), 16)
         self.assertIn('wallpapers/SequoiaEleven/metadata.json', incoming)
+        self.assertIn('plasma/wallpapers/org.sequoia.eleven.live/contents/shaders/blue-hour.frag.qsb', incoming)
         natural = 'wallpapers/MichiganGlassNatural/'
         self.assertEqual(sum(name.startswith(natural) and name.endswith('.png')
                              for name in incoming), 8)
@@ -111,6 +112,7 @@ class ThemeTests(unittest.TestCase):
         receipt.uninstall(scope=scope)
         self.assertFalse((self.live / 'wallpapers/MichiganGlass').exists())
         self.assertFalse((self.live / 'wallpapers/MichiganGlassNatural').exists())
+        self.assertFalse((self.live / 'plasma/wallpapers/org.sequoia.eleven.live').exists())
         self.assertEqual((self.live / 'wallpapers/Personal/keep.txt').read_text(), 'keep')
 
     def setUp(self):
