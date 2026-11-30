@@ -6,6 +6,7 @@
   <kcfgfile name=""/>
 
   <group name="Appearance">
+    <entry name="sidebarShowTimer" type="Bool"><default>true</default></entry>
     <entry name="useSidebar" type="Bool"><default>true</default></entry>
     <entry name="sidebarShowClock" type="Bool"><default>true</default></entry>
     <entry name="sidebarShowWeather" type="Bool"><default>true</default></entry>

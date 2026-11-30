@@ -7,6 +7,7 @@
 #include <QQmlContext>
 #include <QTimer>
 #include <QTest>
+#include <QSignalSpy>
 #include <notificationmanager/server.h>
 #include <notificationmanager/notification.h>
 #include <cstdlib>
@@ -92,6 +93,11 @@ static void start() {
                 "clock and calendar are square");
         require(qAbs(clock->y() - calendar->y()) < 1 && clock->x() - calendar->x() - calendar->width() >= 17,
                 "calendar and clock share a row with breathing room");
+        auto notificationCard = named(view, "sidebarNotificationCard");
+        require(notificationCard && notificationCard->property("color").value<QColor>().alpha() < 255,
+                "notification cards use translucent glass");
+        require(notificationCard->property("color").value<QColor>() == clock->property("color").value<QColor>(),
+                "notifications and widgets share their glass material");
         const auto output = qEnvironmentVariable("SEQUOIA_CLOCK_CAPTURE");
         require(view->grabWindow().save(output + ".png"), "sidebar preview saved");
         eval(content, "cards.positionViewAtEnd()");
@@ -105,6 +111,64 @@ static void start() {
         eval(content, "history.clear(Notifications.Notifications.ClearExpired)");
         QTest::qWait(200);
         require(eval(content, "history.count === 0").toBool(), "clear removes expired notifications");
+        auto timer = named(view, "sidebarTimerCard");
+        require(timer, "timer card loaded");
+        QSignalSpy completed(timer, SIGNAL(finished()));
+        QSignalSpy notified(&NotificationManager::Server::self(), &NotificationManager::Server::notificationAdded);
+        eval(timer, "startTimer()");
+        require(timer->property("timerState").toInt() == 0, "zero duration cannot start");
+        auto secondsPicker = named(view, "sidebarTimerSeconds");
+        secondsPicker->forceActiveFocus();
+        QTest::keyClick(view, Qt::Key_Up);
+        QTest::keyClick(view, Qt::Key_Up);
+        require(timer->property("selectedSeconds").toInt() == 2, "timer picker keyboard input");
+        auto action = named(view, "sidebarTimerAction");
+        eval(action, "clicked()");
+        require(timer->property("timerState").toInt() == 1, "start button starts timer");
+        QTest::qWait(150);
+        eval(action, "clicked()");
+        require(timer->property("timerState").toInt() == 2, "immediate pause works");
+        const double paused = timer->property("remainingMs").toDouble();
+        require(paused > 1500 && paused < 2000, "timer starts immediately without entrance delay");
+        QTest::qWait(200);
+        require(timer->property("remainingMs").toDouble() == paused, "pause freezes deadline");
+        eval(action, "clicked()");
+        require(timer->property("timerState").toInt() == 1, "resume button resumes timer");
+        eval(button, "root.setClockOpen(false)");
+        const double frozenAngle = clock->property("secondsAngle").toDouble();
+        QTest::qWait(2200);
+        require(clock->property("secondsAngle").toDouble() == frozenAngle, "clock animation stops while sidebar hidden");
+        require(timer->property("timerState").toInt() == 3 && completed.count() == 1 && notified.count() == 1,
+                "timer completes and sends exactly one notification with sidebar closed");
+        eval(timer, "updateRemaining()");
+        require(completed.count() == 1, "completion is not repeated");
+        eval(button, "root.setClockOpen(true)");
+        QTest::qWait(200);
+        eval(content, "cards.positionViewAtEnd()");
+        QTest::qWait(150);
+        require(clock->property("animationActive").toBool(), "clock resumes when shown");
+        const double runningAngle = clock->property("secondsAngle").toDouble();
+        QTest::qWait(80);
+        require(clock->property("secondsAngle").toDouble() != runningAngle, "seconds trail advances");
+        const int oldFormat = eval(button, "Plasmoid.configuration.use24hFormat").toInt();
+        eval(button, "Plasmoid.configuration.use24hFormat = 2");
+        require(eval(clock, "displayHour === appletInterface.currentTime.getHours()").toBool(), "clock follows 24-hour preference");
+        eval(button, "Plasmoid.configuration.use24hFormat = 0");
+        require(eval(clock, "displayHour === ((appletInterface.currentTime.getHours() + 11) % 12) + 1").toBool(), "clock follows 12-hour preference");
+        eval(button, QStringLiteral("Plasmoid.configuration.use24hFormat = %1").arg(oldFormat));
+        eval(action, "clicked()");
+        require(timer->property("timerState").toInt() == 1, "finished timer can restart");
+        eval(named(view, "sidebarTimerCancel"), "clicked()");
+        require(timer->property("timerState").toInt() == 0, "reset returns to pickers");
+        eval(timer, "startPreset(5)");
+        require(timer->property("remainingMs").toInt() == 300000, "five-minute preset");
+        QTest::qWait(200);
+        require(view->grabWindow().save(output + "-timer-running.png"), "running timer preview saved");
+        eval(timer, "cancelTimer(); selectedMinutes = 0; selectedSeconds = 0");
+        eval(button, "Plasmoid.configuration.sidebarShowTimer = false");
+        require(!timer->isVisible(), "timer visibility preference");
+        eval(button, "Plasmoid.configuration.sidebarShowTimer = true");
+        fprintf(stderr, "PASS: timer controls, keyboard pickers, presets, pause/resume, background completion notification, restart/reset, clock formats and hidden animation suspension\n");
         eval(button, "Plasmoid.configuration.sidebarShowClock = false; Plasmoid.configuration.sidebarShowCalendar = false; Plasmoid.configuration.sidebarShowSchedule = false");
         require(!named(view, "sidebarClockCard")->isVisible() && !named(view, "sidebarCalendarCard")->isVisible(), "widget visibility settings apply");
         QTest::keyClick(view, Qt::Key_Escape);

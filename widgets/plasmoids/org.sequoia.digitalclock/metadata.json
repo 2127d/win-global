@@ -69,7 +69,7 @@
     "Name": "Sequoia Digital Clock",
     "Website": "https://kde.org/plasma-desktop",
     "Id": "org.sequoia.digitalclock",
-    "Version": "0.2.1"
+    "Version": "0.2.3"
   },
   "X-KDE-ParentApp": "org.kde.plasmashell",
   "X-Plasma-API-Minimum-Version": "6.0",

@@ -117,6 +117,7 @@ PlasmaCore.Dialog {
                     SidebarCard { visible: notification.stacked; x: 5; y: 5; width: parent.width - 10; height: notificationCard.height; elevated: false }
                     SidebarCard {
                         id: notificationCard
+                        objectName: "sidebarNotificationCard"
                         width: parent.width
                         height: notificationBody.implicitHeight + 24
                         ColumnLayout {
@@ -187,45 +188,15 @@ PlasmaCore.Dialog {
                             onCurrentDateChanged: schedule.updateEvents()
                         }
                     }
-                    SidebarWidget {
+                    SidebarClock {
                         id: clockCard
                         objectName: "sidebarClockCard"
                         width: widgets.tileSize; height: width; visible: sidebar.configuration.sidebarShowClock
-                        // Minute marks follow the square perimeter, like the reference.
-                        Repeater {
-                            model: 60
-                            Rectangle {
-                                required property int index
-                                readonly property real angle: index * Math.PI / 30
-                                readonly property real distance: (clockCard.width / 2 - 12) / Math.max(Math.abs(Math.sin(angle)), Math.abs(Math.cos(angle)))
-                                width: index % 5 === 0 ? 2 : 1
-                                height: index % 5 === 0 ? 7 : 4
-                                x: clockCard.width / 2 + Math.sin(angle) * distance - width / 2
-                                y: clockCard.height / 2 - Math.cos(angle) * distance - height / 2
-                                rotation: index * 6
-                                radius: 1
-                                color: Kirigami.Theme.textColor
-                                opacity: index % 5 === 0 ? 0.55 : 0.22
-                            }
-                        }
-                        PC.Label {
-                            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 26 }
-                            text: Qt.formatDate(sidebar.appletInterface.currentTime, "ddd, MMM d")
-                            horizontalAlignment: Text.AlignHCenter; font.pixelSize: 10; opacity: 0.8; elide: Text.ElideRight
-                        }
-                        PC.Label {
-                            anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 22 }
-                            height: 72
-                            text: sidebar.appletInterface.formatTime(sidebar.appletInterface.currentTime, false)
-                            font.pixelSize: 54; minimumPixelSize: 24; fontSizeMode: Text.Fit
-                            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                            font.weight: Font.Light; font.features: {"tnum": 1}
-                        }
-                        PC.Label {
-                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 28 }
-                            text: sidebar.appletInterface.currentTimeZone.split("/").pop().replace(/_/g, " ")
-                            font.pixelSize: 10; opacity: 0.65; elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter
-                        }
+                        appletInterface: sidebar.appletInterface
+                        configuration: sidebar.configuration
+                        animationActive: sidebar.opened && visible
+                            && widgets.y + y - cards.contentY < cards.height
+                            && widgets.y + y + height - cards.contentY > 0
                     }
                     SidebarWidget {
                         id: schedule
@@ -266,6 +237,13 @@ PlasmaCore.Dialog {
                                 }
                             }
                         }
+                    }
+                    SidebarTimer {
+                        objectName: "sidebarTimerCard"
+                        width: widgets.tileSize; height: width; visible: sidebar.configuration.sidebarShowTimer
+                        animationActive: sidebar.opened && visible
+                            && widgets.y + y - cards.contentY < cards.height
+                            && widgets.y + y + height - cards.contentY > 0
                     }
                     Item { width: parent.width; height: 12 }
                 }

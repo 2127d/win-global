@@ -18,10 +18,29 @@ Widgets use translucent, softly tinted cards with a fine rim and 18px gaps.
 Weather spans both columns with six upcoming hourly forecasts; the compact
 calendar and square digital clock share a row, with a square schedule below.
 The calendar supports month navigation and selecting a day for the schedule.
-Notification card styling and grouping remain independent of the widget grid.
+Notifications, their stacked cards and the header share the same translucent
+material and fine rim. The gaps between islands remain fully transparent.
 
-The Sidebar settings page controls the digital clock, weather, calendar and
-schedule cards. Disabling the sidebar restores the original calendar popup.
+The digital clock and timer adapt Jack Faith’s **macOS Widgets 1.1** components.
+The clock uses a fitted digital readout and a smoothly fading seconds trail around
+the rounded tick ring, while retaining Sequoia’s time-zone and 12/24-hour settings.
+Its animation runs only while the clock card is visible in the open sidebar.
+
+The timer provides rolling minute/second pickers (including keyboard controls),
+animated countdown digits, 1/2/3/5/10/15-minute presets, pause/resume, reset and
+restart. It starts immediately, uses an absolute deadline to catch up after sleep,
+and sends one Plasma notification on completion, even with the sidebar closed.
+Hiding its card does not cancel an active timer. Timer state lasts for the current
+Plasma session; restarting Plasma or logging out resets it.
+
+Adapted components live in `contents/ui/MacWidgets` under GPL-3.0-only, with
+upstream hashes and changes recorded in `macos-widgets-upstream.json`; the license
+text is included in `LICENSES/GPL-3.0-only.txt`. The original project is
+[macOS Widgets](https://github.com/jaxparrow07/macos-widgets). Sequoia uses system
+fonts and its own widget surfaces.
+
+The Sidebar settings page controls the digital clock, weather, calendar,
+schedule and timer cards. Disabling the sidebar restores the original calendar popup.
 Calendar event providers remain configurable on the Calendar page; the schedule
 shows events for the selected day and explains when no providers are enabled.
 

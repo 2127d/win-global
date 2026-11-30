@@ -1,0 +1,20 @@
+{
+  "project": "macOS Widgets",
+  "author": "Jack Faith",
+  "version": "1.1",
+  "license": "GPL-3.0-only",
+  "source": "https://github.com/jaxparrow07/macos-widgets",
+  "files": {
+    "timer/CylinderPicker.qml": "b25558346c62bd05d4c01492c157d233d6e2a6111bc2e88c78e5c50240e32a37",
+    "timer/CountdownDisplay.qml": "c409dc733b4c703617ddf4dd85aa148b5917fae0e740a1832eb60d90b7efb9cf",
+    "timer/RollingDigit.qml": "d913583b9ea93a6a0f9579748c6c815659b43f84b4f7ed8e65c17b5915b02cb2",
+    "clock-square/DigitalTime.qml": "a0f1c8e598935416756147d21fb64e7f787de763d13d5ea420b5ee817ca8e27f",
+    "clock-square/TickRing.qml": "0be4f961873e4c0f92b53dfb0f886dadabfd063eea114b7874923bd0c7444ff1"
+  },
+  "changes": [
+    "Adapted timer and digital clock for the Sequoia sidebar, using system fonts and Sequoia surfaces.",
+    "Timer deadlines begin immediately; paused and hidden timers retain accurate remaining time.",
+    "Picker keyboard input and resizing fixes; countdown effects stop when hidden.",
+    "Clock respects timezone and 12/24-hour preferences; seconds animation runs only while visible."
+  ]
+}
