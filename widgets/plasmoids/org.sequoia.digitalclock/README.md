@@ -7,6 +7,32 @@ card surface with 18px corners and a soft drop shadow. Its background and text
 follow live light/dark theme changes, while date highlights and focus accents
 track the active desktop palette, including wallpaper-derived accents.
 
+Clicking the clock now opens a right-edge sidebar. Individual rounded cards float
+above the desktop, with transparent gaps and no shared background. Notification
+history comes from Plasma, respects its history filters, groups by application,
+and supports expanding groups, actions, dismissal and clearing expired history.
+The column scrolls with transparent fades at both edges on the GPU renderer.
+Escape, clicking the clock again, or activating another window dismisses it.
+
+Widgets use translucent, softly tinted cards with a fine rim and 18px gaps.
+Weather spans both columns with six upcoming hourly forecasts; the compact
+calendar and square digital clock share a row, with a square schedule below.
+The calendar supports month navigation and selecting a day for the schedule.
+Notification card styling and grouping remain independent of the widget grid.
+
+The Sidebar settings page controls the digital clock, weather, calendar and
+schedule cards. Disabling the sidebar restores the original calendar popup.
+Calendar event providers remain configurable on the Calendar page; the schedule
+shows events for the selected day and explains when no providers are enabled.
+
+Weather reads the first city (lowest `index`) in KWeather's saved location list,
+along with its temperature units. It uses the most recently saved configuration
+from native KWeather or the `org.kde.kweather` Flatpak. Without either, it uses Tooele,
+Utah (84074), in Fahrenheit. The primary city is reread on opening and once a
+minute while visible. Forecasts use [Open-Meteo](https://open-meteo.com/), cached
+for 15 minutes; stale cached weather is labeled when offline. The helper uses
+Python 3's standard library and never changes KWeather's configuration.
+
 The Days / Months / Years selector uses the component library’s `GlassPillSwitcher`
 and `GlassPillTab`: a translucent glass track, sliding raised selection, and native
 tab keyboard/accessibility behavior. Its pure-QML sources are bundled verbatim
@@ -123,3 +149,11 @@ The native option uses a private Wayland compositor and Qt's graphics renderer t
 capture the shadow; it additionally requires `kwin_wayland` and Mesa OpenGL.
 The verifier also changes the background, text, and accent colors in its private
 session to check that the calendar surface, dates, and highlights update while open.
+
+For the floating sidebar, run `python3 tools/verify-digital-clock.py --sidebar --native --desktop-style`.
+This checks real notification grouping/clearing, screen placement, calendar dates,
+transparent fade pixels, settings, Escape and the classic-calendar fallback in a
+private session. Weather is a deterministic local fixture in those screenshots.
+It additionally requires the notificationmanager development library.
+`python3 tools/verify-clock-weather.py` checks native/Flatpak city changes, units,
+caching and offline behavior without a network connection or personal config edits.

@@ -356,16 +356,16 @@ MouseArea {
     ]
 
     acceptedButtons: Qt.LeftButton | (ApplicationIntegration.calendarInstalled ? Qt.MiddleButton : 0)
-    onPressed: wasExpanded = root.expanded
+    onPressed: wasExpanded = root.clockOpen
     onClicked: mouse => {
         if (!mouse) {
-            root.expanded = !wasExpanded;
+            root.setClockOpen(!wasExpanded);
             return;
         }
         if (mouse.button === Qt.MiddleButton && ApplicationIntegration.calendarInstalled) {
             ApplicationIntegration.launchCalendar();
         } else if (mouse.button === Qt.LeftButton) {
-            root.expanded = !wasExpanded;
+            root.setClockOpen(!wasExpanded);
         }
     }
     onWheel: wheel => {

@@ -1,0 +1,275 @@
+// SPDX-License-Identifier: MIT
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Window
+import QtQuick.Layouts
+import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.components as PC
+import org.kde.plasma.workspace.calendar as PlasmaCalendar
+import org.kde.plasma.private.digitalclock
+import org.kde.kirigami as Kirigami
+import org.kde.notificationmanager as Notifications
+
+PlasmaCore.Dialog {
+    id: sidebar
+    objectName: "sequoiaClockSidebar"
+    required property var appletInterface
+    required property var configuration
+    required property rect availableRect
+    property bool opened: false
+    property bool hadFocus: false
+    signal settingsRequested()
+    readonly property int edgeMargin: 12
+    readonly property int sidebarWidth: Math.min(400, Math.max(1, availableRect.width - edgeMargin * 2))
+    readonly property int sidebarHeight: Math.max(1, availableRect.height - edgeMargin * 2)
+    x: availableRect.x + availableRect.width - sidebarWidth - edgeMargin
+    y: availableRect.y + edgeMargin
+    location: Kirigami.Units.longDuration > 1 ? PlasmaCore.Types.RightEdge : PlasmaCore.Types.Floating
+    floating: 1
+    type: PlasmaCore.Dialog.PopupMenu
+    backgroundHints: PlasmaCore.Dialog.NoBackground
+    hideOnWindowDeactivate: false
+    visible: opened
+    onOpenedChanged: {
+        if (opened) Qt.callLater(() => {
+            if (!sidebar.opened) return;
+            sidebar.requestActivate();
+            // Opening history acknowledges the same notifications as the tray.
+            for (let row = 0; row < history.count; ++row)
+                history.setData(history.index(row, 0), true, Notifications.Notifications.ReadRole);
+        });
+    }
+    onActiveChanged: {
+        if (active) hadFocus = true;
+        else if (visible && hadFocus && !configuration.pin) opened = false;
+    }
+    onVisibleChanged: if (!visible) { opened = false; hadFocus = false; }
+    readonly property Notifications.Settings settings: Notifications.Settings { id: notificationSettings }
+    readonly property Notifications.Notifications notifications: Notifications.Notifications {
+        id: history
+        Component.onCompleted: Qt.callLater(() => { history.window = sidebar; })
+        showExpired: true
+        showDismissed: true
+        showJobs: false
+        sortMode: Notifications.Notifications.SortByDate
+        groupMode: Notifications.Notifications.GroupApplicationsFlat
+        groupLimit: 1
+        expandUnread: false
+        ignoreBlacklistDuringInhibition: true
+        blacklistedDesktopEntries: notificationSettings.historyBlacklistedApplications
+        blacklistedNotifyRcNames: notificationSettings.historyBlacklistedServices
+        urgencies: Notifications.Notifications.CriticalUrgency | Notifications.Notifications.NormalUrgency
+            | (notificationSettings.lowPriorityHistory ? Notifications.Notifications.LowUrgency : 0)
+    }
+    readonly property PlasmaCalendar.EventPluginsManager eventsManager: PlasmaCalendar.EventPluginsManager {
+        id: eventPlugins
+        enabledPlugins: sidebar.configuration.enabledCalendarPlugins
+    }
+    mainItem: Item {
+        id: content
+        objectName: "sidebarContent"
+        width: sidebar.sidebarWidth
+        height: sidebar.sidebarHeight
+        focus: true
+        Keys.onEscapePressed: sidebar.opened = false
+        // Deliberately no window-wide Rectangle: only the cards paint pixels.
+        SidebarScrollView {
+            id: scrolling
+            anchors.fill: parent
+            background: null
+            contentWidth: availableWidth
+            leftPadding: 6; rightPadding: 14; topPadding: 4; bottomPadding: 4
+            PC.ScrollBar.vertical.background: null
+            PC.ScrollBar.horizontal.policy: PC.ScrollBar.AlwaysOff
+            contentItem: ListView {
+                id: cards
+                objectName: "sidebarScroll"
+                clip: true
+                spacing: 10
+                boundsBehavior: Flickable.StopAtBounds
+                model: history
+                reuseItems: false
+                header: Item {
+                    width: cards.width
+                    height: heading.height + 12
+                    SidebarCard {
+                        id: heading
+                        width: parent.width
+                        height: 56
+                        RowLayout {
+                            anchors.fill: parent; anchors.margins: 10; spacing: 2
+                            PC.Label { text: qsTr("Notifications"); font.weight: Font.DemiBold; Layout.fillWidth: true; Layout.leftMargin: 6 }
+                            PC.ToolButton { text: qsTr("Clear"); enabled: history.expiredNotificationsCount > 0; onClicked: history.clear(Notifications.Notifications.ClearExpired) }
+                            PC.ToolButton { icon.name: "configure"; text: qsTr("Configure sidebar"); display: PC.AbstractButton.IconOnly; onClicked: { sidebar.opened = false; sidebar.settingsRequested(); } }
+                            PC.ToolButton { icon.name: "window-close"; text: qsTr("Close"); display: PC.AbstractButton.IconOnly; onClicked: sidebar.opened = false }
+                        }
+                    }
+                }
+                delegate: Item {
+                    id: notification
+                    required property int index
+                    required property var model
+                    readonly property bool group: model.isGroup === true
+                    readonly property bool stacked: group && !model.isGroupExpanded && model.groupChildrenCount > 1
+                    width: cards.width
+                    height: notificationCard.height + (stacked ? 9 : 0)
+                    SidebarCard { visible: notification.stacked; x: 10; y: 9; width: parent.width - 20; height: notificationCard.height; elevated: false }
+                    SidebarCard { visible: notification.stacked; x: 5; y: 5; width: parent.width - 10; height: notificationCard.height; elevated: false }
+                    SidebarCard {
+                        id: notificationCard
+                        width: parent.width
+                        height: notificationBody.implicitHeight + 24
+                        ColumnLayout {
+                            id: notificationBody
+                            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
+                            spacing: 6
+                            RowLayout {
+                                Kirigami.Icon { source: notification.model.applicationIconName || "dialog-information"; implicitWidth: 22; implicitHeight: 22 }
+                                PC.Label { text: notification.model.applicationName || qsTr("Notification"); font.weight: Font.DemiBold; Layout.fillWidth: true; elide: Text.ElideRight }
+                                PC.ToolButton {
+                                    visible: notification.group
+                                    text: notification.model.isGroupExpanded ? qsTr("Collapse") : qsTr("Show all (%1)").arg(notification.model.groupChildrenCount)
+                                    onClicked: history.setData(history.index(notification.index, 0), !notification.model.isGroupExpanded, Notifications.Notifications.IsGroupExpandedRole)
+                                }
+                                PC.ToolButton { visible: notification.model.closable === true; icon.name: "window-close"; text: qsTr("Dismiss"); display: PC.AbstractButton.IconOnly; onClicked: history.close(history.index(notification.index, 0)) }
+                            }
+                            PC.Label { visible: !notification.group; text: notification.model.summary || ""; textFormat: Text.PlainText; font.weight: Font.DemiBold; wrapMode: Text.Wrap; Layout.fillWidth: true }
+                            PC.Label {
+                                visible: !notification.group && text.length > 0
+                                text: (notification.model.body || "").replace(/<br\s*\/?\s*>/gi, "\n").replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+                                textFormat: Text.PlainText; wrapMode: Text.Wrap; Layout.fillWidth: true
+                                maximumLineCount: 6; elide: Text.ElideRight
+                            }
+                            Flow {
+                                visible: !notification.group
+                                Layout.fillWidth: true; spacing: 6
+                                PC.Button { visible: notification.model.hasDefaultAction === true; text: notification.model.defaultActionLabel || qsTr("Open"); onClicked: { history.invokeDefaultAction(history.index(notification.index, 0)); sidebar.opened = false; } }
+                                Repeater {
+                                    model: notification.model.actionNames || []
+                                    PC.Button {
+                                        required property string modelData
+                                        required property int index
+                                        text: notification.model.actionLabels[index] || modelData
+                                        onClicked: history.invokeAction(history.index(notification.index, 0), modelData)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                footer: Flow {
+                    id: widgets
+                    objectName: "sidebarWidgets"
+                    width: cards.width
+                    spacing: 18
+                    topPadding: history.count > 0 ? 20 : 0
+                    readonly property real tileSize: (width - spacing) / 2
+                    SidebarCard {
+                        width: parent.width; height: 60; visible: history.count === 0
+                        PC.Label { anchors.centerIn: parent; text: qsTr("You’re all caught up"); color: Kirigami.Theme.disabledTextColor }
+                    }
+                    Loader {
+                        width: parent.width
+                        active: sidebar.configuration.sidebarShowWeather
+                        visible: active
+                        sourceComponent: SidebarWeather { opened: sidebar.opened }
+                    }
+                    SidebarWidget {
+                        objectName: "sidebarCalendarCard"
+                        width: widgets.tileSize; height: width; visible: sidebar.configuration.sidebarShowCalendar
+                        SidebarCalendar {
+                            id: month
+                            objectName: "sidebarMonthView"
+                            anchors.fill: parent; anchors.margins: 13
+                            today: sidebar.appletInterface.currentTime
+                            eventPluginsManager: eventPlugins
+                            firstDayOfWeek: sidebar.configuration.firstDayOfWeek === -1 ? Qt.locale().firstDayOfWeek : sidebar.configuration.firstDayOfWeek
+                            onCurrentDateChanged: schedule.updateEvents()
+                        }
+                    }
+                    SidebarWidget {
+                        id: clockCard
+                        objectName: "sidebarClockCard"
+                        width: widgets.tileSize; height: width; visible: sidebar.configuration.sidebarShowClock
+                        // Minute marks follow the square perimeter, like the reference.
+                        Repeater {
+                            model: 60
+                            Rectangle {
+                                required property int index
+                                readonly property real angle: index * Math.PI / 30
+                                readonly property real distance: (clockCard.width / 2 - 12) / Math.max(Math.abs(Math.sin(angle)), Math.abs(Math.cos(angle)))
+                                width: index % 5 === 0 ? 2 : 1
+                                height: index % 5 === 0 ? 7 : 4
+                                x: clockCard.width / 2 + Math.sin(angle) * distance - width / 2
+                                y: clockCard.height / 2 - Math.cos(angle) * distance - height / 2
+                                rotation: index * 6
+                                radius: 1
+                                color: Kirigami.Theme.textColor
+                                opacity: index % 5 === 0 ? 0.55 : 0.22
+                            }
+                        }
+                        PC.Label {
+                            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 26 }
+                            text: Qt.formatDate(sidebar.appletInterface.currentTime, "ddd, MMM d")
+                            horizontalAlignment: Text.AlignHCenter; font.pixelSize: 10; opacity: 0.8; elide: Text.ElideRight
+                        }
+                        PC.Label {
+                            anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 22 }
+                            height: 72
+                            text: sidebar.appletInterface.formatTime(sidebar.appletInterface.currentTime, false)
+                            font.pixelSize: 54; minimumPixelSize: 24; fontSizeMode: Text.Fit
+                            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                            font.weight: Font.Light; font.features: {"tnum": 1}
+                        }
+                        PC.Label {
+                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 28 }
+                            text: sidebar.appletInterface.currentTimeZone.split("/").pop().replace(/_/g, " ")
+                            font.pixelSize: 10; opacity: 0.65; elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter
+                        }
+                    }
+                    SidebarWidget {
+                        id: schedule
+                        objectName: "sidebarScheduleCard"
+                        width: widgets.tileSize; height: width; visible: sidebar.configuration.sidebarShowSchedule
+                        property var entries: []
+                        function updateEvents() { entries = month.daysModel.eventsForDate(month.currentDate); }
+                        Component.onCompleted: Qt.callLater(updateEvents)
+                        Connections { target: month.daysModel; function onAgendaUpdated(updatedDate) { schedule.updateEvents(); } }
+                        ColumnLayout {
+                            anchors.fill: parent; anchors.margins: 16; spacing: 8
+                            RowLayout {
+                                PC.Label { text: qsTr("Schedule"); font.weight: Font.DemiBold; Layout.fillWidth: true }
+                                PC.ToolButton { icon.name: "office-calendar"; text: qsTr("Open calendar"); display: PC.AbstractButton.IconOnly; implicitWidth: 24; implicitHeight: 24; icon.width: 16; icon.height: 16; enabled: ApplicationIntegration.calendarInstalled; onClicked: ApplicationIntegration.launchCalendar() }
+                            }
+                            PC.Label { text: Qt.formatDate(month.currentDate, "ddd, MMM d"); font.pixelSize: 11; opacity: 0.7; Layout.fillWidth: true }
+                            PC.ScrollView {
+                                Layout.fillWidth: true; Layout.fillHeight: true
+                                contentWidth: availableWidth
+                                background: null
+                                PC.ScrollBar.horizontal.policy: PC.ScrollBar.AlwaysOff
+                                Column {
+                                    width: parent.width; spacing: 8
+                                    Repeater {
+                                        model: schedule.entries
+                                        Column {
+                                            required property var modelData
+                                            width: parent.width; spacing: 2
+                                            PC.Label { width: parent.width; text: modelData.title; textFormat: Text.PlainText; font.pixelSize: 12; font.weight: Font.DemiBold; wrapMode: Text.Wrap }
+                                            PC.Label { text: modelData.isAllDay ? qsTr("All day") : Qt.formatTime(modelData.startDateTime, Qt.locale(), Locale.ShortFormat); font.pixelSize: 10; opacity: 0.65 }
+                                        }
+                                    }
+                                    PC.Label {
+                                        width: parent.width; visible: schedule.entries.length === 0
+                                        text: eventPlugins.enabledPlugins.length ? qsTr("No events") : qsTr("Choose calendars in Clock settings → Calendar.")
+                                        font.pixelSize: 12; wrapMode: Text.Wrap; opacity: 0.65
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Item { width: parent.width; height: 12 }
+                }
+            }
+        }
+    }
+}

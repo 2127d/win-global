@@ -9,6 +9,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Window
 
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
@@ -114,6 +115,40 @@ PlasmoidItem {
 
     preferredRepresentation: compactRepresentation
 
+    readonly property var sidebar: sidebarLoader.item
+    readonly property bool clockOpen: Plasmoid.configuration.useSidebar ? (sidebar?.opened ?? false) : root.expanded
+    function setClockOpen(open) {
+        if (Plasmoid.configuration.useSidebar) {
+            if (open) sidebarLoader.active = true;
+            if (sidebar) sidebar.opened = open;
+        } else root.expanded = open;
+    }
+    onExpandedChanged: (expanded) => {
+        if (expanded && Plasmoid.configuration.useSidebar) {
+            root.expanded = false;
+            Qt.callLater(() => root.setClockOpen(!root.clockOpen));
+        }
+    }
+    // Build calendar, notification history and weather only on the first click.
+    Loader {
+        id: sidebarLoader
+        active: false
+        sourceComponent: NotificationSidebar {
+            appletInterface: root
+            configuration: Plasmoid.configuration
+            transientParent: root.Window.window
+            // Plasma's available rect is local to this output. Convert
+            // it to desktop coordinates before placing a separate window.
+            availableRect: {
+                const screen = root.screenGeometry;
+                const available = root.availableScreenRect;
+                if (available.width <= 0 || available.height <= 0) return screen;
+                return Qt.rect(screen.x + available.x, screen.y + available.y,
+                    Math.min(available.width, screen.width), Math.min(available.height, screen.height));
+            }
+            onSettingsRequested: Plasmoid.internalAction("configure").trigger()
+        }
+    }
     fullRepresentation: CalendarView { }
 
     compactRepresentation: Loader {

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the desktop menu in an isolated Plasma applet host."""
 import os
+import runpy
 from pathlib import Path
 import shlex
 import shutil
@@ -37,9 +38,19 @@ def native_child(library):
                 'org.kde.PlasmaShell.evaluateScript',
                 'panels().forEach(p=>p.remove()); var p=new Panel; p.location="top"; p.height=34;'
                 'var t=p.addWidget("org.kde.windowtitle.Fork"); t.currentConfigGroup=["General"];'
-                't.writeConfig("customText",true);t.writeConfig("textDefault","");t.writeConfig("showIcon",false);t.reloadConfig();'
+                't.writeConfig("customText",true);t.writeConfig("textDefault","");t.writeConfig("showIcon",false);'
+                't.writeConfig("boldFont",false);t.writeConfig("style",2);t.reloadConfig();'
                 'p.addWidget("org.sequoia.desktopmenu"); p.addWidget("org.kde.plasma.appmenu");'
                 'p.addWidget("org.kde.plasma.panelspacer");'], check=True)
+            setup = runpy.run_path(str(ROOT / 'tools/install-desktop-menu.py'))['SETUP']
+            for _ in range(2):  # Migration is safe to repeat after the old instance is gone.
+                result = subprocess.check_output(['qdbus-qt6', 'org.kde.plasmashell', '/PlasmaShell',
+                    'org.kde.PlasmaShell.evaluateScript', setup], text=True)
+                assert result.startswith('Desktop menu installed in '), result
+            result = subprocess.check_output(['qdbus-qt6', 'org.kde.plasmashell', '/PlasmaShell',
+                'org.kde.PlasmaShell.evaluateScript',
+                'print(panels()[0].widgets().filter(w=>w.type==="org.kde.windowtitle.Fork").length);'], text=True)
+            assert result.strip() == '0', result
             return shell.wait(timeout=35)
         finally:
             for process in (shell, compositor):

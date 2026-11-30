@@ -23,7 +23,7 @@ def build():
     destination.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(destination, 'w', zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(SOURCE.rglob('*')):
-            if path.is_file():
+            if path.is_file() and "__pycache__" not in path.parts and path.suffix not in (".pyc", ".pyo"):
                 archive.write(path, path.relative_to(SOURCE))
     with zipfile.ZipFile(destination) as archive:
         assert archive.testzip() is None

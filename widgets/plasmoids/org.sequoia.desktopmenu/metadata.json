@@ -2,11 +2,21 @@
     "KPlugin": {
         "Id": "org.sequoia.desktopmenu",
         "Name": "Sequoia Desktop Menu",
-        "Description": "Plasma, Desktop, Go and Help menus when the desktop is active",
+        "Description": "Desktop menus and active-window title, icon and controls in one panel widget",
         "Icon": "plasma",
-        "Version": "1.0.1",
-        "License": "MIT",
-        "Category": "Utilities"
+        "Version": "1.1.0",
+        "License": "GPL-2.0-only",
+        "Category": "Utilities",
+        "Authors": [
+            {
+                "Email": "mvourlakos@gmail.com",
+                "Name": "Michail Vourlakos"
+            },
+            {
+                "Email": "adolfo@librepixels.com",
+                "Name": "zayronxio"
+            }
+        ]
     },
     "KPackageStructure": "Plasma/Applet",
     "X-Plasma-API-Minimum-Version": "6.0"

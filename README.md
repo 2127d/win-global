@@ -955,9 +955,10 @@ source installer builds them on the destination machine instead.
 ### Desktop menu
 
 The Sequoia Desktop Menu supplies **Plasma**, **Desktop**, **Go**, and **Help**
-menus while the desktop is active. Application focus hides it, including for
-apps without a global menu. Minimizing the last active window restores the desktop
-menu immediately. Dropdowns use native Qt menus and inherit the application
+menus while the desktop is active. When an application gains focus, the same
+widget shows its name, window title and optional icon, including for apps without
+a global menu. Minimizing the last active window restores the desktop menus
+immediately. Dropdowns use native Qt menus and inherit the application
 style's floating frame. The Global Theme layout includes it automatically.
 To add it to existing global-menu panels without replacing the layout:
 
@@ -965,21 +966,27 @@ To add it to existing global-menu panels without replacing the layout:
 python3 tools/install-desktop-menu.py
 ```
 
-The installer backs up the panel configuration and clears Window Title Fork’s
-desktop placeholder so it does not duplicate the **Plasma** menu. Existing
-application titles and menus stay in their original widgets. Restart Plasma
-Shell asks for confirmation and restarts only the user’s Plasma service.
+The installer backs up the panel configuration, copies Window Title Fork's title
+settings into Sequoia Desktop Menu, and removes the redundant title instance from
+each global-menu panel. Application menus remain in the Global Menu widget.
+The standalone Window Title Fork package remains available for other layouts.
 
-To update an existing installation, including Window Title Fork's minimized-window
-handling, and reload Plasma:
+Configure Sequoia Desktop Menu to choose application/title order, icons, fonts,
+width, margins, substitutions, tooltips, and screen/maximized-window filters.
+Double-click the title to maximize or restore; middle-click to close. Scroll up
+to cycle windows, down to restore/minimize, or Ctrl-scroll to maximize/restore.
+An optional activity/placeholder label can appear beside the desktop menus.
+Restart Plasma Shell asks for confirmation and restarts only the user's Plasma service.
+
+To update and consolidate an existing installation, then reload Plasma:
 
 ```sh
-python3 tools/install-desktop-menu.py --update-title --restart
+python3 tools/install-desktop-menu.py --restart
 ```
 
-The three updated Window Title Fork QML files are backed up before replacement.
 Validation: `python3 tools/verify-desktop-menu.py` checks native menu rendering
-and interaction offscreen; add `--native` to check focus and minimization in
+and title settings offscreen; add `--native` to check settings migration, focus,
+maximization and minimization in
 a private Wayland compositor and Plasma session.
 
 ### Optional modal dimming

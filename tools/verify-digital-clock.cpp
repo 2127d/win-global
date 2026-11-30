@@ -107,7 +107,7 @@ static void start() {
             auto view = qobject_cast<QQuickWindow *>(window);
             if (!view) continue;
             if (auto button = named(view, "digital-clock-compactrepresentation")) {
-                eval(button, "Plasmoid.configuration.use24hFormat = 2; Plasmoid.configuration.showSeconds = 2");
+                eval(button, "Plasmoid.configuration.useSidebar = false; Plasmoid.configuration.use24hFormat = 2; Plasmoid.configuration.showSeconds = 2");
                 QTest::qWait(100);
                 require(eval(button, "timeFormatWithSeconds.indexOf('s') >= 0 && timeFormat.indexOf('AP') < 0").toBool(), "24-hour format and seconds");
                 eval(button, "Plasmoid.configuration.use24hFormat = 0");

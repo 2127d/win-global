@@ -58,7 +58,7 @@
     ],
     "BugReportUrl": "https://bugs.kde.org/enter_bug.cgi?product=plasmashell&component=Digital%20Clock%20widget",
     "Category": "Date and Time",
-    "Description": "A refined clock, calendar, agenda and world times",
+    "Description": "A clock with a floating notification and widget sidebar",
     "FormFactors": [
       "tablet",
       "handset",
@@ -69,7 +69,7 @@
     "Name": "Sequoia Digital Clock",
     "Website": "https://kde.org/plasma-desktop",
     "Id": "org.sequoia.digitalclock",
-    "Version": "0.1.9"
+    "Version": "0.2.1"
   },
   "X-KDE-ParentApp": "org.kde.plasmashell",
   "X-Plasma-API-Minimum-Version": "6.0",

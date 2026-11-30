@@ -21,8 +21,14 @@ PlasmoidItem {
     implicitWidth: fullRepresentationItem ? fullRepresentationItem.implicitWidth : 260
     implicitHeight: 28
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
-    Plasmoid.status: desktopActive || Plasmoid.userConfiguring
+    Plasmoid.status: desktopActive || titleVisible || Plasmoid.userConfiguring
         ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.HiddenStatus
+    Plasmoid.onFormFactorChanged: Plasmoid.configuration.formFactor = Plasmoid.formFactor
+    Component.onCompleted: Plasmoid.configuration.formFactor = Plasmoid.formFactor
+    readonly property Item titleItem: fullRepresentationItem ? fullRepresentationItem.titleItem : null
+    readonly property bool titleVisible: titleItem !== null && (titleItem.existsWindowActive
+        || (desktopActive && Plasmoid.configuration.showDesktopTitle
+            && (titleItem.fallBackText !== "" || Plasmoid.configuration.placeHolderIcon !== "")))
 
     // An active app without exported menus must still suppress this bar.
     // No screen/desktop filters: an app on another monitor is still active.
@@ -54,9 +60,12 @@ PlasmoidItem {
     }
     readonly property bool desktopActive: KWindowSystem.KWindowSystem.showingDesktop || !applicationActive
     onDesktopActiveChanged: if (!desktopActive) popup.close()
-    Layout.minimumWidth: desktopActive || Plasmoid.userConfiguring ? implicitWidth : 0
-    Layout.preferredWidth: Layout.minimumWidth
-    Layout.maximumWidth: Layout.minimumWidth
+    readonly property real menuWidth: (desktopActive || Plasmoid.userConfiguring) && fullRepresentationItem
+        ? fullRepresentationItem.menuWidth : 0
+    Layout.minimumWidth: menuWidth + (titleVisible ? titleItem.minimumLength : 0)
+    Layout.preferredWidth: menuWidth + (titleVisible ? Math.max(0, titleItem.preferredLength) : 0)
+    Layout.maximumWidth: menuWidth + (titleVisible ? titleItem.maximumLength : 0)
+    Layout.fillWidth: titleVisible && titleItem.inFillLengthMode
     Layout.fillHeight: true
     Plasmoid.onActivated: if (desktopActive) fullRepresentationItem.openMenu(0)
 
@@ -128,11 +137,24 @@ PlasmoidItem {
             messageDialog.requestActivate();
         }
     }
-    fullRepresentation: Row {
+    fullRepresentation: RowLayout {
+        spacing: 0
+        property alias titleItem: windowTitle
+        readonly property real menuWidth: bar.implicitWidth
+        readonly property int count: bar.count
+        function openMenu(index) { bar.openMenu(index); }
+        WindowTitle {
+            id: windowTitle
+            screenGeometry: root.screenGeometry
+            visible: root.titleVisible
+        }
+        Row {
         id: bar
         objectName: "desktopMenuBar"
         visible: root.desktopActive || Plasmoid.userConfiguring
         readonly property int count: root.menus.length
+        Layout.fillHeight: true
+        Layout.preferredWidth: implicitWidth
         function openMenu(index) {
             popup.close();
             root.menuIndex = index;
@@ -174,6 +196,7 @@ PlasmoidItem {
                     prefix: button.selected ? "pressed" : button.hovered || button.activeFocus ? "hover" : "normal"
                 }
             }
+        }
         }
     }
     // QMenu-backed popups use the same application style, shadows and rounded

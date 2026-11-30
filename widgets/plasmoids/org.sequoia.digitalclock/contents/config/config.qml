@@ -36,6 +36,12 @@ ConfigModel {
         source: "configTimeZones.qml"
     }
 
+    ConfigCategory {
+        name: qsTr("Sidebar")
+        icon: "view-right-new"
+        source: "configSidebar.qml"
+    }
+
     readonly property PlasmaCalendar.EventPluginsManager eventPluginsManager: PlasmaCalendar.EventPluginsManager {
         Component.onCompleted: {
             populateEnabledPluginsList(Plasmoid.configuration.enabledCalendarPlugins);

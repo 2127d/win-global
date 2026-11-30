@@ -46,6 +46,86 @@ Item {
         }
     }
 
+    property Item categoryList: null
+
+    Component {
+        id: categoryGlow
+        Item {
+            id: selection
+            objectName: "sequoiaStartSettingsSelection"
+            required property QQC2.ItemDelegate control
+            readonly property color accentColor: Kirigami.Theme.highlightColor
+            readonly property bool selected: control.highlighted
+
+            RadialGradient {
+                objectName: "sequoiaStartSettingsSelectionGlow"
+                anchors.centerIn: parent
+                width: Math.min(86, parent.width - 20)
+                height: Math.min(68, parent.height + 4)
+                visible: GraphicsInfo.api !== GraphicsInfo.Software
+                horizontalRadius: width / 2
+                verticalRadius: height / 2
+                opacity: selection.selected ? 1 : selection.control.hovered ? 0.18 : 0
+                gradient: Gradient {
+                    GradientStop { position: 0; color: Qt.alpha(selection.accentColor, 0.78) }
+                    GradientStop { position: 0.35; color: Qt.alpha(selection.accentColor, 0.55) }
+                    GradientStop { position: 0.70; color: Qt.alpha(selection.accentColor, 0.18) }
+                    GradientStop { position: 1; color: "transparent" }
+                }
+                Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration } }
+            }
+            // Software rendering cannot draw the radial shader. Keep a compact
+            // selection cue instead of losing the selected-page indicator.
+            Rectangle {
+                anchors.centerIn: parent
+                width: Math.min(70, parent.width - 28)
+                height: parent.height - 8
+                radius: 20
+                visible: GraphicsInfo.api === GraphicsInfo.Software && selection.selected
+                color: Qt.alpha(selection.accentColor, 0.30)
+            }
+            Rectangle {
+                anchors.centerIn: parent
+                width: Math.min(86, parent.width - 20)
+                height: parent.height - 4
+                radius: 16
+                color: "transparent"
+                border.width: selection.control.visualFocus ? 1 : 0
+                border.color: Qt.alpha(selection.accentColor, 0.75)
+            }
+        }
+    }
+
+    function decorateCategories() {
+        if (!categoryList) return;
+        for (const button of categoryList.children) {
+            if (!(button instanceof QQC2.ItemDelegate)
+                    || button.background?.objectName === "sequoiaStartSettingsSelection") continue;
+            button.background = categoryGlow.createObject(button, { control: button });
+            // A glow has no solid selection fill, so retain normal foregrounds.
+            for (const child of button.contentItem.children) {
+                if (child instanceof QQC2.Label)
+                    child.color = Qt.binding(() => button.Kirigami.Theme.textColor);
+                else if (child instanceof Kirigami.Icon)
+                    child.selected = false;
+            }
+        }
+    }
+
+    function findCategoryList(item) {
+        for (const child of item.children) {
+            if (child instanceof QQC2.ItemDelegate) return item;
+            const found = findCategoryList(child);
+            if (found) return found;
+        }
+        return null;
+    }
+
+    Connections {
+        target: frame.categoryList
+        function onChildrenChanged() { Qt.callLater(frame.decorateCategories); }
+    }
+
     function decorate() {
         if (Plasmoid.pluginName !== "org.sequoia.startmenu"
                 || typeof configDialog === "undefined") {
@@ -76,6 +156,9 @@ Item {
                 child.visible = false;
             }
         }
+
+        categoryList = findCategoryList(sidebar);
+        decorateCategories();
 
         sidebar.objectName = "sequoiaStartSettingsSidebar";
         sidebar.z = 1;

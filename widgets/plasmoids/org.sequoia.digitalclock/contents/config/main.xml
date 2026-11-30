@@ -6,6 +6,11 @@
   <kcfgfile name=""/>
 
   <group name="Appearance">
+    <entry name="useSidebar" type="Bool"><default>true</default></entry>
+    <entry name="sidebarShowClock" type="Bool"><default>true</default></entry>
+    <entry name="sidebarShowWeather" type="Bool"><default>true</default></entry>
+    <entry name="sidebarShowCalendar" type="Bool"><default>true</default></entry>
+    <entry name="sidebarShowSchedule" type="Bool"><default>true</default></entry>
     <entry name="showLocalTimezone" type="Bool">
       <label>Whether the time zone should be displayed when the clock is showing the local time zone.</label>
       <default>false</default>

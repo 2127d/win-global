@@ -58,6 +58,12 @@
 namespace
 {
 
+bool isSequoiaSettingsWindow(const QWindow *window)
+{
+    return window && (window->objectName() == QLatin1String("sequoiaDigitalClockSettings")
+        || window->objectName() == QLatin1String("sequoiaStartMenuSettings"));
+}
+
 QRegion roundedRegion(const QRect &rect, int radius, bool topLeft, bool topRight, bool bottomLeft, bool bottomRight)
 {
     QRegion region(rect, QRegion::Rectangle);
@@ -133,11 +139,11 @@ bool BlurHelper::eventFilter(QObject *object, QEvent *event)
 {
 #if SEQUOIAELEVEN_HAVE_QTQUICK
     // Qt 6.11 closes a ComboBox on focus-out even when focus moves into its
-    // own Popup.Window. Keep that specific handoff alive for the clock's
+    // own Popup.Window. Keep that specific handoff alive for Sequoia's
     // compositor-blurred menus; ordinary focus loss still dismisses them.
     if (event->type() == QEvent::FocusOut && object->inherits("QQuickComboBox")) {
         auto combo = qobject_cast<QQuickItem *>(object);
-        if (combo && combo->window() && combo->window()->objectName() == QLatin1String("sequoiaDigitalClockSettings")) {
+        if (combo && isSequoiaSettingsWindow(combo->window())) {
             auto popup = combo->property("popup").value<QObject *>();
             auto content = popup ? qobject_cast<QQuickItem *>(popup->property("contentItem").value<QObject *>()) : nullptr;
             if (popup && popup->property("visible").toBool() && popup->property("activeFocus").toBool()
@@ -153,6 +159,8 @@ bool BlurHelper::eventFilter(QObject *object, QEvent *event)
             _quickWindows.insert(window);
             connect(window, &QObject::destroyed, this, [this, window] { _quickWindows.remove(window); });
             connect(window, &QQuickWindow::colorChanged, this, [this, window] { updateQuickWindow(window); });
+            // Applet settings opt in when their QML frame assigns its name.
+            connect(window, &QObject::objectNameChanged, this, [this, window] { updateQuickWindow(window); });
         }
         if (event->type() == QEvent::Show || event->type() == QEvent::Expose
             || (event->type() == QEvent::PlatformSurface
@@ -210,13 +218,13 @@ void BlurHelper::updateQuickWindow(QWindow *window) const
         return;
     }
 
-    // This settings frame opts into the application's normal window material.
+    // Sequoia settings frames opt into the application's normal window material.
     // Include its transient menu windows (and nested submenus), which Qt Quick
     // creates as separate surfaces. Other Plasma windows keep their own masks.
-    bool sequoiaClockSettings = false;
+    bool sequoiaSettings = false;
     for (QWindow *owner = quick; owner; owner = owner->transientParent()) {
-        if (owner->objectName() == QLatin1String("sequoiaDigitalClockSettings")) {
-            sequoiaClockSettings = true;
+        if (isSequoiaSettingsWindow(owner)) {
+            sequoiaSettings = true;
             break;
         }
     }
@@ -225,7 +233,7 @@ void BlurHelper::updateQuickWindow(QWindow *window) const
     // blur the entire window, replacing its rounded SVG mask with a rectangle
     // on show/expose (including the transparent area around a floating panel).
     const QString appName = QCoreApplication::applicationName();
-    if (!sequoiaClockSettings && (appName == QLatin1String("plasmashell") || appName == QLatin1String("plasmawindowed")
+    if (!sequoiaSettings && (appName == QLatin1String("plasmashell") || appName == QLatin1String("plasmawindowed")
         || appName == QLatin1String("plasma") || appName.startsWith(QLatin1String("plasma-"))))
         return;
 

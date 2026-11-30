@@ -206,7 +206,7 @@ PlasmaComponents.AbstractButton {
             font.pixelSize: dayStyle.mainLabelFontPixelSize
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
-            text: dayStyle.model.label || dayStyle.model.dayLabel
+            text: dayStyle.model.label || dayStyle.model.dayLabel || ""
             textFormat: Text.PlainText
             opacity: dayStyle.isCurrent ? 1.0 : 0.5
             wrapMode: Text.NoWrap

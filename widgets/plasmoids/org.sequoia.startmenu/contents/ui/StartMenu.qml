@@ -370,7 +370,7 @@ FocusScope {
                                 id: viewSelector
                                 objectName: "appViewSelector"
                                 text: viewMenu.model[configuration.appView].display
-                                symbol: ["category", "view-list-details", "view-list-icons"][configuration.appView]
+                                symbol: ["start-categories", "view-list-details", "view-list-icons"][configuration.appView]
                                 trailingSymbol: "go-down"
                                 raised: true
                                 selected: viewMenu.visible

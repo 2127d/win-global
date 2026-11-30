@@ -4,6 +4,7 @@
 #include <QQuickWindow>
 #include <QQmlExpression>
 #include <QQmlContext>
+#include <QMetaProperty>
 #include <QTimer>
 #include <QTest>
 #include <QProcess>
@@ -136,7 +137,9 @@ static void start() {
             fprintf(stderr, "PASS: four menus load and open; restart confirmation cancels safely\n");
         }
         if (qEnvironmentVariableIsSet("SEQUOIA_DESKTOP_MENU_NATIVE")) {
-            require(titleRoot, "window title widget loaded");
+            require(titleRoot && named(root, "sequoiaWindowTitle") == titleRoot, "window title is inside the desktop menu");
+            require(eval(titleRoot, "!plasmoid.configuration.showIcon && !plasmoid.configuration.boldFont && plasmoid.configuration.style === 2").toBool(),
+                    "Window Title Fork settings migrated into the combined widget");
             eval(root, "activate({action: 'restart'})");
             QTest::qWait(500);
             auto confirmation = qobject_cast<QQuickWindow *>(eval(root, "messageDialog").value<QObject *>());
@@ -166,13 +169,36 @@ static void start() {
             QTest::qWait(250);
             require(!root->property("desktopActive").toBool(), "menu hidden for application without exported menus");
             require(titleRoot->property("existsWindowActive").toBool(), "active application title is shown");
+            require(root->property("titleVisible").toBool() && titleRoot->isVisible() && titleRoot->width() > 20,
+                    "combined widget remains visible and sized for an active window");
+            require(!named(root, "desktopMenuBar")->isVisible(), "desktop menu buttons hidden while window title is shown");
+            require(!titleRoot->property("firstTitleText").toString().isEmpty(), "application name rendered");
+            require(titleRoot->property("lastTitleText").toString().contains("Desktop menu focus test"), "window title rendered separately");
+            eval(titleRoot, "plasmoid.configuration.showOnlyOnMaximize = true");
+            QTest::qWait(150);
+            require(!root->property("titleVisible").toBool() && !root->property("desktopActive").toBool(),
+                    "maximized-only filter does not expose desktop menus over an active app");
+            eval(titleRoot, "plasmoid.configuration.showOnlyOnMaximize = false; taskController.refreshActiveTask()");
+            QTest::qWait(150);
+            const auto titleCenter = titleRoot->mapToScene(QPointF(titleRoot->width()/2, titleRoot->height()/2)).toPoint();
+            QTest::mouseDClick(root->window(), Qt::LeftButton, Qt::NoModifier, titleCenter);
+            for (int i=0; i<30 && !titleRoot->property("isActiveWindowMaximized").toBool(); ++i) QTest::qWait(100);
+            require(titleRoot->property("isActiveWindowMaximized").toBool(), "integrated maximize action controls the window");
+            QTest::mouseDClick(root->window(), Qt::LeftButton, Qt::NoModifier, titleCenter);
+            for (int i=0; i<30 && titleRoot->property("isActiveWindowMaximized").toBool(); ++i) QTest::qWait(100);
+            require(!titleRoot->property("isActiveWindowMaximized").toBool(), "integrated restore action controls the window");
             eval(root, "tasks.requestToggleMinimized(tasks.activeTask)");
             for (int i=0; i<50 && !root->property("desktopActive").toBool(); ++i) QTest::qWait(100);
             require(root->property("desktopActive").toBool(), "desktop activation restores menu with application still open");
             require(!titleRoot->property("existsWindowActive").toBool(), "minimizing clears application title without a desktop click");
-            client.terminate();
-            client.waitForFinished();
-            fprintf(stderr, "PASS: real Wayland application focus hides menus; minimizing the last window restores them\n");
+            eval(titleRoot, "taskController.activateNextPrevTask(true)");
+            for (int i=0; i<30 && !titleRoot->property("existsWindowActive").toBool(); ++i) QTest::qWait(100);
+            require(titleRoot->property("existsWindowActive").toBool(), "cycle action restores a minimized task");
+            QTest::mouseClick(root->window(), Qt::MiddleButton, Qt::NoModifier,
+                titleRoot->mapToScene(QPointF(titleRoot->width()/2, titleRoot->height()/2)).toPoint());
+            for (int i=0; i<30 && client.state()!=QProcess::NotRunning; ++i) QTest::qWait(100);
+            require(client.state()==QProcess::NotRunning, "middle-click title closes the test window");
+            fprintf(stderr, "PASS: migrated title settings; focus, double-click maximize/restore, minimize, cycling and middle-click close\n");
             // Reproduce a compositor/model transition which still marks the
             // minimized task active. Neither widget may display it.
             eval(root, "const fake = Qt.createQmlObject('import QtQml.Models; ListModel {}', root); fake.append({IsActive:true, IsMinimized:false}); windows.model = fake");
@@ -182,10 +208,10 @@ static void start() {
             QTest::qWait(100);
             require(root->property("desktopActive").toBool(), "stale active flag on minimized window does not hide desktop menu");
             eval(root, "windows.model = tasks");
-            eval(titleRoot, "windowInfoLoader.item.activeTaskItem = Qt.createQmlObject('import QtQuick; Item { property bool isActive:true; property bool isMinimized:true; property bool isMaximized:false; property string appName: \"Hidden\"; property string title: \"Hidden\" }', root)");
+            eval(titleRoot, "taskController.activeTaskItem = Qt.createQmlObject('import QtQuick; Item { property bool isActive:true; property bool isMinimized:true; property bool isMaximized:false; property string appName: \"Hidden\"; property string title: \"Hidden\" }', root)");
             require(!titleRoot->property("existsWindowActive").toBool(), "title rejects a minimized task with a stale active flag");
-            eval(titleRoot, "windowInfoLoader.item.activeTaskItem.destroy(); windowInfoLoader.item.activeTaskItem = null");
-            fprintf(stderr, "PASS: both widgets reject stale active flags on minimized windows\n");
+            eval(titleRoot, "taskController.activeTaskItem.destroy(); taskController.activeTaskItem = null");
+            fprintf(stderr, "PASS: combined widget rejects stale active flags on minimized windows\n");
             auto panel = root->window();
             require(panel->grabWindow().save(qEnvironmentVariable("SEQUOIA_DESKTOP_MENU_CAPTURE") + ".png"), "panel preview saved");
             // Exercise the real scripting API used by Configure Desktop.
@@ -199,6 +225,31 @@ static void start() {
             }
             require(configFound, "desktop configuration window opens");
             fprintf(stderr, "PASS: desktop settings opens for the panel's screen\n");
+        }
+        if (!qEnvironmentVariableIsSet("SEQUOIA_DESKTOP_MENU_NATIVE")) {
+            for (const auto name : {"ConfigAppearance", "ConfigBehavior"}) {
+                auto page = qobject_cast<QQuickItem *>(eval(root, QString(
+                    "Qt.createComponent(Qt.resolvedUrl('config/%1.qml')).createObject(root)").arg(name)).value<QObject *>());
+                require(page, "window title settings page loads");
+                for (int i=0; i<page->metaObject()->propertyCount(); ++i) {
+                    const auto property = page->metaObject()->property(i);
+                    const QByteArray key(property.name());
+                    if (key.startsWith("cfg_")) {
+                        const auto value = eval(root, QString("Plasmoid.configuration['%1']").arg(QString::fromUtf8(key.mid(4))));
+                        require(property.write(page, value), "title setting round-trip");
+                    }
+                }
+                QQuickWindow settings;
+                settings.resize(900, 1100);
+                page->setParentItem(settings.contentItem());
+                page->setSize(settings.size());
+                settings.show();
+                QTest::qWait(150);
+                require(settings.grabWindow().save(qEnvironmentVariable("SEQUOIA_DESKTOP_MENU_CAPTURE") + "-" + name + ".png"),
+                        "title settings preview saved");
+                delete page;
+            }
+            fprintf(stderr, "PASS: both integrated window-title settings pages load and round-trip settings\n");
         }
         qApp->quit();
     });

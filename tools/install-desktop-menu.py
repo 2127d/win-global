@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Install the desktop menu and add it to existing global-menu panels, with backup."""
 import argparse
+import csv
+import json
+import xml.etree.ElementTree as ET
 from datetime import datetime
 import os
 from pathlib import Path
@@ -9,6 +12,18 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = 'org.sequoia.desktopmenu'
+def title_defaults():
+    tree = ET.parse(ROOT / 'widgets/plasmoids/org.kde.windowtitle.Fork/contents/config/main.xml')
+    values = {}
+    for entry in tree.iter('{http://www.kde.org/standards/kcfg/1.0}entry'):
+        text = entry.findtext('{http://www.kde.org/standards/kcfg/1.0}default') or ''
+        kind = entry.attrib['type'].lower()
+        values[entry.attrib['name']] = (text == 'true' if kind == 'bool' else
+            int(text) if kind in ('int', 'enum') else
+            next(csv.reader([text])) if kind == 'stringlist' else text)
+    return values
+
+
 SETUP = '''
 var targets = panels().filter(p => p.widgets().some(w => w.type === "org.kde.plasma.appmenu"));
 if (!targets.length) throw new Error("No panel with a global menu found");
@@ -22,15 +37,22 @@ targets.forEach(p => {
     var title = p.widgets().find(w => w.type === "org.kde.windowtitle.Fork");
     if (title) {
         title.currentConfigGroup = ["General"];
-        title.writeConfig("customText", true);
-        title.writeConfig("textDefault", "");
-        title.writeConfig("placeHolder", "");
-        title.writeConfig("placeHolderIcon", "");
-        title.reloadConfig();
+        menu.currentConfigGroup = ["General"];
+        const defaults = TITLE_DEFAULTS;
+        for (const key in defaults) {
+            const value = title.readConfig(key, defaults[key]);
+            menu.writeConfig(key, value);
+            if (JSON.stringify(menu.readConfig(key, defaults[key])) !== JSON.stringify(value))
+                throw new Error("Could not migrate title setting: " + key);
+        }
+        menu.reloadConfig();
+        // Remove the redundant panel instance only after settings are copied.
+        // The standalone package remains installed for other panels/users.
+        title.remove();
     }
 });
 print("Desktop menu installed in " + targets.length + " panel(s).");
-'''
+'''.replace('TITLE_DEFAULTS', json.dumps(title_defaults()))
 
 
 def evaluate(script):
@@ -42,7 +64,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--stage', type=Path, help='Copy the widget to a staging data tree only')
     parser.add_argument('--update-title', action='store_true',
-                        help='Apply the minimized-window fix to the installed Window Title Fork, with backup')
+                        help=argparse.SUPPRESS)
     parser.add_argument('--restart', action='store_true', help='Reload Plasma after updating existing widget code')
     args = parser.parse_args()
     source = ROOT / 'widgets/plasmoids' / PLUGIN
@@ -65,19 +87,6 @@ def main():
     (backup / 'layout.js').write_text(snapshot)
     if target.exists():
         shutil.copytree(target, backup / PLUGIN)
-    if args.update_title:
-        title_id = 'org.kde.windowtitle.Fork'
-        title_target = data / 'plasma/plasmoids' / title_id
-        if not (title_target / 'metadata.json').is_file():
-            raise RuntimeError('No per-user Window Title Fork found; no widget files were changed.')
-        for name in ('main.qml', 'PlasmaTasksModel.qml', 'TitleLayout.qml'):
-            relative = Path('contents/ui') / name
-            saved = backup / title_id / relative
-            saved.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(title_target / relative, saved)
-        for name in ('main.qml', 'PlasmaTasksModel.qml', 'TitleLayout.qml'):
-            relative = Path('contents/ui') / name
-            shutil.copy2(ROOT / 'widgets/plasmoids' / title_id / relative, title_target / relative)
     subprocess.run(['kpackagetool6', '--type', 'Plasma/Applet',
                     '--upgrade' if target.exists() else '--install', str(source)], check=True)
     output = evaluate(SETUP)

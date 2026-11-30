@@ -25,7 +25,7 @@ For an existing installation, use `--upgrade` instead of `--install`. Right-clic
 
 ## Customize and use
 
-- Click the gear to open settings for menu size, launcher icon, pinned rows/columns, recommendations, and the default app view. Settings have a floating navigation sidebar and a separate rounded island containing the page and OK/Apply/Cancel buttons. The outer canvas follows the decoration’s window palette in light, dark, and transparent themes. Plasma retains its native keyboard navigation and unsaved-change prompts.
+- Click the gear to open settings for menu size, launcher icon, pinned rows/columns, recommendations, and the default app view. Settings have a floating navigation sidebar and a separate rounded island containing the page and OK/Apply/Cancel buttons. The selected sidebar button has a compact glow using the current accent color, with a focus outline for keyboard navigation. The outer canvas follows the decoration’s window palette in light, dark, and transparent themes. The Sequoia Application Style requests compositor blur behind the transparent settings canvas and its popup menus. Plasma retains its native keyboard navigation and unsaved-change prompts.
 - Right-click an app to pin or unpin it and move it earlier or later. The **Pinned apps** settings page also provides ordering controls. Pins are stored separately for each widget instance.
 - **Pin to panel** adds an app to the task manager on the panel containing Start, including Sequoia Taskbar and the animated task manager. Already-pinned apps cannot be added twice. The action is available when that panel has a task manager accepting launchers; documents are excluded.
 - **Show all** and category buttons slide pages to the right, following their forward arrows. **Back** slides left to return to the main menu. These are button-driven transitions, not touch gestures.
@@ -68,4 +68,4 @@ collections load only their displayed tiles, and category cards load at most
 four preview icons. The verifier checks these limits with a 500-row fixture and
 exercises immediate native-window dismissal and repeated toggles.
 
-Run `python3 tools/verify-start-menu-settings.py --native --desktop-style` to check the real settings window, page changes, Apply/Cancel, and small-window layout under a private Wayland compositor. Add `--transparent` to check transparent window colors.
+Run `python3 tools/verify-start-menu-settings.py --native --desktop-style` to check the real settings window, page changes, Apply/Cancel, and small-window layout under a private Wayland compositor. Add `--transparent` to check transparent window colors and blur requests. After building the Application Style with `tools/build-desktop.sh`, use `--built-style` in place of `--desktop-style` to test the staged style before installation.

@@ -1,0 +1,3 @@
+Window title components and settings are adapted from Window Title Fork (GPL version 2), by Michail Vourlakos and zayronxio.
+Upstream: https://github.com/psifidotos/applet-window-title
+The original Sequoia desktop menu code retains its MIT notices (LICENSES/MIT.txt). The combined widget is distributed under GPL version 2; see LICENSE.
