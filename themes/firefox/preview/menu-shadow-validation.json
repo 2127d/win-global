@@ -1,0 +1,36 @@
+[
+  {
+    "mode": "light",
+    "menus": [
+      {
+        "id": "appMenu-popup",
+        "shadow": "none",
+        "contentShadow": "none",
+        "radius": "14px"
+      },
+      {
+        "id": "toolbar-context-menu",
+        "shadow": "none",
+        "contentShadow": "none",
+        "radius": "14px"
+      }
+    ]
+  },
+  {
+    "mode": "dark",
+    "menus": [
+      {
+        "id": "appMenu-popup",
+        "shadow": "none",
+        "contentShadow": "none",
+        "radius": "14px"
+      },
+      {
+        "id": "toolbar-context-menu",
+        "shadow": "none",
+        "contentShadow": "none",
+        "radius": "14px"
+      }
+    ]
+  }
+]

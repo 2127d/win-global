@@ -1,9 +1,19 @@
 # Sequoia Eleven Floating for Firefox
 
 A Firefox companion to the Sequoia Eleven desktop: inset floating surfaces,
-14px corners, soft shadows, Adwaita Sans typography, and blue selections.
+14px corners, shadow-free popup menus, Adwaita Sans typography, and blue selections.
 Light and dark palettes follow the system appearance. Built and checked on
-Firefox **156.0.1** on Linux.
+Firefox **156.0.1** on Linux, with the redesigned Settings additionally checked
+on **Firefox 161.0**.
+
+Settings uses a centered, wider workspace, a floating navigation island with
+quiet accent selections, a pill search field, and matching rounded cards and
+controls in light and dark. The navigation becomes an icon rail on narrow windows.
+`chrome/sequoia/settings.css` styles Firefox's current native settings components
+through their CSS tokens; search, navigation and settings behavior remain native.
+
+![Light Settings](preview/settings-light.png)
+![Dark Settings](preview/settings-dark.png)
 
 The top toolbar follows the supplied reference: individual circular buttons,
 a pill-shaped address field, and a wide rounded tab strip below it. Native window
@@ -40,8 +50,8 @@ interiors own their styling; their Firefox frames receive the theme. Native file
 pickers and separate OS titlebars use the desktop theme. Firefox's integrated
 titlebar uses the matching traffic lights. This CSS theme uses opaque
 floating surfaces; it does not request compositor blur or desktop transparency.
-Firefox updates can change internal selectors, so versions other than 156 have
-not been verified.
+Firefox updates can change internal selectors. The original browser checks cover
+156; the dedicated Settings checks cover 161.
 
 ## Install and restore
 
@@ -82,10 +92,20 @@ the CSS with your original files. Backup folders remain available in the profile
 Edit `chrome/sequoia/palette.css` for colors, radius, spacing, shadows, and font.
 Browser layout is in `browser.css`, popup surfaces in `menus.css`, and scoped
 built-in-page styling in `internal.css`. Re-run the installer after editing these
-source files; edit sources instead of the installed copies to keep update/restore
-checks working.
+files; the Settings-specific overrides are in `settings.css`. Edit source
+files instead of installed copies to keep update/restore checks working.
 
 ## Validation
+
+`tools/verify_settings.py` checks Settings in a disposable profile named
+`sequoia-firefox-settings-*` on Marionette port 2834. Launch Firefox 161 with
+`MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1` for this test profile only, plus `--headless
+--no-remote --marionette --profile /tmp/sequoia-firefox-settings-YOUR-PROFILE`.
+Install the theme in that profile and set `marionette.port` to 2834 in its `user.js`.
+The verifier records 33 checks in `preview/settings-validation.json`, including
+both palettes, native search and category navigation, narrow and ultrawide layouts,
+CSS diagnostics and isolation from websites. The previews use a signed-out test
+profile; no personal account is required.
 
 `tools/verify_tab_closing.py` tests real close-button clicks and Ctrl+W in a
 disposable profile on port 2832, including removal from the DOM, reclaimed tab

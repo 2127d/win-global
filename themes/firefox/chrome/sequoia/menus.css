@@ -11,7 +11,7 @@
   --panel-color: var(--se-text) !important;
   --panel-border-color: transparent !important;
   --panel-border-radius: var(--se-radius) !important;
-  --panel-shadow: var(--se-popup-shadow) !important;
+  --panel-shadow: none !important;
 }
 panel, menupopup {
   --panel-background: var(--se-surface) !important;
@@ -20,8 +20,9 @@ panel, menupopup {
   --panel-text-color: var(--se-text) !important;
   --panel-border-color: transparent !important;
   --panel-border-radius: var(--se-radius) !important;
-  --panel-shadow: var(--se-popup-shadow) !important;
-  --panel-box-shadow: var(--se-popup-shadow) !important;
+  --panel-shadow: none !important;
+  --panel-box-shadow: none !important;
+  box-shadow: none !important;
   appearance: none !important;
   color: var(--se-text) !important;
   font-family: var(--se-font) !important;
@@ -32,7 +33,7 @@ menupopup::part(content), panel::part(content) {
   border-color: transparent !important;
   background: var(--se-surface) !important;
   color: var(--se-text) !important;
-  box-shadow: var(--se-popup-shadow) !important;
+  box-shadow: none !important;
 }
 menupopup > :is(menu, menuitem) {
   appearance: none !important;
