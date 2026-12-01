@@ -13,6 +13,10 @@ history comes from Plasma, respects its history filters, groups by application,
 and supports expanding groups, actions, dismissal and clearing expired history.
 The column scrolls with transparent fades at both edges on the GPU renderer.
 Escape, clicking the clock again, or activating another window dismisses it.
+Opening the sidebar hides desktop notification popups represented in its history.
+New notifications go into the sidebar while it is open; closing it restores
+desktop popups for future notifications without replaying those already shown.
+This preserves notification actions and does not change Do Not Disturb settings.
 
 Widgets use translucent, softly tinted cards with a fine rim and 18px gaps.
 Sidebar cards, notification stacks and the header have no drop shadows.

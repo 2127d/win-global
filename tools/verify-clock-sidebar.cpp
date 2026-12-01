@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Runs only inside verify-digital-clock.py's isolated Plasma session.
 #include <QApplication>
+#include <QAbstractItemModel>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QQmlExpression>
@@ -89,6 +90,45 @@ static void start() {
         eval(month, "currentDate = today");
         // A private local notification server supplies real grouping and action roles.
         require(NotificationManager::Server::self().init(), "private notification server");
+        // A separate view with Plasma's popup filters observes the shared model.
+        auto popups = qobject_cast<QAbstractItemModel *>(eval(content,
+            "Qt.createQmlObject('import org.kde.notificationmanager as N; N.Notifications { showExpired: false; showDismissed: false; showJobs: false }', sidebar)").value<QObject *>());
+        require(popups, "popup model created");
+        eval(content, "sidebar.opened = false");
+        QList<uint> handoffIds;
+        auto addHandoffNotification = [&] {
+            NotificationManager::Notification notification;
+            notification.setApplicationName("Handoff test");
+            notification.setDesktopEntry("org.kde.kate");
+            notification.setSummary("Actionable notification");
+            notification.setTimeout(0);
+            notification.setActions({"default", "Open", "test", "Test action"});
+            handoffIds.append(NotificationManager::Server::self().add(notification));
+        };
+        for (int i = 0; i < 3; ++i) addHandoffNotification();
+        QTest::qWait(150);
+        require(popups->rowCount() == 3, "closed sidebar allows desktop popups");
+        eval(content, "sidebar.opened = true");
+        QTest::qWait(150);
+        require(popups->rowCount() == 0, "opening sidebar hides existing popups including collapsed children");
+        addHandoffNotification();
+        QTest::qWait(150);
+        require(popups->rowCount() == 0, "incoming notifications stay out of desktop popup model while open");
+        require(eval(content, "popupHandoff.count === 4 && history.count > 0").toBool(), "handed off notifications remain in sidebar history");
+        require(eval(content, "popupHandoff.data(popupHandoff.index(0, 0), Notifications.Notifications.HasDefaultActionRole)").toBool(), "handoff preserves notification actions");
+        eval(content, "sidebar.opened = false");
+        QTest::qWait(100);
+        require(popups->rowCount() == 0, "closing sidebar does not replay old popups");
+        addHandoffNotification();
+        QTest::qWait(150);
+        require(popups->rowCount() == 1, "desktop popups resume for new notifications after closing");
+        for (uint id : handoffIds)
+            NotificationManager::Server::self().closeNotification(id, NotificationManager::Server::CloseReason::DismissedByUser);
+        QTest::qWait(100);
+        delete popups;
+        eval(content, "sidebar.opened = true");
+        QTest::qWait(100);
+        fprintf(stderr, "PASS: existing and incoming popup handoff, preserved history/actions, no replay, and popup resumption\n");
         for (int i = 0; i < 3; ++i) {
             NotificationManager::Notification notification;
             notification.setApplicationName("Sidebar test");

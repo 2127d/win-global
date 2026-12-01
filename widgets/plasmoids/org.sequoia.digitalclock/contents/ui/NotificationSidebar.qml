@@ -44,6 +44,7 @@ PlasmaCore.Dialog {
         if (opened) Qt.callLater(() => {
             if (!sidebar.opened) return;
             sidebar.requestActivate();
+            popupHandoff.moveToSidebar();
             // Opening history acknowledges the same notifications as the tray.
             for (let row = 0; row < history.count; ++row)
                 history.setData(history.index(row, 0), true, Notifications.Notifications.ReadRole);
@@ -55,6 +56,32 @@ PlasmaCore.Dialog {
     }
     onVisibleChanged: if (!visible) { opened = false; hadFocus = false; }
     readonly property Notifications.Settings settings: Notifications.Settings { id: notificationSettings }
+    // Use an ungrouped view so collapsed stacks cannot hide children from the
+    // handoff. DismissedRole hides Plasma popups without closing notifications
+    // or removing their actions. Never touch notifications excluded from history.
+    readonly property Notifications.Notifications popupHandoff: Notifications.Notifications {
+        id: popupHandoff
+        showExpired: false
+        showDismissed: true
+        showJobs: false
+        groupMode: Notifications.Notifications.GroupDisabled
+        ignoreBlacklistDuringInhibition: history.ignoreBlacklistDuringInhibition
+        blacklistedDesktopEntries: history.blacklistedDesktopEntries
+        blacklistedNotifyRcNames: history.blacklistedNotifyRcNames
+        urgencies: history.urgencies
+        function moveToSidebar() {
+            if (!sidebar.opened || !sidebar.visible) return;
+            for (let row = 0; row < count; ++row) {
+                const entry = index(row, 0);
+                setData(entry, true, Notifications.Notifications.ReadRole);
+                setData(entry, true, Notifications.Notifications.DismissedRole);
+            }
+        }
+        // Defer mutations until proxy models finish inserting/replacing rows.
+        onCountChanged: Qt.callLater(moveToSidebar)
+        onDataChanged: Qt.callLater(moveToSidebar)
+        onModelReset: Qt.callLater(moveToSidebar)
+    }
     readonly property Notifications.Notifications notifications: Notifications.Notifications {
         id: history
         Component.onCompleted: Qt.callLater(() => { history.window = sidebar; })
