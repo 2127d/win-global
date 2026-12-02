@@ -301,7 +301,14 @@ class PlatformTests(unittest.TestCase):
         for distro in platform.DISTROS:
             widgets = platform.packages_for(distro, ['widgets'])
             self.assertIn('plasma-desktop', widgets)
-            self.assertIn('kdeplasma-addons', widgets)
+            if distro in ('ubuntu', 'debian'):
+                self.assertIn('plasma-widgets-addons', widgets)
+                self.assertNotIn('kdeplasma-addons', widgets)
+                self.assertIn('build-essential', widgets)
+                self.assertIn('libx11-dev', widgets)
+                self.assertIn('libxkbcommon-dev', widgets)
+            else:
+                self.assertIn('kdeplasma-addons', widgets)
             self.assertIn('bluedevil', widgets)
             self.assertTrue(any('5compat' in p for p in widgets))
             self.assertTrue(any('print-manager' in p for p in widgets))

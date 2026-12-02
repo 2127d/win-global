@@ -86,7 +86,9 @@ All components remain in this `win-global` repository:
 Run the install/uninstall launchers from the repository root as before. Keep the
 whole extracted project together. These folders organize the source checkout;
 installed KDE paths and existing installation receipts retain their standard layout.
-Build helpers preserve and recreate CMake caches when a source directory moves.
+Build helpers preserve old build folders when a source directory moves. The
+native desktop installer also configures with `cmake --fresh` on every attempt
+to rediscover compilers and libraries for the destination system (CMake 3.24+).
 
 ## Included components
 
@@ -331,7 +333,8 @@ is unavailable. `--components global-theme` includes everything referenced by it
 presets; `--components widgets` installs widgets without changing your theme.
 
 Paths are derived from the checkout and the current account. Copied CMake builds
-are detected and rebuilt by `tools/build-desktop.sh`. You can omit `build/` and
+are detected and rebuilt by `tools/build-desktop.sh`, including stale compiler
+and library paths when the checkout path has not changed. You can omit `build/` and
 `.staging/` when copying the project; each account runs its own installation.
 `--prefix /path/to/data` changes the user data destination, while native plugins
 still install system-wide. For isolated staging without sudo or host package
@@ -341,6 +344,16 @@ changes, supply both destinations:
 ./install.sh --skip-deps --prefix /tmp/sequoia-user --system-root /tmp/sequoia-system
 ./uninstall-gui.py --prefix /tmp/sequoia-user --system-root /tmp/sequoia-system
 ```
+
+Ubuntu/Debian use `plasma-widgets-addons` for the native add-on widgets; its
+dependency `kdeplasma-addons-data` contains shared data and is not a substitute.
+The installer includes `build-essential`, `libx11-dev`, and `libxkbcommon-dev`.
+If an older installer reports `/usr/sbin/cc`, `/usr/sbin/c++`, or Fedora-style
+`/usr/lib64/libX11.so` paths on Ubuntu, retry with the updated installer so CMake
+rediscovers the host dependencies. Also check any explicitly set `CC`/`CXX`
+environment variables: valid custom compiler selections remain respected.
+Dependency resolution and stale-cache C/C++ build recovery were checked in an
+Ubuntu 26.10 container; this is not a full graphical Plasma installation test.
 
 ### Uninstall
 

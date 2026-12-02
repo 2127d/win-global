@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Exercise build-desktop.sh with real CMake after copying/moving a checkout."""
+"""Exercise real C/C++ builds after relocation and foreign compiler/library caches."""
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -29,8 +30,15 @@ with tempfile.TemporaryDirectory(prefix='sequoia-build-portability-') as tempora
     shutil.copy2(ROOT / 'tools/build-desktop.sh', original / 'tools')
     shutil.copy2(ROOT / 'tools/installer_platform.py', original / 'tools')
     (source / 'fixture.txt').write_text('portable\n')
-    (source / 'CMakeLists.txt').write_text('''cmake_minimum_required(VERSION 3.20)
-project(PortabilityFixture NONE)
+    (source / 'dependency.c').write_text('int fixture_value(void) { return 0; }\n')
+    (source / 'main.cpp').write_text('extern "C" int fixture_value(void); int main() { return fixture_value(); }\n')
+    library = source / 'libfixture.so'
+    subprocess.run(['cc', '-shared', '-fPIC', str(source / 'dependency.c'), '-o', str(library)], check=True)
+    (source / 'CMakeLists.txt').write_text('''cmake_minimum_required(VERSION 3.24)
+project(PortabilityFixture LANGUAGES C CXX)
+find_library(FIXTURE_LIBRARY NAMES fixture PATHS "${CMAKE_SOURCE_DIR}" NO_DEFAULT_PATH REQUIRED)
+add_executable(fixture main.cpp)
+target_link_libraries(fixture PRIVATE "${FIXTURE_LIBRARY}")
 install(FILES fixture.txt DESTINATION share/sequoia-fixture)
 ''')
     build(original)
@@ -38,6 +46,19 @@ install(FILES fixture.txt DESTINATION share/sequoia-fixture)
     marker.write_text('previous build\n')
     assert 'Checkout moved' not in build(original)
     assert marker.is_file()
+    cache = original / 'build/desktop/CMakeCache.txt'
+    for broken_compilers in (False, True):
+        text = cache.read_text()
+        text = re.sub(r'^FIXTURE_LIBRARY:FILEPATH=.*$', 'FIXTURE_LIBRARY:FILEPATH=/missing-foreign-lib64/libfixture.so', text, flags=re.M)
+        if broken_compilers:
+            for language in ('C', 'CXX'):
+                text, count = re.subn(r'^CMAKE_' + language + r'_COMPILER:FILEPATH=.*$',
+                              'CMAKE_' + language + '_COMPILER:FILEPATH=/missing-foreign-sbin/compiler', text, flags=re.M)
+                assert count == 1, f'{language} compiler cache was not poisoned'
+        cache.write_text(text)
+        assert 'Checkout moved' not in build(original)
+        assert '/missing-foreign-' not in cache.read_text()
+        subprocess.run([str(original / 'build/desktop/fixture')], check=True)
     copied = root / 'guest account/checkout'
     shutil.copytree(original, copied)
     assert 'Checkout moved' in build(copied)
@@ -48,4 +69,4 @@ install(FILES fixture.txt DESTINATION share/sequoia-fixture)
     copied.rename(moved)
     assert 'Checkout moved' in build(moved)
     assert 'Checkout moved' not in build(moved)
-print('PASS: fresh, incremental, copied and moved CMake builds, paths with spaces, preserved old build')
+print('PASS: fresh/repeated C/C++ builds; stale compilers and libraries at unchanged paths; copied/moved checkouts; spaces; preserved old build')

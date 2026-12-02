@@ -38,6 +38,10 @@ INTRO = '''SEQUOIA ELEVEN — INSTALLER
    Report bug opens a GitHub issue draft for you to review and submit.
    The installer downloads missing dependencies and builds native theme
    components for the destination system. Optional app makeovers have their own pages.
+   Native desktop builds use CMake 3.24+ and rediscover compilers and libraries
+   on every attempt, including when retrying a build from another distribution.
+   Ubuntu/Debian install plasma-widgets-addons, which includes the dependency
+   kdeplasma-addons-data; the data package alone does not supply the widgets.
    Global Theme automatically includes the components referenced by its presets.
    Their later pages are marked installed; skip Global Theme to choose each piece.
    Spectacle recording fix has its own page. It builds a private KPipeWire 6.8.3

@@ -128,7 +128,8 @@ BUILD = {
                'kf6-frameworkintegration-devel', *('kf6-' + p + '-devel' for p in _KF.split())],
     'arch': ['cmake', 'gcc', 'ninja', 'extra-cmake-modules', 'pkgconf', 'qt6-base',
              'qt6-declarative', 'kirigami', 'frameworkintegration', *_KF.split()],
-    'debian': ['cmake', 'g++', 'ninja-build', 'extra-cmake-modules', 'pkg-config',
+    'debian': ['cmake', 'build-essential', 'ninja-build', 'extra-cmake-modules', 'pkg-config',
+               'libx11-dev', 'libxkbcommon-dev',
                'qt6-base-dev', 'qt6-base-private-dev', 'qt6-declarative-dev', 'libkirigami-dev',
                'libkf6style-dev', *(debian_kf_package(p) for p in _KF.split())],
 }
@@ -167,7 +168,8 @@ def packages_for(distro, components, apps=()):
                      'arch': ['libplasma', 'kitemmodels'],
                      'ubuntu': ['libplasma-dev', 'plasma-workspace-dev', 'libkf6itemmodels-dev'],
                      'debian': ['libplasma-dev', 'plasma-workspace-dev', 'libkf6itemmodels-dev']}[distro]
-        packages += ['bluedevil', 'kdeplasma-addons']
+        packages += ['bluedevil', {'fedora': 'kdeplasma-addons', 'arch': 'kdeplasma-addons',
+                                  'ubuntu': 'plasma-widgets-addons', 'debian': 'plasma-widgets-addons'}[distro]]
         packages += [{'fedora': 'plasma-print-manager', 'arch': 'print-manager',
                       'ubuntu': 'print-manager', 'debian': 'print-manager'}[distro]]
     if selected & {'widgets', 'lockscreen', 'login', 'global-theme'}:
