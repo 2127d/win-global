@@ -92,6 +92,9 @@ plugin=org.kde.plasma.notifications
     assert 'PlasmaCore.AppletPopup' not in compact.read_text()
     for name in packages:
         assert installer.package_id(applets / name) == name
+        for qml in (applets / name).rglob('*.qml'):
+            assert not any(byte < 32 and byte not in (9, 10, 13) for byte in qml.read_bytes()), \
+                f'Invalid control character in generated QML: {qml}'
     # A bad package must be rejected before an installer can replace anything.
     bad = root / 'bad'; bad.mkdir()
     missing = root / 'org.sequoia.incomplete'; missing.mkdir()

@@ -22,6 +22,13 @@ loading state appears only before any usable report is available.
 these components during staging/install. It preloads the full representation so
 the tray can attach it on the first opening, including before location setup.
 
+The Weather Station settings retain KDE's provider search and selection. Search
+field styling must preserve the original QML imports: a malformed backreference
+previously replaced `import QtQuick` with a control character and prevented the
+settings page from loading. `tools/verify-weather-settings.py --source PATH`
+checks generated imports, compiles all three settings pages, and instantiates
+the station page with native providers, enabled search and configuration bindings.
+
 Run `tools/verify-weather-popup.py` against a staged weather directory with
 `--source` and save images with `--output`. The isolated fixtures cover forecast
 columns/dates, zero observations, details/notices, footer signals and loading,

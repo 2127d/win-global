@@ -16,5 +16,9 @@ def style_search_fields(destination):
             continue
         if not re.search(r'^import .+ as Details\s*$', updated, re.M):
             relative = os.path.relpath(details, path.parent).replace(os.sep, '/')
-            updated = re.sub(r'^(import .+)$', r'import "' + relative + '" as Details\n\1', updated, count=1, flags=re.M)
+            # A normal Python "\1" becomes U+0001 rather than a regex group.
+            # Build the insertion literally so the original QML import survives.
+            updated = re.sub(r'^(import .+)$',
+                             lambda match: f'import "{relative}" as Details\n{match.group(0)}',
+                             updated, count=1, flags=re.M)
         path.write_text(updated)
