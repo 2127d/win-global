@@ -8,7 +8,7 @@ from pathlib import Path
 import shutil
 import subprocess
 from typography import FONT_SETTINGS
-from wallpaper import DEFAULT_WALLPAPER_ID as WALLPAPER_ID
+from wallpaper import LIVE_WALLPAPER_ID
 
 ROOT = Path(__file__).resolve().parents[1]
 HOME_DIR = Path.home()
@@ -42,7 +42,9 @@ def main():
                 DATA/'plasma/look-and-feel'/f'org.sequoia.eleven.{args.mode}{suffix}',
                 DATA/'color-schemes'/f'SequoiaEleven{args.mode.title()}{scheme_suffix}.colors',
                 DATA/'icons'/f'SequoiaTahoe-{args.mode}',
-                DATA/'fonts/sequoia-eleven/AdwaitaSans', DATA/'wallpapers'/WALLPAPER_ID]
+                DATA/'fonts/sequoia-eleven/AdwaitaSans']
+    if not args.keep_wallpaper:
+        required.append(DATA/'plasma/wallpapers'/LIVE_WALLPAPER_ID)
     if not all(path.exists() for path in required):
         raise RuntimeError('Install the theme first with ./install.sh.')
     if not args.keep_wallpaper:
@@ -74,13 +76,11 @@ def main():
     run('plasma-apply-colorscheme',f'SequoiaEleven{args.mode.title()}{scheme_suffix}')
     run('plasma-apply-desktoptheme',f'sequoia-eleven-{args.mode}')
     if not args.keep_wallpaper:
-        # Select the package, without a #light/#dark fragment, to follow colors.
-        run('plasma-apply-wallpaperimage', DATA/'wallpapers'/WALLPAPER_ID)
-        # Reset a previous forced/day-night preference as well as the image URL.
+        # Activate the live scene and match the selected desktop appearance.
         script = 'var ds=desktops(); for(var i=0;i<ds.length;i++) {' \
-                 'var d=ds[i]; d.currentConfigGroup=["Wallpaper","org.kde.image","General"];' \
-                 'd.writeConfig("DynamicMode",0); d.writeConfig("Image",' + \
-                 json.dumps((DATA/'wallpapers'/WALLPAPER_ID).resolve().as_uri() + '/') + ');}'
+                 'var d=ds[i]; d.wallpaperPlugin=' + json.dumps(LIVE_WALLPAPER_ID) + ';' \
+                 'd.currentConfigGroup=["Wallpaper",' + json.dumps(LIVE_WALLPAPER_ID) + ',"General"];' \
+                 'd.writeConfig("DarkMode",' + str(args.mode == 'dark').lower() + ');}'
         run('qdbus-qt6','org.kde.plasmashell','/PlasmaShell',
             'org.kde.PlasmaShell.evaluateScript',script)
     run('qdbus-qt6','org.kde.KWin','/KWin','org.kde.KWin.reconfigure')

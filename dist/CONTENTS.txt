@@ -7,7 +7,6 @@ Every archive has a matching .sha256 file. Verify it from that archive’s folde
 
 Sequoia-Eleven-Installer.tar.xz
   Recommended complete installer, editable sources, grid/picker integration; builds native components on the destination machine.
-  Includes the optional QRCA makeover (26.08.2), with the Sequoia component library, normal/Wi-Fi launchers and reversible removal.
 
 sequoia-widgets.tar.gz
   Widget-only bundle: eight widget archives and installer. Native widgets require matching Qt/KDE. Grid placement needs the main installer’s Plasma style.
@@ -22,7 +21,10 @@ sequoia-eleven-dark-2.0.0.tar.gz
   Standalone dark Plasma style.
 
 sequoia-eleven-wallpaper-2.0.0.tar.gz
-  Michigan Glass light/dark pair and Natural Colors artwork; native KDE packages with eight sizes, up to 3440x1440.
+  Blue Hour still wallpaper in light/dark, rendered from the live scene at 1920x1080 and 3840x2160.
+
+wallpapers/sequoia-eleven-live.tar.gz
+  Blue Hour live Plasma wallpaper with glass lettering, blue/violet motion, light/dark appearances and animation controls.
 
 sequoia-tahoe-icons-2.0.0.tar.gz
   Standalone icon family with light/dark variants and licenses.

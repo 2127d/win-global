@@ -67,8 +67,7 @@ LAYOUT_WIDGETS = {
 }
 USER_TREES = {
     'icons/SequoiaTahoe', 'icons/SequoiaTahoe-light', 'icons/SequoiaTahoe-dark',
-    'wallpapers/SequoiaEleven', 'wallpapers/MichiganGlass',
-    'wallpapers/MichiganGlassNatural', 'plasma/wallpapers/org.sequoia.eleven.live', 'fonts/sequoia-eleven',
+    'wallpapers/SequoiaEleven', 'plasma/wallpapers/org.sequoia.eleven.live', 'fonts/sequoia-eleven',
     'plasma/desktoptheme/sequoia-eleven-light', 'plasma/desktoptheme/sequoia-eleven-dark',
     'plasma/shells/org.kde.plasma.desktop', 'sequoia-eleven/quick-islands',
     *(f'plasma/plasmoids/{name}' for name in LAYOUT_WIDGETS),
@@ -77,6 +76,8 @@ USER_TREES = {
 }
 COLOR_FILES = {f'color-schemes/SequoiaEleven{mode}{material}.colors'
                for mode in ('Light', 'Dark') for material in ('', 'Solid', 'Transparent')}
+# Receipt compatibility only: retire these packages on upgrade, never stage them.
+RETIRED_USER_TREES = {'wallpapers/MichiganGlass', 'wallpapers/MichiganGlassNatural'}
 
 
 def system_allowed(name):
@@ -101,7 +102,7 @@ def user_allowed(name):
                      for item in ('GlassPillSurface.qml', 'GlassPillSwitcher.qml', 'GlassPillTab.qml')}
     return (name in COLOR_FILES or name in legacy_shared or name in {'applications/' + app for app in APP_FILES}
             or name.startswith('plasma/plasmoids/org.sequoia.downloads/')
-            or any(name.startswith(tree + '/') for tree in USER_TREES))
+            or any(name.startswith(tree + '/') for tree in USER_TREES | RETIRED_USER_TREES))
 
 
 def run(*command, env=None):
@@ -245,10 +246,11 @@ def original_user_files(stage, temporary):
     return originals
 
 
-def legacy_files(prefix, components=None):
+def legacy_files(prefix, components=None, retired_only=False):
     """Adopt stale files inside explicitly named theme trees on first installation."""
     result = []
-    for name in USER_TREES:
+    trees = RETIRED_USER_TREES if retired_only else USER_TREES | RETIRED_USER_TREES
+    for name in trees:
         if components is not None and component_for(name + "/") not in components:
             continue
         # Untracked widgets belong to their separate installer. stage_user keeps
@@ -513,7 +515,7 @@ def perform(args):
                          if 'capture-fix' in components else None)
         validate_system_payload(native, components)
         receipt.validate(incoming, args.force, scope=lambda name: name in incoming or scope(name))
-        obsolete = legacy_files(args.prefix, components) if not receipt.manifest.exists() else ()
+        obsolete = legacy_files(args.prefix, components, retired_only=receipt.manifest.exists())
         for name in obsolete:
             receipt.target(name)
         if payload_files(native):
@@ -526,6 +528,23 @@ def perform(args):
                             scope=lambda name: user_scope(name, components))
         spectacle_pacing.install(capture_stage, args.prefix, capture_config, args.force)
     live_prefix = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local/share').absolute()
+    if 'wallpaper' in components and args.prefix == live_prefix:
+        from wallpaper import migrate_retired_settings
+        config = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config')
+        migrate_retired_settings(args.prefix, config, [Path(tree).name for tree in RETIRED_USER_TREES])
+        for tree in RETIRED_USER_TREES:
+            folder = args.prefix / tree
+            if folder.is_dir() and not folder.is_symlink():
+                for child in sorted(folder.rglob('*'), key=lambda p: len(p.parts), reverse=True):
+                    if child.is_dir() and not child.is_symlink():
+                        try:
+                            child.rmdir()
+                        except OSError:
+                            pass
+                try:
+                    folder.rmdir()
+                except OSError:
+                    pass
     if 'widgets' in components and args.system_root == Path('/') and args.prefix == live_prefix:
         # An old user-level copy wins over the freshly rebuilt native package.
         # Archive these exact native fork IDs before retiring the shadow copies.

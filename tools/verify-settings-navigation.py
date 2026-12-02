@@ -122,7 +122,7 @@ with tempfile.TemporaryDirectory(prefix='sequoia-settings-verification-') as tem
         env['SEQUOIA_HUB_COMPOSITED'] = '1'
         env['KWIN_SCREENSHOT_NO_PERMISSION_CHECKS'] = '1'
         env['KWIN_COMPOSE'] = 'O2'
-        env['SEQUOIA_HUB_WALLPAPER'] = str(Path.home()/'.local/share/wallpapers/MichiganGlassNatural/contents/images/3440x1440.png')
+        env['SEQUOIA_HUB_WALLPAPER'] = str(ROOT/'themes/wallpapers/SequoiaEleven/contents/images/3840x2160.png')
         (folder / 'config/kdeglobals').write_text((ROOT / f'themes/color-schemes/SequoiaEleven{mode.title()}Transparent.colors').read_text())
         (folder / 'config/kwinrc').write_text('[Plugins]\nsequoia_liquid_glass_v6Enabled=true\nblurEnabled=false\n[Windows]\nPlacement=Centered\n[org.kde.kdecoration2]\nlibrary=org.kde.sequoiaeleven.glass-adjustable\n')
         (folder / 'config/plasma-org.kde.plasma.desktop-appletsrc').write_text('[Containments][1][Wallpaper][org.kde.image][General]\nImage=' + env['SEQUOIA_HUB_WALLPAPER'] + '\n')

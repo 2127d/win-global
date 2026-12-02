@@ -65,14 +65,12 @@ The custom System Tray, Trash, animated task manager, layout widgets, Analog Clo
 and adaptive grid test widget are included. The Digital Clock review package's
 sources and standalone builder are included too. Native widgets are built for the destination machine. Pinned applications must be
 installed separately. Folder Stack uses your own Downloads folder. The theme uses
-its bundled Michigan Glass light/dark wallpaper. Select the package and use
-"Based on whether the Plasma style is light or dark" for automatic switching.
-The Wallpaper component also includes Michigan Glass Natural Colors (a single
-daytime appearance) and retains the classic Sequoia Eleven background.
-It also includes Blue Hour, a live wallpaper with breathing blue light and glass
-lettering. Select Sequoia Eleven — Blue Hour as the wallpaper type, then enable
-Dark appearance for the midnight palette. The installer restarts Plasma Shell
-to load updated wallpaper code; standalone upgrades need one shell restart too.
+Blue Hour wallpaper: breathing blue light and glass lettering in light or dark.
+Select Sequoia Eleven — Blue Hour as the wallpaper type, then enable Dark
+appearance for the midnight palette. Matching Blue Hour (Still) image packages
+provide automatic light/dark switching for Global Themes and login/lock screens.
+The installer restarts Plasma Shell to load updated wallpaper code; standalone
+upgrades need one shell restart too.
 
 This archive includes the theme, layout, installer and sources for the optional
 Settings/Gwenview/KCalc/Weather/QRCA makeovers. It excludes build caches, SDKs, screenshots, backups,

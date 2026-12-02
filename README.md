@@ -148,16 +148,6 @@ and uses its own build/install helper; existing panels are preserved.
 - **Login screen:** a system-wide Plasma Login Manager installer shares the
   Sequoia Eleven colors, Plasma controls, Adwaita Sans font, and adaptive wallpaper.
   A settings watcher follows the selected desktop account's light/dark variant.
-- **Michigan Glass wallpaper:** Sequoia Eleven's Michigan codename artwork turns
-  the lakefront into translucent glass, gradients and refracted color. The native
-  KDE package follows Plasma's light/dark style and includes eight size pairs,
-  from 1280×720 through 3440×1440 (larger exports are upscaled). The original
-  Sequoia Eleven vector wallpaper remains available as a separate choice.
-- **Michigan Glass Natural Colors:** an additional daytime glass wallpaper using
-  the photo's gray roads, green parkland, ivory buildings, sandy beaches and
-  turquoise water. It includes the same eight sizes and is installed with the
-  Wallpaper component as a separate choice.
-
 - **Blue Hour live wallpaper:** breathing cobalt-blue light behind refractive
   “Sequoia Eleven” glass lettering, with violet edges and a drifting frosted veil.
   Native Plasma graphics, with no video or downloaded images. Installed by the
@@ -445,17 +435,18 @@ For development-only artwork staging, `tools/install-theme-assets.sh --prefix
 /path/to/data` copies Plasma styles, Global Theme/color variants, Sequoia Tahoe
 icons, and wallpaper. This internal helper does not install native plugins or
 create uninstall receipts; use `./install.sh` for a normal installation.
-Select **Sequoia Eleven — Michigan Glass** in Wallpaper settings, with dynamic
-switching set to **Based on whether the Plasma style is light or dark**. Select the wallpaper package rather than an individual
-PNG so Plasma can choose its light or dark image automatically. All Global
-Theme variants name Michigan Glass as their default wallpaper. The installer
-Wallpaper component installs Michigan Glass, Michigan Glass Natural Colors and the classic wallpaper,
-with tracked upgrades and removal. Michigan artwork lives in
-`themes/wallpapers/MichiganGlass/`.
-The single-appearance Natural Colors variant lives in
-`themes/wallpapers/MichiganGlassNatural/` and appears separately in KDE Wallpaper settings.
+Select **Sequoia Eleven — Blue Hour** as the wallpaper type for the animated
+blue/violet background and glass title. Its settings offer light and dark
+appearances, animation, speed, intensity, and title visibility.
+**Blue Hour (Still)** provides matching 1080p and 4K images for Global Theme
+defaults, login/lock screens, and desktops that use Image wallpapers. Select the
+package, rather than an individual PNG, to follow Plasma's light/dark style.
+The Wallpaper component installs both versions with tracked upgrades and removal.
+The live source is in `desktop/wallpapers/org.sequoia.eleven.live/`; matching
+stills are rendered from that same scene into `themes/wallpapers/SequoiaEleven/`.
 The archives in `dist/sequoia-eleven-{light,dark}-2.0.0.tar.gz` contain these styles.
-The standalone wallpaper is in `dist/sequoia-eleven-wallpaper-2.0.0.tar.gz`.
+The still wallpaper is in `dist/sequoia-eleven-wallpaper-2.0.0.tar.gz`; the live
+package is in `dist/wallpapers/sequoia-eleven-live.tar.gz`.
 The standalone icon family is in `dist/sequoia-tahoe-icons-2.0.0.tar.gz`;
 install all three SequoiaTahoe directories together under `~/.local/share/icons`.
 `dist/Sequoia-Eleven-Installer.tar.xz` contains the complete installer and the
@@ -466,7 +457,7 @@ check checksums, source freshness and widget completeness with
 
 | Light wallpaper | Dark wallpaper |
 | --- | --- |
-| ![Light wallpaper](themes/wallpapers/MichiganGlass/contents/images/1920x1080.png) | ![Dark wallpaper](themes/wallpapers/MichiganGlass/contents/images_dark/1920x1080.png) |
+| ![Light wallpaper](themes/wallpapers/SequoiaEleven/contents/images/1920x1080.png) | ![Dark wallpaper](themes/wallpapers/SequoiaEleven/contents/images_dark/1920x1080.png) |
 
 ## Accent-aware menu highlights
 
@@ -819,12 +810,11 @@ Theme packaging. Application and decoration sources are in
 `themes/application-style/SequoiaEleven/`. Original lock-screen components are in
 `themes/lockscreen/`; the installer applies compatible changes to the system's remaining
 QML components. No authentication implementation is replaced.
-`tools/wallpaper.py` preserves the original preview backdrop's geometry and
-palettes, generates editable SVGs, and renders the 4K PNGs with PySide6/QtSvg.
-Michigan Glass is checked-in raster artwork; this legacy generator leaves it
-intact. Run it independently to rebuild the classic wallpaper, or use `tools/build.py`
-to rebuild all artwork and archives. Artwork builds require PySide6
-(`python3-pyside6` on Fedora); installing the prebuilt artwork does not.
+`tools/wallpaper.py` renders light/dark Blue Hour stills from the live QML/shader
+scene. Run `tools/build-live-wallpaper.py` to compile/package the live wallpaper,
+then `tools/wallpaper.py` to refresh the stills. Artwork builds require PySide6
+and the Qt shader renderer (`python3-pyside6` and Qt Shader Tools on Fedora);
+installing the prebuilt artwork does not.
 
 ```sh
 python3 tools/build.py

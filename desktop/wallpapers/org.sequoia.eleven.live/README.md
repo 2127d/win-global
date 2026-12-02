@@ -1,5 +1,9 @@
 # Sequoia Eleven — Blue Hour
 
+This is Sequoia Eleven's primary wallpaper. Matching light/dark stills for Image
+wallpapers, Global Theme defaults, and login/lock screens are generated from this
+scene with `python3 tools/wallpaper.py` and shipped as **Blue Hour (Still)**.
+
 A native Plasma 6 live wallpaper made entirely from procedural gradients and live text. A cobalt-blue bloom expands and contracts behind glass “Sequoia Eleven” lettering. A light ice-blue base replaces plain white. Violet light drifts along the edges, with a flowing contour and a subtle refractive veil. The letters refract the same moving colors, with beveled edges and a traveling highlight.
 
 No video, downloaded artwork, or background processes. One fragment shader paints the scene, using a cached glyph texture for the glass lettering. All motion shares a seamless two-minute cycle; the main blue bloom breathes every 15 seconds. A static fallback remains available with Qt's software renderer.

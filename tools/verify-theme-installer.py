@@ -87,31 +87,36 @@ class ThemeTests(unittest.TestCase):
         self.assertFalse(installer.user_scope(name, {'quick-style'}))
         self.assertFalse(installer.user_allowed('sequoia-eleven/newstuff/unrelated.txt'))
 
-    def test_michigan_wallpaper_install_refresh_remove(self):
+    def test_blue_hour_wallpaper_install_refresh_remove(self):
         installer.stage_user(self.stage, self.live, {'wallpaper'})
         incoming = payload_files(self.stage)
-        michigan = 'wallpapers/MichiganGlass/'
-        self.assertEqual(sum(name.startswith(michigan) and name.endswith('.png')
-                             for name in incoming), 16)
         self.assertIn('wallpapers/SequoiaEleven/metadata.json', incoming)
         self.assertIn('plasma/wallpapers/org.sequoia.eleven.live/contents/shaders/blue-hour.frag.qsb', incoming)
-        natural = 'wallpapers/MichiganGlassNatural/'
-        self.assertEqual(sum(name.startswith(natural) and name.endswith('.png')
-                             for name in incoming), 8)
-        self.assertIn(natural + 'contents/images/3440x1440.png', incoming)
         self.assertTrue(all(installer.component_for(name) == 'wallpaper'
                             and installer.user_allowed(name) for name in incoming))
         for mode in ('images', 'images_dark'):
-            self.assertIn(michigan + f'contents/{mode}/3440x1440.png', incoming)
+            self.assertIn(f'wallpapers/SequoiaEleven/contents/{mode}/3840x2160.png', incoming)
         receipt = Receipt(self.live, installer.USER_STATE, installer.user_allowed)
         scope = lambda name: installer.user_scope(name, {'wallpaper'})
+        # Earlier receipts must remain readable so retired artwork is removed.
+        old = self.base / 'old-wallpapers'
+        for tree in installer.RETIRED_USER_TREES:
+            self.put(old, tree + '/metadata.json', '{}')
+        receipt.install(old, scope=scope)
+        self.put(self.live, 'wallpapers/Personal/keep.txt', 'keep')
         receipt.install(self.stage, scope=scope)
+        # Manual old artwork can coexist with an existing installation receipt.
+        for tree in installer.RETIRED_USER_TREES:
+            self.put(self.live, tree + '/manual.png', 'old image')
+        receipt.install(self.stage, scope=scope,
+                        obsolete=installer.legacy_files(self.live, {'wallpaper'}, retired_only=True))
         receipt.install(self.stage, scope=scope)
         receipt.validate()
-        self.put(self.live, 'wallpapers/Personal/keep.txt', 'keep')
+        for tree in installer.RETIRED_USER_TREES:
+            self.assertFalse((self.live / tree).exists())
+            self.assertFalse(any(name.startswith(tree + '/') for name in incoming))
         receipt.uninstall(scope=scope)
-        self.assertFalse((self.live / 'wallpapers/MichiganGlass').exists())
-        self.assertFalse((self.live / 'wallpapers/MichiganGlassNatural').exists())
+        self.assertFalse((self.live / 'wallpapers/SequoiaEleven').exists())
         self.assertFalse((self.live / 'plasma/wallpapers/org.sequoia.eleven.live').exists())
         self.assertEqual((self.live / 'wallpapers/Personal/keep.txt').read_text(), 'keep')
 
@@ -122,6 +127,29 @@ class ThemeTests(unittest.TestCase):
         self.live = self.base / 'guest data with spaces'
         self.stage = self.base / 'payload'
         self.stage.mkdir()
+
+    def test_retired_wallpaper_settings_migrate_without_touching_personal_images(self):
+        from wallpaper import migrate_retired_settings
+        config = self.base / 'config'
+        config.mkdir()
+        settings = config / 'plasma-org.kde.plasma.desktop-appletsrc'
+        retired = [Path(tree).name for tree in installer.RETIRED_USER_TREES]
+        original = ('[Containments][1][Wallpaper][org.kde.image][General]\n'
+                    f'Image=file:///old/wallpapers/{retired[0]}/\n'
+                    '[Containments][2][Wallpaper][org.kde.image][General]\n'
+                    'Image=file:///personal/landscape.jpg\n')
+        settings.write_text(original)
+        with patch.dict(os.environ, {'DBUS_SESSION_BUS_ADDRESS': ''}):
+            migrate_retired_settings(self.live, config, retired)
+        self.assertNotIn(retired[0], settings.read_text())
+        self.assertIn('landscape.jpg', settings.read_text())
+        self.assertIn('wallpapers/SequoiaEleven/', settings.read_text())
+        settings.write_text(original)
+        with patch.dict(os.environ, {'DBUS_SESSION_BUS_ADDRESS': 'test'}), patch('wallpaper.subprocess.run') as run:
+            migrate_retired_settings(self.live, config, retired)
+        script = run.call_args.args[0][-1]
+        self.assertTrue(script.startswith('desktops().forEach'))
+        self.assertNotIn('landscape.jpg', script)
 
     def test_switch_refresh_preserves_receipt(self):
         indicator = 'sequoia-eleven/quick-islands/qml/org/kde/desktop/private/SwitchIndicator.qml'

@@ -22,9 +22,9 @@ if command -v gtk-update-icon-cache >/dev/null 2>&1; then
         gtk-update-icon-cache --force --ignore-theme-index "$theme"
     done
 fi
-for wallpaper in SequoiaEleven MichiganGlass MichiganGlassNatural; do
-    cp -R -- "$source_dir/themes/wallpapers/$wallpaper" "$data_dir/wallpapers/"
-done
+cp -R -- "$source_dir/themes/wallpapers/SequoiaEleven" "$data_dir/wallpapers/"
+mkdir -p -- "$data_dir/plasma/wallpapers"
+cp -R -- "$source_dir/desktop/wallpapers/org.sequoia.eleven.live" "$data_dir/plasma/wallpapers/"
 for variant in light dark; do
     cp -R -- "$source_dir/themes/plasma/desktoptheme/sequoia-eleven-$variant" "$data_dir/plasma/desktoptheme/"
     # Remove the palette shipped by older Sequoia versions so accent colors work.
@@ -40,4 +40,4 @@ for widget in org.sequoia.startmenu org.sequoia.folderstack org.sequoia.docksepa
         cp -R -- "$source_dir/widgets/plasmoids/$widget" "$data_dir/plasma/plasmoids/"
     fi
 done
-printf 'Installed Sequoia Eleven to %s\nChoose Light/Dark Solid or Transparent in System Settings → Colors & Themes → Global Theme.\nChoose Sequoia Eleven — Michigan Glass in Wallpaper settings for automatic light/dark switching based on the Plasma style.\n' "$data_dir"
+printf 'Installed Sequoia Eleven to %s\nChoose Light/Dark Solid or Transparent in System Settings → Colors & Themes → Global Theme.\nChoose Sequoia Eleven — Blue Hour as the wallpaper type, or Blue Hour (Still) for an image that follows the Plasma light/dark style.\n' "$data_dir"
