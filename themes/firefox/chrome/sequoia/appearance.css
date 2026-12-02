@@ -1,0 +1,83 @@
+/* Default: Blue Hour in light mode, Midnight Glass in dark mode.
+ * To select the warm alternative, change this import to presets/fox-aurora.css.
+ * Native icons, favicons, window controls and tab behavior stay intact. */
+@import url("presets/blue-hour.css");
+
+@-moz-document url("chrome://browser/content/browser.xhtml") {
+  :root {
+    --se-header-control: var(--se-raised);
+    --se-tab-fill: var(--se-selected);
+    --se-header-rim: var(--se-concept-rim);
+    --se-gap: 10px;
+    --se-radius: 20px;
+    --se-frame-wash: linear-gradient(125deg,
+      color-mix(in srgb, var(--se-accent) 16%, transparent),
+      transparent 52%, color-mix(in srgb, var(--se-selected) 45%, transparent));
+  }
+  /* Explicit surfaces, rather than palette-only substitutions in the old
+   * header. Keep the user's glass canvas opacity and native button artwork. */
+  #main-window > body {
+    background: var(--se-frame-wash) var(--se-window-glass) !important;
+  }
+  #navigator-toolbox, #browser, #customization-container {
+    background: transparent !important;
+  }
+  #navigator-toolbox { padding-bottom: 0 !important; }
+  #nav-bar {
+    margin: 8px 10px 0 !important;
+    padding: 6px 8px !important;
+    min-height: 52px !important;
+    border-radius: 20px !important;
+    background: color-mix(in srgb, var(--se-surface) 85%, transparent) !important;
+    box-shadow: inset 0 0 0 1px var(--se-concept-rim) !important;
+  }
+  :root:not([inDOMFullscreen], [inFullscreen]) #browser {
+    padding-block-start: 10px !important;
+  }
+  #sidebar-container, #sidebar-box {
+    background-color: var(--se-surface) !important;
+    background-image: linear-gradient(155deg,
+      color-mix(in srgb, var(--se-selected) 75%, transparent),
+      transparent 65%) !important;
+  }
+  .tabbrowser-tab[visuallyselected] .tab-background {
+    background-color: var(--se-selected) !important;
+    box-shadow: inset 0 0 0 1px var(--se-line) !important;
+  }
+  #sidebar-container, #sidebar-box, #tabbrowser-tabbox {
+    box-shadow: inset 0 0 0 1px var(--se-line) !important;
+  }
+  #tabbrowser-tabs[orient="vertical"] .tab-background {
+    border-radius: 13px !important;
+  }
+  :root:is([inFullscreen], [inDOMFullscreen]) #nav-bar {
+    margin: 0 !important;
+    border-radius: 0 !important;
+  }
+  :root:is([inFullscreen], [inDOMFullscreen]) #tabbrowser-tabbox {
+    box-shadow: none !important;
+  }
+  @media (forced-colors: active) {
+    #main-window > body, #nav-bar, #sidebar-container, #sidebar-box {
+      background: Canvas !important;
+    }
+  }
+}
+@-moz-document url-prefix("about:preferences") {
+  :root { --se-settings-card: var(--se-raised) !important; }
+}
+@media (forced-colors: active) {
+  :root {
+    --se-canvas: Canvas;
+    --se-surface: Canvas;
+    --se-raised: Canvas;
+    --se-text: CanvasText;
+    --se-muted: GrayText;
+    --se-accent: Highlight;
+    --se-accent-text: HighlightText;
+    --se-hover: ButtonFace;
+    --se-selected: ButtonFace;
+    --se-line: CanvasText;
+    --se-window-glass: Canvas;
+  }
+}

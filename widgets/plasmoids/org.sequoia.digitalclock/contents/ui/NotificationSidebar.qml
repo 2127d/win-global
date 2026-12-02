@@ -126,6 +126,21 @@ PlasmaCore.Dialog {
                 boundsBehavior: Flickable.StopAtBounds
                 model: history
                 reuseItems: false
+                remove: Transition {
+                    NumberAnimation {
+                        property: "x"
+                        to: cards.width + scrolling.rightPadding
+                        duration: Kirigami.Units.longDuration
+                        easing.type: Easing.InCubic
+                    }
+                }
+                removeDisplaced: Transition {
+                    NumberAnimation {
+                        property: "y"
+                        duration: Kirigami.Units.longDuration
+                        easing.type: Easing.OutCubic
+                    }
+                }
                 header: Item {
                     readonly property alias surface: heading
                     width: cards.width
@@ -145,6 +160,7 @@ PlasmaCore.Dialog {
                 }
                 delegate: Item {
                     id: notification
+                    objectName: "sidebarNotificationDelegate"
                     required property int index
                     required property var model
                     readonly property bool group: model.isGroup === true
@@ -204,6 +220,7 @@ PlasmaCore.Dialog {
                     topPadding: history.count > 0 ? 20 : 0
                     readonly property real tileSize: (width - spacing) / 2
                     SidebarCard {
+                        objectName: "sidebarEmptyCard"
                         width: parent.width; height: 60; visible: history.count === 0
                         PC.Label { anchors.centerIn: parent; text: qsTr("You’re all caught up"); color: Kirigami.Theme.disabledTextColor }
                     }

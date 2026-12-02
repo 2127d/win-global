@@ -31,7 +31,7 @@ try:
     b.command('WebDriver:SetWindowRect', {'width': 1440, 'height': 1000})
     b.js('PanelUI.hide(); window.resizeTo(1440, 1000); SidebarController.show("viewHistorySidebar"); return true;')
     time.sleep(1)
-    for mode, value, color in [('dark', 1, 'rgb(37, 38, 41)'), ('light', 0, 'rgb(242, 243, 245)')]:
+    for mode, value, color in [('dark', 1, 'rgb(34, 44, 62)'), ('light', 0, 'rgb(242, 245, 249)')]:
         b.js(f'Services.prefs.setIntPref("ui.systemUsesDarkTheme", {value}); return true;')
         time.sleep(.6)
         check(mode + ' floating toolbar', 'return getComputedStyle(document.getElementById("nav-bar")).backgroundColor;', 'rgba(0, 0, 0, 0)')
@@ -60,7 +60,7 @@ try:
     b.command('Marionette:SetContext', {'value': 'content'})
     for page in ['about:preferences', 'about:addons', 'about:newtab', 'about:logins', 'about:downloads']:
         b.command('WebDriver:Navigate', {'url': page})
-        check(page + ' canvas', 'return getComputedStyle(document.documentElement).backgroundColor;', 'rgb(231, 235, 242)')
+        check(page + ' canvas', 'return getComputedStyle(document.documentElement).backgroundColor;', 'rgb(205, 228, 255)' if page == 'about:newtab' else 'rgb(229, 237, 246)')
     b.command('WebDriver:Navigate', {'url': 'data:text/html,<body style="background:rgb(12,34,56)">Website color test</body>'})
     check('ordinary websites retain colors', 'return getComputedStyle(document.body).backgroundColor;', 'rgb(12, 34, 56)')
     b.command('WebDriver:Navigate', {'url': 'about:preferences'})

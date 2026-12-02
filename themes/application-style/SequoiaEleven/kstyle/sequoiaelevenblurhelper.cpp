@@ -103,6 +103,25 @@ QRegion roundedRegion(const QRect &rect, int radius, bool topLeft, bool topRight
     return region;
 }
 
+#if SEQUOIAELEVEN_HAVE_QTQUICK
+QRegion sidebarCardBlurRegion(QQuickItem *item, QRegion clip)
+{
+    if (!item || !item->isVisible() || item->opacity() <= 0 || clip.isEmpty())
+        return {};
+    const QRect rect = item->mapRectToScene(item->boundingRect()).toAlignedRect();
+    if (item->clip())
+        clip &= QRegion(rect);
+    if (item->property("sequoiaSidebarBlur").toBool()) {
+        const int radius = qBound(0, item->property("radius").toInt(), qMax(0, qMin(rect.width(), rect.height()) / 2));
+        return roundedRegion(rect, radius, true, true, true, true) & clip;
+    }
+    QRegion region;
+    for (auto child : item->childItems())
+        region |= sidebarCardBlurRegion(child, clip);
+    return region;
+}
+#endif
+
 }
 
 namespace SequoiaEleven
@@ -157,7 +176,10 @@ bool BlurHelper::eventFilter(QObject *object, QEvent *event)
         && (event->type() == QEvent::Show || event->type() == QEvent::Expose || event->type() == QEvent::PlatformSurface)) {
         if (!_quickWindows.contains(window)) {
             _quickWindows.insert(window);
-            connect(window, &QObject::destroyed, this, [this, window] { _quickWindows.remove(window); });
+            connect(window, &QObject::destroyed, this, [this, window] {
+                _quickWindows.remove(window);
+                _sidebarBlurRegions.remove(window);
+            });
             connect(window, &QQuickWindow::colorChanged, this, [this, window] { updateQuickWindow(window); });
             // The clock sidebar publishes its header geometry in window coordinates.
             // Track scrolling/resizing without polling or touching other Plasma surfaces.
@@ -165,6 +187,9 @@ bool BlurHelper::eventFilter(QObject *object, QEvent *event)
                 connect(window, SIGNAL(sequoiaHeaderBlurRectChanged()), this, SLOT(updateSidebarBlur()));
                 connect(window, SIGNAL(sequoiaHeaderBlurClipChanged()), this, SLOT(updateSidebarBlur()));
                 connect(window, SIGNAL(sequoiaHeaderBlurRadiusChanged()), this, SLOT(updateSidebarBlur()));
+                // Track loaded cards, scrolling and removal transitions on the GUI
+                // thread. Only changed masks are submitted to the compositor.
+                connect(window, &QQuickWindow::afterAnimating, this, [this, window] { updateQuickWindow(window); });
             }
             // Applet settings opt in when their QML frame assigns its name.
             connect(window, &QObject::objectNameChanged, this, [this, window] { updateQuickWindow(window); });
@@ -172,6 +197,7 @@ bool BlurHelper::eventFilter(QObject *object, QEvent *event)
         if (event->type() == QEvent::Show || event->type() == QEvent::Expose
             || (event->type() == QEvent::PlatformSurface
                 && static_cast<QPlatformSurfaceEvent *>(event)->surfaceEventType() == QPlatformSurfaceEvent::SurfaceCreated)) {
+            _sidebarBlurRegions.remove(window);
             // On Wayland Show may precede creation of the wl_surface. Reapply
             // after creation/exposure, including hide/show and recreated windows.
             QTimer::singleShot(0, this, [this, window = QPointer<QWindow>(window)] {
@@ -240,8 +266,13 @@ void BlurHelper::updateQuickWindow(QWindow *window) const
             region = roundedRegion(rect, radius, true, true, true, true)
                 & QRegion(clip) & QRegion(QRect(0, 0, quick->width(), quick->height()));
         }
-        // Empty means the header is scrolled away, never whole-window blur.
-        KWindowEffects::enableBlurBehind(quick, !region.isEmpty(), region);
+        region |= sidebarCardBlurRegion(quick->contentItem(),
+            QRegion(clip) & QRegion(QRect(0, 0, quick->width(), quick->height())));
+        // Empty means no visible cards, never whole-window blur.
+        if (!_sidebarBlurRegions.contains(quick) || _sidebarBlurRegions.value(quick) != region) {
+            _sidebarBlurRegions.insert(quick, region);
+            KWindowEffects::enableBlurBehind(quick, !region.isEmpty(), region);
+        }
         return;
     }
 

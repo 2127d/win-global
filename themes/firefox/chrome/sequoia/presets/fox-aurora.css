@@ -1,0 +1,53 @@
+/* Optional Fox Aurora: lavender and peach, with a plum-toned dark appearance. */
+:root {
+  --se-canvas: #eee5ef;
+  --se-surface: #fbf5f9;
+  --se-raised: #fff9fd;
+  --se-text: #55335e;
+  --se-muted: #795e80;
+  --se-accent: #9143a4;
+  --se-accent-text: #ffffff;
+  --se-hover: #f3e6f3;
+  --se-selected: #ecdbef;
+  --se-line: rgb(85 51 94 / 12%);
+  --se-concept-rim: rgb(255 255 255 / 80%);
+  --se-window-glass: rgb(238 229 239 / 72.1569%);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --se-canvas: #241a2c;
+    --se-surface: #34283e;
+    --se-raised: #41304b;
+    --se-text: #f4e7fa;
+    --se-muted: #cfb5d7;
+    --se-accent: #e2a1ef;
+    --se-accent-text: #321a3c;
+    --se-hover: #493354;
+    --se-selected: #5b3d66;
+    --se-line: rgb(241 199 255 / 13%);
+    --se-concept-rim: rgb(245 210 255 / 20%);
+    --se-window-glass: rgb(36 26 44 / 78%);
+  }
+}
+@-moz-document url("about:newtab"), url("about:home") {
+  :root {
+    --se-hour-base: #e9dbfc;
+    --se-hour-blue: #b34ac2;
+    --se-hour-sky: #ffb59a;
+    --se-hour-violet: #ff9a64;
+    --se-hour-ink: #55335e;
+    --se-hour-glass: rgb(255 244 249 / 90%);
+    --se-hour-rim: rgb(255 255 255 / 65%);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --se-hour-base: #160e24;
+      --se-hour-blue: #6a287e;
+      --se-hour-sky: #9e4170;
+      --se-hour-violet: #b65a42;
+      --se-hour-ink: #f4e7fa;
+      --se-hour-glass: rgb(42 25 53 / 92%);
+      --se-hour-rim: rgb(245 210 255 / 24%);
+    }
+  }
+}

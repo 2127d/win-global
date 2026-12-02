@@ -5,6 +5,8 @@ import "SequoiaPopup" as Popup
 
 // Shared translucent material for notification stacks and widget islands.
 Popup.Surface {
+    // The native style includes this surface in the sidebar's rounded blur mask.
+    readonly property bool sequoiaSidebarBlur: true
     radius: 24
     elevated: false
     objectName: "sidebarCard"

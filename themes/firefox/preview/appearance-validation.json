@@ -1,0 +1,17 @@
+{
+  "checks": [
+    "light toolbar and traffic-light icon artwork unchanged",
+    "light concept palette applied to sidebar",
+    "light app menu remains shadow-free",
+    "light native Firefox logo retained",
+    "light settings uses matching palette",
+    "dark toolbar and traffic-light icon artwork unchanged",
+    "dark concept palette applied to sidebar",
+    "dark app menu remains shadow-free",
+    "dark native Firefox logo retained",
+    "dark settings uses matching palette",
+    "ordinary website colors unchanged"
+  ],
+  "css_errors": [],
+  "note": "Native cached-renderer fixture used for new-tab previews; search engine unavailable in test profile."
+}

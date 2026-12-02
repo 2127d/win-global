@@ -1,0 +1,191 @@
+/* Glass Studio: the native Firefox Home page and its native settings dialog.
+ * No replacement controls, icons, feed, search engine or preference writes.
+ * Keep widget sizing/placement under Firefox's control (including drag/drop).
+ */
+@-moz-document url("about:newtab"), url("about:home") {
+  :root {
+    --se-studio-panel-width: 432px;
+    --se-studio-panel-gap: 18px;
+    --se-studio-surface: color-mix(in srgb, var(--se-surface) 94%, transparent);
+    --se-studio-card: color-mix(in srgb, var(--se-surface) 88%, transparent);
+    --se-studio-radius: 24px;
+    --newtab-background-color-secondary: var(--se-surface) !important;
+    --newtab-text-primary-color: var(--se-text) !important;
+    --newtab-text-secondary-color: var(--se-muted) !important;
+    --newtab-element-hover-color: var(--se-hover) !important;
+    --newtab-element-active-color: var(--se-selected) !important;
+    --newtab-border-color: var(--se-line) !important;
+    --newtab-card-background-color: var(--se-studio-card) !important;
+    --newtab-background-card: var(--se-studio-card) !important;
+    --newtab-card-shadow: none !important;
+    --card-box-shadow: none !important;
+    --card-box-shadow-hover: none !important;
+  }
+
+  /* A readable canvas on wide displays, with Firefox's responsive grid intact. */
+  .nova-outer-wrapper { padding-block: 36px 80px !important; }
+  .nova-enabled.container {
+    box-sizing: border-box;
+    max-inline-size: 1400px;
+    inline-size: 100%;
+    margin-inline: auto;
+    padding-inline: clamp(16px, 3vw, 40px) !important;
+  }
+  .logo-and-wordmark { gap: 12px !important; }
+  .logo-and-wordmark .logo {
+    inline-size: 42px !important;
+    block-size: 42px !important;
+    background-size: contain !important;
+  }
+  .logo-and-wordmark .wordmark::after {
+    font-size: clamp(26px, 2.5vw, 40px) !important;
+  }
+  .nova-enabled .sidebar-inline-start:has(.logo-and-wordmark-wrapper) {
+    grid-column: 1 / -1;
+    justify-self: start;
+    max-inline-size: calc(100% - 180px);
+  }
+  .search-wrapper .search-handoff-button,
+  .search-wrapper input {
+    background-color: var(--se-studio-card) !important;
+    border-radius: 999px !important;
+    border-color: var(--se-hour-rim) !important;
+    box-shadow: none !important;
+  }
+  .top-site-outer .tile {
+    border-radius: 18px !important;
+    background-color: var(--se-studio-card) !important;
+    box-shadow: none !important;
+  }
+  .top-site-outer { border-radius: 20px !important; }
+  .ds-card, .card-outer, .weatherCard,
+  .widgets-container :is(.lists, .focus-timer, .clocks-widget) {
+    background-color: var(--se-studio-card) !important;
+    color: var(--se-text) !important;
+    border: 1px solid var(--se-hour-rim) !important;
+    border-radius: var(--se-studio-radius) !important;
+    box-shadow: none !important;
+  }
+
+  /* The dialog stays native: Escape, focus trapping, toggles and subpanels
+   * continue to be owned by Firefox. Insets also work in RTL. */
+  .customize-menu, .customize-menu.nova-enabled {
+    --customize-menu-bg: var(--se-studio-surface);
+    box-sizing: border-box !important;
+    inline-size: min(var(--se-studio-panel-width), calc(100vw - 24px)) !important;
+    width: min(var(--se-studio-panel-width), calc(100vw - 24px)) !important;
+    min-block-size: 0 !important;
+    min-height: 0 !important;
+    block-size: calc(100dvh - 36px) !important;
+    max-block-size: calc(100dvh - 36px) !important;
+    inset-block: var(--se-studio-panel-gap) !important;
+    inset-inline: auto var(--se-studio-panel-gap) !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 1px solid var(--se-hour-rim) !important;
+    border-radius: 26px !important;
+    background: var(--se-studio-surface) !important;
+    color: var(--se-text) !important;
+    box-shadow: none !important;
+    backdrop-filter: blur(24px) saturate(1.12);
+    overflow: hidden !important;
+  }
+  .customize-menu::backdrop { background: transparent !important; }
+  .customize-menu-content { min-block-size: 0; }
+  .customize-menu-content .close-button-wrapper {
+    padding-block: 14px 8px !important;
+    background: transparent !important;
+  }
+  .customize-menu-content .close-button-wrapper moz-button {
+    margin-inline-end: 14px !important;
+  }
+  .customize-menu .home-section {
+    padding-inline: 22px !important;
+    padding-block: 8px 84px !important;
+    gap: 24px !important;
+    scrollbar-width: thin;
+    scrollbar-color: var(--se-muted) transparent;
+  }
+  .customize-menu .appearance-section { gap: 16px !important; }
+  .customize-menu .appearance-section h2 {
+    font-size: 20px !important;
+    font-weight: 600 !important;
+    letter-spacing: -.025em;
+  }
+  .customize-menu :is(.appearance-section, .wallpapers-section, .settings-toggles) {
+    min-inline-size: 0;
+  }
+  .customize-menu .settings-toggles { gap: 22px !important; }
+  .customize-menu .divider { border-color: var(--se-line) !important; }
+  .customize-menu :is(moz-box-button, moz-toggle, moz-select, moz-button) {
+    --button-border-radius: 12px;
+    --border-radius-medium: 12px;
+    --border-radius-large: 16px;
+    --background-color-box: var(--se-raised);
+    --background-color-box-hover: var(--se-hover);
+    --border-color: var(--se-line);
+    --text-color: var(--se-text);
+    --text-color-deemphasized: var(--se-muted);
+    --color-accent-primary: var(--se-accent);
+  }
+  .customize-menu-content .manage-settings-footer {
+    padding: 18px 22px !important;
+    background: var(--se-surface) !important;
+    border-start-start-radius: 20px;
+    border-start-end-radius: 20px;
+  }
+  .customize-menu-content .manage-settings-footer::before {
+    background: linear-gradient(transparent, var(--se-surface)) !important;
+    block-size: 24px !important;
+    inset-block-start: -24px !important;
+  }
+  .personalizeButtonWrapper { inset-inline-end: 22px !important; }
+  .open-customization-button, .personalize-button {
+    --button-border-radius: 999px;
+    border-radius: 999px !important;
+    box-shadow: none !important;
+  }
+
+  @media (min-width: 1500px) {
+    body:has(.customize-menu[open]) .nova-enabled.container {
+      inline-size: calc(100% - var(--se-studio-panel-width) - 54px);
+      margin-inline: auto calc(var(--se-studio-panel-width) + 36px);
+    }
+  }
+  @media (max-width: 800px) {
+    .nova-enabled.container {
+      grid-template-columns: minmax(0, 1fr) !important;
+      grid-template-rows: auto !important;
+    }
+    .nova-enabled.container > :is(.sidebar-inline-start, .sidebar-inline-end,
+      .search-wrapper, .sticky-search-sentinel),
+    .nova-enabled.container :is(.content, .content-full-width) {
+      grid-column: 1 !important;
+      grid-row: auto !important;
+      min-inline-size: 0;
+      max-inline-size: 100%;
+    }
+    .nova-enabled .sidebar-inline-start:has(.logo-and-wordmark-wrapper) {
+      max-inline-size: 100%;
+    }
+    .nova-enabled .sidebar-inline-end:empty { display: none; }
+  }
+  @media (max-width: 600px) {
+    .nova-outer-wrapper { padding-block-start: 20px !important; }
+    .customize-menu, .customize-menu.nova-enabled {
+      inset-inline-end: 12px !important;
+      inset-block: 12px !important;
+      block-size: calc(100dvh - 24px) !important;
+      max-block-size: calc(100dvh - 24px) !important;
+    }
+    .customize-menu .home-section { padding-inline: 16px !important; }
+  }
+  @media (forced-colors: active) {
+    .customize-menu, .customize-menu.nova-enabled {
+      background: Canvas !important;
+      color: CanvasText !important;
+      border-color: CanvasText !important;
+      backdrop-filter: none;
+    }
+  }
+}

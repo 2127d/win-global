@@ -26,7 +26,7 @@ try:
     profile = b.js('return Services.dirsvc.get("ProfD", Ci.nsIFile).path;')
     assert Path(profile).name.startswith('sequoia-firefox-settings-'), 'Use a disposable settings test profile'
     version = b.js('return Services.appinfo.version;')
-    for mode, value, surface in [('light', 0, 'rgb(255, 255, 255)'), ('dark', 1, 'rgb(40, 42, 48)')]:
+    for mode, value, surface in [('light', 0, 'rgb(249, 251, 255)'), ('dark', 1, 'rgb(41, 54, 75)')]:
         b.command('Marionette:SetContext', {'value': 'chrome'})
         b.js(f'Services.prefs.setIntPref("ui.systemUsesDarkTheme", {value});return true;')
         b.command('WebDriver:SetWindowRect', {'width': 1440, 'height': 1000})

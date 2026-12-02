@@ -1,0 +1,31 @@
+/* Blue Hour / Midnight Glass. No icon or layout overrides. */
+:root {
+  --se-canvas: #e5edf6;
+  --se-surface: #f2f5f9;
+  --se-raised: #f9fbff;
+  --se-text: #273e60;
+  --se-muted: #5d7090;
+  --se-accent: #2865ce;
+  --se-accent-text: #ffffff;
+  --se-hover: #e6edf8;
+  --se-selected: #dce7fb;
+  --se-line: rgb(39 62 96 / 10%);
+  --se-concept-rim: rgb(255 255 255 / 80%);
+  --se-window-glass: rgb(229 237 246 / 72.1569%);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --se-canvas: #151c2c;
+    --se-surface: #222c3e;
+    --se-raised: #29364b;
+    --se-text: #e1ecff;
+    --se-muted: #b3c3dd;
+    --se-accent: #96baff;
+    --se-accent-text: #112542;
+    --se-hover: #2e3d54;
+    --se-selected: #354967;
+    --se-line: rgb(181 207 249 / 13%);
+    --se-concept-rim: rgb(181 207 249 / 20%);
+    --se-window-glass: rgb(21 28 44 / 78%);
+  }
+}

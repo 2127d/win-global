@@ -1,0 +1,4 @@
+/* Layout trial: Glass Studio. Keep this separate from the color preset.
+ * To return to the previous layout, comment out the import and restart Firefox.
+ * Additional layouts can be selected here when they are ready to try. */
+@import url("layouts/glass-studio.css");

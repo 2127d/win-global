@@ -1,0 +1,109 @@
+/* Blue Hour for Firefox Home. Two composited gradient layers, no video,
+ * scripts, network requests or full-screen animated blur filters. */
+@-moz-document url("about:newtab"), url("about:home") {
+  :root {
+    --se-hour-base: #cde4ff;
+    --se-hour-blue: #2875f2;
+    --se-hour-sky: #69baff;
+    --se-hour-violet: #a28bff;
+    --se-hour-ink: #193663;
+    --se-hour-glass: rgb(247 251 255 / 88%);
+    --se-hour-rim: rgb(255 255 255 / 65%);
+    --newtab-text-primary-color: var(--se-hour-ink) !important;
+    --newtab-text-secondary-color: var(--se-hour-ink) !important;
+    background: var(--se-hour-base) !important;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --se-hour-base: #080e20;
+      --se-hour-blue: #174dc2;
+      --se-hour-sky: #166d9e;
+      --se-hour-violet: #572aa6;
+      --se-hour-ink: #e5efff;
+      --se-hour-glass: rgb(20 31 54 / 91%);
+      --se-hour-rim: rgb(174 206 255 / 24%);
+    }
+  }
+  body.activity-stream {
+    isolation: isolate;
+    background: var(--se-hour-base) !important;
+    color: var(--se-hour-ink) !important;
+  }
+  body.activity-stream::before, body.activity-stream::after {
+    content: "";
+    position: fixed;
+    inset: -22%;
+    z-index: -1;
+    pointer-events: none;
+    transform-origin: 50% 45%;
+  }
+  body.activity-stream::before {
+    background:
+      radial-gradient(ellipse at 50% 46%, var(--se-hour-blue) 0%, transparent 52%),
+      radial-gradient(ellipse at 76% 37%, var(--se-hour-sky) 0%, transparent 47%);
+    animation: sequoia-blue-breathe 28s ease-in-out infinite alternate;
+  }
+  body.activity-stream::after {
+    background:
+      radial-gradient(ellipse at 0% 66%, var(--se-hour-violet), transparent 48%),
+      radial-gradient(ellipse at 100% 26%, var(--se-hour-violet), transparent 43%);
+    animation: sequoia-violet-drift 37s ease-in-out infinite alternate;
+  }
+  @keyframes sequoia-blue-breathe {
+    from { transform: scale(.82) translate(-2%, 2%); opacity: .66; }
+    to { transform: scale(1.12) translate(2%, -1%); opacity: 1; }
+  }
+  @keyframes sequoia-violet-drift {
+    from { transform: translate(-2%, 1%) scale(1); opacity: .55; }
+    to { transform: translate(2%, -2%) scale(1.08); opacity: .88; }
+  }
+  .outer-wrapper, main { background: transparent !important; }
+  .logo-and-wordmark {
+    gap: 18px !important;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .logo-and-wordmark .wordmark {
+    background-image: none !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+  }
+  .logo-and-wordmark .wordmark::after {
+    content: "Sequoia Eleven";
+    display: block;
+    font: 650 clamp(28px, 4.5vw, 64px)/1.2 var(--se-font);
+    letter-spacing: -.045em;
+    color: transparent;
+    background: linear-gradient(175deg, #f1f8ff 5%, #aacfff 44%, #6899ed 53%, #d0e8ff 95%);
+    background-clip: text;
+    text-shadow: 0 2px 1px rgb(17 53 119 / 18%);
+    -webkit-text-stroke: .5px rgb(235 246 255 / 45%);
+  }
+  .search-wrapper .search-handoff-button, .search-wrapper input,
+  .top-site-outer .tile, .ds-card, .card-outer {
+    background-color: var(--se-hour-glass) !important;
+    color: var(--se-hour-ink) !important;
+    border: 1px solid var(--se-hour-rim) !important;
+    box-shadow: none !important;
+  }
+  .search-wrapper .search-handoff-button, .search-wrapper input {
+    border-radius: 999px !important;
+  }
+  .top-site-outer .title { color: var(--se-hour-ink) !important; }
+  @media (prefers-reduced-motion: reduce) {
+    body.activity-stream::before, body.activity-stream::after {
+      animation: none !important;
+      opacity: .75;
+    }
+  }
+  @media (forced-colors: active) {
+    body.activity-stream::before, body.activity-stream::after { display: none; }
+    .logo-and-wordmark .wordmark::after {
+      color: CanvasText;
+      background: none;
+      text-shadow: none;
+      -webkit-text-stroke: 0;
+    }
+  }
+}

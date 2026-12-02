@@ -17,6 +17,8 @@ Opening the sidebar hides desktop notification popups represented in its history
 New notifications go into the sidebar while it is open; closing it restores
 desktop popups for future notifications without replaying those already shown.
 This preserves notification actions and does not change Do Not Disturb settings.
+Dismissed notification cards slide out to the right, with the remaining cards
+moving into place. The transitions follow Plasma's animation speed setting.
 
 Widgets use translucent, softly tinted cards with a fine rim and 18px gaps.
 Sidebar cards, notification stacks and the header have no drop shadows.
@@ -25,9 +27,10 @@ calendar and square digital clock share a row, with a square schedule below.
 The calendar supports month navigation and selecting a day for the schedule.
 Notifications, their stacked cards and the header share the same translucent
 material and fine rim. The gaps between islands remain fully transparent.
-The header also requests native KWin background blur through the updated
-SequoiaEleven application style. Its rounded blur region follows scrolling and
-resizing, disappears when the header leaves the viewport, and excludes the gaps.
+The header, caught-up message, notification stacks and widget cards request native
+KWin background blur through the updated SequoiaEleven application style. Separate
+rounded blur regions follow scrolling, resizing and dismissal animations, exclude
+hidden cards and leave the gaps clear. Unchanged regions are not resubmitted.
 Install the matching application style update to enable this effect; the widget
 package alone cannot add compositor blur through QML.
 

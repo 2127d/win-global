@@ -1,3 +1,6 @@
 /* Scoped to Firefox pages; ordinary websites retain their own design. */
 @import url("sequoia/internal.css");
 @import url("sequoia/settings.css");
+@import url("sequoia/blue-hour.css");
+@import url("sequoia/appearance.css");
+@import url("sequoia/newtab-layout.css");

@@ -1,0 +1,12 @@
+{
+  "theme": "nova-dusk@mozilla.org",
+  "checks": [
+    "900px vertical tabs: toolbar bounds and content width pass",
+    "1600px vertical tabs: toolbar bounds and content width pass",
+    "vertical tab closes without getting stuck",
+    "900px horizontal tabs: toolbar bounds and content width pass",
+    "1600px horizontal tabs: toolbar bounds and content width pass",
+    "horizontal tab closes without getting stuck",
+    "fullscreen content remains edge to edge"
+  ]
+}

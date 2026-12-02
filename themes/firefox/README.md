@@ -15,6 +15,71 @@ through their CSS tokens; search, navigation and settings behavior remain native
 ![Light Settings](preview/settings-light.png)
 ![Dark Settings](preview/settings-dark.png)
 
+## Concept palettes
+
+The browser now uses **Blue Hour** in light mode and **Midnight Glass** in dark
+mode: an inset, rounded toolbar, a softly tinted sidebar, a blue glass canvas,
+gentle selected tabs and matching settings colors. The floating surfaces have
+10px spacing and 20px corners, making the concept visible beyond the new-tab page.
+Existing toolbar icons, favicons, Firefox logos and traffic-light artwork are
+preserved. Toolbar button order and native tab behavior remain unchanged.
+
+`chrome/sequoia/appearance.css` is imported last by both entry-point stylesheets.
+It selects `presets/blue-hour.css` by default. To use **Fox Aurora**, change that
+single import to `presets/fox-aurora.css`; it provides lavender/peach light mode
+and plum dark mode, including corresponding wallpaper colors. Reinstall the
+theme and restart Firefox. Keep the appearance import after any custom glass
+stylesheet so the glass canvas follows the selected palette.
+
+The appearance validation reports in `preview/` record checks of both presets
+in light and dark, including unchanged toolbar/window-control icon references,
+native Firefox logo presence, matching settings, shadow-free menus and website
+color isolation. The full browser captures include Firefox's automation address
+bar indicator. `appearance-frame-validation.json` checks window bounds, vertical
+and horizontal tab closing, and edge-to-edge fullscreen with the Dusk Firefox
+theme enabled in an isolated profile.
+
+## Glass Studio new-tab layout trial
+
+Glass Studio restyles Firefox Home and its existing Appearance panel with a
+floating, rounded panel, a bounded page on wide displays, and matching light/dark
+cards. Native icons, search, shortcuts, widget controls and stories remain owned
+by Firefox. Use the bottom-right Customize button to open the panel.
+
+The layout is independent of Blue Hour/Fox Aurora colors. Its single selection
+file is `chrome/sequoia/newtab-layout.css`, which imports
+`layouts/glass-studio.css`. To return to the previous layout, comment out that
+import and restart Firefox. Further layouts can be tried sequentially by changing
+this import; there is no in-browser layout picker in this CSS-only theme yet.
+The existing Firefox wallpaper toggle still does not replace the Sequoia animated
+background. The proposed background-source selector is not implemented yet.
+
+## Blue Hour new-tab wallpaper
+
+`chrome/sequoia/blue-hour.css` brings the desktop wallpaper into Firefox Home and
+New Tab: gently breathing blue gradients, violet edges and glass Sequoia Eleven
+lettering beside the Firefox logo. Light and dark follow system appearance.
+Native search, shortcuts and customization controls keep their existing behavior.
+The wallpaper uses two CSS transform/opacity animations with 28- and 37-second
+half-cycles, no animated blur filters, video or JavaScript timers. Firefox manages
+background-tab rendering; reduced-motion mode turns the animation off.
+
+Restart Firefox after installing. To disable just this wallpaper, remove the
+`sequoia/blue-hour.css` import from `chrome/userContent.css` before installing.
+
+The animated [concept gallery](concepts/firefox-sequoia.html) compares Blue Hour,
+Midnight Glass and Fox Aurora. Those browser frames are design mockups; the
+installed default provides Blue Hour's light and dark versions; Fox Aurora is
+available through the optional palette described above.
+
+`tools/verify_blue_hour.py` checks both palettes, animation, tab visibility,
+reduced motion, rounded lettering and isolation from other pages in a disposable
+`sequoia-firefox-wallpaper-*` profile on port 2834. The automation profile did not
+receive its initial new-tab state, so captures use Firefox's native cached-page
+renderer with that profile's state. Its search engine was not initialized;
+search interaction was not verified in this fixture. No fixture script is installed
+in the theme. `preview/blue-hour-validation.json` records the 20 passing checks.
+
 The top toolbar follows the supplied reference: individual circular buttons,
 a pill-shaped address field, and a wide rounded tab strip below it. Native window
 controls sit at the upper left in the desktop's exact red `#ff625a`, yellow

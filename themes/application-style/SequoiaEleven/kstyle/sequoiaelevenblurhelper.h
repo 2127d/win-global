@@ -90,6 +90,7 @@ private:
 #if SEQUOIAELEVEN_HAVE_QTQUICK
     void updateQuickWindow(QWindow *) const;
     QSet<QWindow *> _quickWindows;
+    mutable QHash<QWindow *, QRegion> _sidebarBlurRegions;
 #endif
     bool _isDolphin = false;
     bool _translucentTitlebar = false;

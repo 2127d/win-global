@@ -1,0 +1,29 @@
+{
+  "checks": [
+    "light palette",
+    "light wordmark",
+    "light native Firefox identity retained",
+    "light visible animation",
+    "light gradient motion",
+    "light no animated blur filters",
+    "light no horizontal overflow",
+    "light hidden tab lifecycle",
+    "light reduced motion",
+    "dark palette",
+    "dark wordmark",
+    "dark native Firefox identity retained",
+    "dark visible animation",
+    "dark gradient motion",
+    "dark no animated blur filters",
+    "dark no horizontal overflow",
+    "dark hidden tab lifecycle",
+    "dark reduced motion",
+    "settings has no wallpaper animation",
+    "websites unchanged"
+  ],
+  "native_cached_renderer_fixture": [
+    "light",
+    "dark"
+  ],
+  "css_errors": []
+}

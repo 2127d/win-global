@@ -10,6 +10,7 @@
 #include <QTest>
 #include <QSignalSpy>
 #include <QRegion>
+#include <QPointer>
 #include <dlfcn.h>
 #include <notificationmanager/server.h>
 #include <notificationmanager/notification.h>
@@ -74,6 +75,18 @@ static void start() {
                     "native header background blur enabled");
             require(!region.contains(header.topLeft()) && !region.contains(QPoint(header.center().x(), header.bottom() + 5)),
                     "header blur respects rounded corners and transparent gaps");
+            auto emptyCard = named(view, "sidebarEmptyCard");
+            require(emptyCard, "empty history card exists");
+            const QRect emptyRect = emptyCard->mapRectToScene(emptyCard->boundingRect()).toAlignedRect();
+            require(region.contains(emptyRect.center()) && !region.contains(emptyRect.topLeft()),
+                    "caught-up card has rounded native background blur");
+            auto calendarCard = named(view, "sidebarCalendarCard");
+            auto clockCard = named(view, "sidebarClockCard");
+            const QPoint calendarCenter = calendarCard->mapToScene(calendarCard->boundingRect().center()).toPoint();
+            const QPoint clockCenter = clockCard->mapToScene(clockCard->boundingRect().center()).toPoint();
+            require(region.contains(calendarCenter) && region.contains(clockCenter)
+                    && !region.contains((calendarCenter + clockCenter) / 2),
+                    "widget cards are blurred with a clear gap between columns");
         }
         auto month = named(view, "sidebarMonthView");
         const int initialMonth = eval(month, "selectedMonth").toInt();
@@ -160,6 +173,11 @@ static void start() {
                 "notification cards use translucent glass");
         require(notificationCard->property("color").value<QColor>() == clock->property("color").value<QColor>(),
                 "notifications and widgets share their glass material");
+        if (qEnvironmentVariable("QT_STYLE_OVERRIDE") == "SequoiaEleven") {
+            require(view->property("testHeaderBlurRegion").value<QRegion>().contains(
+                        notificationCard->mapToScene(notificationCard->boundingRect().center()).toPoint()),
+                    "notification card receives native blur");
+        }
         const auto output = qEnvironmentVariable("SEQUOIA_CLOCK_CAPTURE");
         require(view->grabWindow().save(output + ".png"), "sidebar preview saved");
         eval(content, "cards.positionViewAtEnd()");
@@ -171,14 +189,31 @@ static void start() {
             require(frame.pixelColor(frame.width()/2, 5).alpha() < frame.pixelColor(frame.width()/2, 40).alpha(), "top edge fades to transparent pixels");
         }
         if (qEnvironmentVariable("QT_STYLE_OVERRIDE") == "SequoiaEleven") {
-            require(!view->property("testHeaderBlurEnabled").toBool(), "blur disabled when header scrolls out of view");
+            require(view->property("testHeaderBlurEnabled").toBool(), "visible cards retain blur when header scrolls away");
+            auto timerCard = named(view, "sidebarTimerCard");
+            require(view->property("testHeaderBlurRegion").value<QRegion>().contains(
+                        timerCard->mapToScene(timerCard->boundingRect().center()).toPoint()),
+                    "blur follows scrolled widget cards");
             eval(content, "cards.positionViewAtBeginning()");
             QTest::qWait(100);
             require(view->property("testHeaderBlurEnabled").toBool(), "header blur follows scrolling back into view");
-            fprintf(stderr, "PASS: native header blur, rounded region, clear gaps, and scroll tracking\n");
+            fprintf(stderr, "PASS: native header, caught-up, notification and widget blur, rounded regions, clear gaps, and scroll tracking\n");
         }
+        eval(content, "cards.positionViewAtBeginning()");
+        QTest::qWait(100);
+        QPointer<QQuickItem> closingCard = qobject_cast<QQuickItem *>(
+            eval(content, "cards.itemAtIndex(0)").value<QObject *>());
+        require(closingCard, "notification delegate available for dismissal");
+        const qreal initialX = closingCard->x();
+        const int slideDuration = eval(content, "Kirigami.Units.longDuration").toInt();
+        eval(closingCard, "history.close(history.index(notification.index, 0))");
+        QTest::qWait(50 + slideDuration / 2);
+        require(closingCard && closingCard->x() > initialX, "dismissed notification slides right before removal");
+        QTest::qWait(slideDuration + 100);
+        require(!closingCard || !closingCard->isVisible(), "dismissed notification leaves the sidebar");
+        fprintf(stderr, "PASS: notification dismissal slides right before delegate removal\n");
         eval(content, "history.clear(Notifications.Notifications.ClearExpired)");
-        QTest::qWait(200);
+        QTest::qWait(slideDuration + 100);
         require(eval(content, "history.count === 0").toBool(), "clear removes expired notifications");
         auto timer = named(view, "sidebarTimerCard");
         require(timer, "timer card loaded");
