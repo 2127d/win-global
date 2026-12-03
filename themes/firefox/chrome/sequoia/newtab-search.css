@@ -1,0 +1,28 @@
+/* Search now lives in a native custom element. Style its public tokens on
+ * the host; descendant selectors cannot cross the handoff UI's shadow root. */
+@-moz-document url("about:newtab"), url("about:home") {
+  /* The theme's generic user-origin button rule also reaches native shadow
+   * buttons. Override it here, as well as setting the component's tokens. */
+  .search-handoff-button { border-radius: 999px !important; }
+  .search-inner-wrapper > content-search-handoff-ui {
+    --content-search-handoff-ui-background-color: var(--se-hour-glass) !important;
+    --content-search-handoff-ui-color: var(--se-text) !important;
+    --content-search-handoff-ui-fill: var(--se-text) !important;
+    --content-search-handoff-ui-caret-color: var(--se-accent) !important;
+    --content-search-handoff-ui-border-radius: 999px !important;
+    --content-search-handoff-ui-unfocused-border-color: var(--se-hour-rim) !important;
+    --content-search-handoff-ui-fakefocus-border-color: var(--se-accent) !important;
+    --box-shadow-level-3: none !important;
+  }
+  .search-inner-wrapper > moz-urlbar {
+    --input-background-color: var(--se-hour-glass) !important;
+    --input-text-color: var(--se-text) !important;
+    --urlbar-background-color: var(--se-hour-glass) !important;
+    --urlbar-background-color-focus: var(--se-surface) !important;
+    --urlbar-background-border-radius: 28px !important;
+    --urlbar-border-radius: 28px !important;
+    --toolbar-field-border-color: var(--se-hour-rim) !important;
+    --toolbar-field-border-color-focus: var(--se-accent) !important;
+    --urlbar-background-box-shadow-open: none !important;
+  }
+}

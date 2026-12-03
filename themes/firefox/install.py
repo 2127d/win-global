@@ -103,6 +103,15 @@ def install(profile, restore=False, dry_run=False):
     staging = Path(tempfile.mkdtemp(prefix='.sequoia-stage-', dir=profile))
     try:
         shutil.copytree(ROOT / 'chrome', staging / 'chrome')
+        native_marker = chrome / 'sequoia/native-panel.enabled'
+        if native_marker.is_file():
+            shutil.copy2(native_marker, staging / 'chrome/sequoia/native-panel.enabled')
+        # Preserve choices made in Sequoia Firefox Settings across theme updates.
+        if (profile / '.sequoia-newtab-settings.json').is_file():
+            for name in ('newtab-user.css', 'newtab-layout.css', 'newtab-user-image', 'browser-palette.css'):
+                saved_choice = chrome / 'sequoia' / name
+                if saved_choice.is_file():
+                    shutil.copy2(saved_choice, staging / 'chrome/sequoia' / name)
         if not state:
             backup = profile / ('.sequoia-backup-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ'))
             backup.mkdir(mode=0o700)

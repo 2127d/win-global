@@ -24,12 +24,11 @@ gentle selected tabs and matching settings colors. The floating surfaces have
 Existing toolbar icons, favicons, Firefox logos and traffic-light artwork are
 preserved. Toolbar button order and native tab behavior remain unchanged.
 
-`chrome/sequoia/appearance.css` is imported last by both entry-point stylesheets.
-It selects `presets/blue-hour.css` by default. To use **Fox Aurora**, change that
-single import to `presets/fox-aurora.css`; it provides lavender/peach light mode
-and plum dark mode, including corresponding wallpaper colors. Reinstall the
-theme and restart Firefox. Keep the appearance import after any custom glass
-stylesheet so the glass canvas follows the selected palette.
+`chrome/sequoia/appearance.css` selects `presets/blue-hour.css` by default.
+Choose **Blue Hour** or **Fox Aurora** in Sequoia's settings to coordinate the
+toolbar, sidebar, tabs, menus, settings pages and new tab. Fox Aurora provides
+lavender/peach light mode and plum dark mode. The generated `browser-palette.css`
+overrides the base palette and survives theme updates. Existing icons stay intact.
 
 The appearance validation reports in `preview/` record checks of both presets
 in light and dark, including unchanged toolbar/window-control icon references,
@@ -39,6 +38,16 @@ bar indicator. `appearance-frame-validation.json` checks window bounds, vertical
 and horizontal tab closing, and edge-to-edge fullscreen with the Dusk Firefox
 theme enabled in an isolated profile.
 
+## Sequoia controls in Firefox's Appearance panel
+
+The optional [native integration](native-panel/README.md) adds a Sequoia section
+to New Tab → Customize, keeping Firefox's existing themes, wallpapers, shortcuts,
+widgets and stories controls. Colors and light/dark appearance apply live across
+Firefox's interface; backgrounds, motion and intensity apply to the new tab.
+Layout changes take effect after restarting Firefox.
+It uses a privileged local AutoConfig loader and explicit per-profile opt-in;
+the regular CSS theme does not install the loader automatically.
+
 ## Glass Studio new-tab layout trial
 
 Glass Studio restyles Firefox Home and its existing Appearance panel with a
@@ -46,13 +55,24 @@ floating, rounded panel, a bounded page on wide displays, and matching light/dar
 cards. Native icons, search, shortcuts, widget controls and stories remain owned
 by Firefox. Use the bottom-right Customize button to open the panel.
 
-The layout is independent of Blue Hour/Fox Aurora colors. Its single selection
-file is `chrome/sequoia/newtab-layout.css`, which imports
-`layouts/glass-studio.css`. To return to the previous layout, comment out that
-import and restart Firefox. Further layouts can be tried sequentially by changing
-this import; there is no in-browser layout picker in this CSS-only theme yet.
-The existing Firefox wallpaper toggle still does not replace the Sequoia animated
-background. The proposed background-source selector is not implemented yet.
+Open the separate native settings window with `python3 tools/newtab_settings.py`
+(requires PySide6). It selects the default Firefox profile, or accepts
+`--profile PATH`. Choose Glass Studio or the original layout, Blue Hour or Fox
+Aurora colors, system/light/dark appearance, motion and intensity, and Sequoia,
+Firefox or your own image background. Colors and appearance coordinate the
+whole browser; layout and background choices affect the new tab. Icons stay intact.
+
+Apply, then fully quit and reopen Firefox. For **Firefox wallpaper**, enable
+Wallpapers and select an image in Firefox's existing Customize panel. Shortcuts,
+native widgets and stories continue to use Firefox's own controls. The CSS-only
+installation does not add controls to that panel; enable the optional native
+integration above to place Sequoia's controls there too.
+
+Settings write scoped theme CSS and `.sequoia-newtab-settings.json`, with backups
+beside the profile; they never rewrite `prefs.js`. Choices survive theme updates.
+The search styles support Firefox's native shadow-root handoff component as well
+as its newer in-page URL bar. `chrome/sequoia/newtab-layout.css` remains the layout
+selection file; `newtab-user.css` contains generated appearance overrides.
 
 ## Blue Hour new-tab wallpaper
 
