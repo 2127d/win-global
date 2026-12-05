@@ -621,12 +621,29 @@ static void verifyAnnotationTools(QDialog *dialog, const QString &output)
                 require(chooser && chooser->isVisible() && !popup->isVisible(), "Pick Color opens the full chooser and closes the dropdown");
                 require(chooser->currentColor() == QColor("#00ff00") && chooser->testOption(QColorDialog::ShowAlphaChannel),
                         "chooser starts at the selected color and includes opacity");
+                QList<QWidget *> wells;
+                for (auto widget : chooser->findChildren<QWidget *>())
+                    if (widget->inherits("QColorWell")) wells.append(widget);
+                require(wells.size() == 2, "chooser retains both native color grids");
+                auto basic = wells[0]->sizeHint().height() > wells[1]->sizeHint().height() ? wells[0] : wells[1];
+                auto customWell = basic == wells[0] ? wells[1] : wells[0];
+                QTest::mouseClick(basic, Qt::LeftButton, Qt::NoModifier, QPoint(basic->sizeHint().width()/16, basic->sizeHint().height()/12));
+                require(chooser->currentColor() == QColorDialog::standardColor(0), "round basic swatch retains native hit testing");
                 QLineEdit *hex = nullptr;
                 for (auto edit : chooser->findChildren<QLineEdit *>())
                     if (edit->text().startsWith('#')) { hex = edit; break; }
                 require(hex, "custom color chooser exposes hex entry");
                 hex->setFocus(); hex->selectAll(); QTest::keyClicks(hex, "#3498db"); QTest::qWait(80);
                 require(chooser->currentColor().name() == "#3498db", "hex input chooses an arbitrary custom color");
+                QPushButton *addCustom = nullptr;
+                for (auto button : chooser->findChildren<QPushButton *>())
+                    if (button->text().remove('&').contains("Add to Custom Colors")) addCustom = button;
+                require(addCustom, "chooser retains custom color saving");
+                addCustom->click();
+                chooser->setCurrentColor(Qt::red);
+                QTest::mouseClick(customWell, Qt::LeftButton, Qt::NoModifier,
+                                  QPoint(customWell->sizeHint().width()/16, customWell->sizeHint().height()/4));
+                require(chooser->currentColor().name() == "#3498db", "round custom swatch recalls saved color");
                 require(chooser->grab().save(output+"/annotation-custom-color-chooser.png"), "capture full custom color chooser");
                 chooser->reject(); QTest::qWait(80);
                 require(field->toolTip() == "#00ff00" && text->isChecked(), "cancel preserves the original color and active tool");

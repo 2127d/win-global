@@ -113,6 +113,10 @@ target_link_libraries(gwenview
     gwenviewlib
     )
 
+if (TARGET Qt6::WidgetsPrivate)
+    target_link_libraries(gwenview Qt6::WidgetsPrivate)
+endif()
+
 if (HAVE_KACTIVITIES)
 
     if (QT_MAJOR_VERSION STREQUAL "6")

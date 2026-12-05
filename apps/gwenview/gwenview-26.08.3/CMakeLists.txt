@@ -62,6 +62,9 @@ find_package(Qt6 ${QT_MIN_VERSION} CONFIG REQUIRED Core Widgets Concurrent Svg P
 find_package(Qt6DBus ${QT_MIN_VERSION} CONFIG QUIET)
 find_package(Qt6SvgWidgets)
 find_package(Qt6OpenGLWidgets)
+if (Qt6Widgets_VERSION VERSION_GREATER_EQUAL "6.11.0")
+    find_package(Qt6WidgetsPrivate ${QT_MIN_VERSION} REQUIRED NO_MODULE)
+endif()
 
 if (Qt6Gui_VERSION VERSION_GREATER_EQUAL "6.10.0")
     find_package(Qt6GuiPrivate ${QT_MIN_VERSION} REQUIRED NO_MODULE)
