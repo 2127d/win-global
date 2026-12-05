@@ -663,9 +663,9 @@ image export, move/resize, copying, cancellation, misses, cuts and image/sticker
 erasure. The annotation GUI suite checks Pointer/default Eraser, menu selection,
 partial-stroke removal, Scissors and undo/redo with private compositor input.
 
-The annotation color dropdown includes **Pick Color…** to sample a pixel from
-the displayed image. Sampling preserves the active tool and selection, creates
-no annotation, and can be canceled with Escape. The native custom-color dialog
-remains available from the ellipsis button. Toolbar swatches are rendered from
-the selected color with antialiased circular edges; the light sidebar uses a
-cool blue-gray for clearer separation from the main workspace.
+The annotation color dropdown includes **Pick Color…** to open a full custom
+color chooser with color spectrum, RGB/HSV values, hex entry and opacity. It
+starts with the current color; only accepting the dialog applies the new color.
+Cancel leaves the active tool, color and selected annotation unchanged. Toolbar
+swatches have antialiased circular edges, and the light sidebar uses a cool
+blue-gray for clearer separation from the main workspace.
