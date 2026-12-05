@@ -4,6 +4,7 @@
 #include "annotationhistory.h"
 #include "annotationemojis.h"
 #include "annotationremoval.h"
+#include "annotationcolorpicker.h"
 #include <lib/sequoiadesign.h>
 #include <QDialog>
 #include <QElapsedTimer>
@@ -34,6 +35,8 @@ protected:
         shape.lineTo(r, height()); shape.quadTo(0, height(), 0, height() - r);
         shape.lineTo(0, r); shape.quadTo(0, 0, r, 0);
         QColor fill = Sequoia::tint(palette().color(QPalette::Window), palette().color(QPalette::AlternateBase), 0.55);
+        if (palette().color(QPalette::Window).lightness() >= 128)
+            fill = Sequoia::tint(palette().color(QPalette::Window), QColor(139, 155, 178), 0.30);
         fill.setAlpha(255); painter.fillPath(shape, fill);
     }
 };
@@ -145,6 +148,7 @@ inline void arrangeAnnotationEditor(QDialog *dialog)
     new AnnotationEmojiPicker(annotator);
     if (qEnvironmentVariableIsSet("SEQUOIA_ANNOTATION_PROFILE")) fprintf(stderr, "ANNOTATION PROFILE emoji setup: %lld ms\n", static_cast<long long>(profile.elapsed()));
     profile.restart();
+    new AnnotationColorPicker(annotator);
     new AnnotationIcons(dialog);
     if (qEnvironmentVariableIsSet("SEQUOIA_ANNOTATION_PROFILE")) fprintf(stderr, "ANNOTATION PROFILE initial styling: %lld ms; widgets: %lld\n", static_cast<long long>(profile.elapsed()), static_cast<long long>(dialog->findChildren<QWidget *>().size()));
 }

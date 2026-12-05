@@ -172,5 +172,5 @@ target_link_libraries(slideshowfileitemaction
     KF6::Notifications)
 
 if(kImageAnnotator-Qt6_FOUND)
-    target_link_libraries(gwenview kImageAnnotator::kImageAnnotator)
+    target_link_libraries(gwenview kImageAnnotator::kImageAnnotator kColorPicker::kColorPicker-Qt6)
 endif()

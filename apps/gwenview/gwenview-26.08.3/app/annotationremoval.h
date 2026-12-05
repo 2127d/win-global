@@ -3,6 +3,7 @@
 #include <config-gwenview.h>
 #ifdef KIMAGEANNOTATOR_FOUND
 #include <src/annotations/core/AnnotationArea.h>
+#include <src/widgets/CustomToolButtonAction.h>
 #include <QActionGroup>
 #include <QGraphicsView>
 #include <QHBoxLayout>
@@ -40,10 +41,14 @@ public:
         mButton->setCheckable(true); mButton->setFocusPolicy(Qt::TabFocus);
         mButton->setPopupMode(QToolButton::MenuButtonPopup);
         auto menu = new QMenu(mButton); menu->setObjectName(QStringLiteral("annotationRemovalMenu"));
-        menu->setTitle(i18n("Removal Tools")); menu->setMinimumWidth(180); mButton->setMenu(menu);
+        menu->setTitle(i18n("Removal Tools")); mButton->setMenu(menu);
         auto group = new QActionGroup(menu); group->setExclusive(true);
         auto add = [&](const QString &name, const QString &glyph, bool scissors) {
-            auto action = menu->addAction(name); action->setCheckable(true); group->addAction(action);
+            auto action = new kImageAnnotator::CustomToolButtonAction(menu);
+            action->setText(name); action->setToolTip(name);
+            action->setIcon(QIcon(QStringLiteral(":/annotation-icons/%1.svg").arg(glyph)));
+            action->updateDefaultWidget(); menu->addAction(action);
+            action->setCheckable(true); group->addAction(action);
             action->setObjectName(scissors ? QStringLiteral("annotationScissors") : QStringLiteral("annotationEraser"));
             action->setProperty("annotationToolbarIcon", glyph);
             connect(action, &QAction::triggered, this, [this, scissors] { activate(scissors); });

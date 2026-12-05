@@ -612,6 +612,34 @@ static void verifyAnnotationTools(QDialog *dialog, const QString &output)
                 const auto preview = field->icon().pixmap(QSize(20, 20)).toImage();
                 require(preview.pixelColor(0, 0).alpha() == 0 && preview.pixelColor(preview.width()/2, preview.height()/2).green() > 200,
                         "toolbar color preview remains circular after changing color");
+                auto pickColor = popup->findChild<QToolButton *>("annotationPickColor");
+                require(pickColor && pickColor->text().contains("Pick Color"), "color menu offers an explicit image eyedropper");
+                auto annotationCount = [view] {
+                    int count = 0;
+                    for (auto item : view->scene()->items())
+                        if (auto object = item->toGraphicsObject(); object && object->inherits("kImageAnnotator::AbstractAnnotationItem")) ++count;
+                    return count;
+                };
+                const int beforePick = annotationCount();
+                const auto samplePoint = view->viewport()->rect().center();
+                const auto samplePixels = view->viewport()->grab().toImage();
+                const auto expectedColor = samplePixels.pixelColor(QPoint(qFloor(samplePoint.x()*samplePixels.devicePixelRatio()),qFloor(samplePoint.y()*samplePixels.devicePixelRatio())));
+                popup->popup(field->mapToGlobal(QPoint(0,field->height()))); QTest::qWait(80);
+                pickColor->click(); QTest::qWait(80);
+                require(dialog->property("annotationPickingColor").toBool() && !popup->isVisible(), "eyedropper closes popup and enters sampling mode");
+                QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, samplePoint); QTest::qWait(100);
+                require(field->toolTip() == expectedColor.name() && !dialog->property("annotationPickingColor").toBool(),
+                        "image click applies the sampled pixel through the native color picker");
+                require(annotationCount() == beforePick && text->isChecked(), "color sampling preserves active tool without drawing an annotation");
+                popup->popup(field->mapToGlobal(QPoint(0,field->height()))); QTest::qWait(80);
+                for (auto preset : popup->findChildren<QToolButton *>())
+                    if (preset->inherits("kColorPicker::AbstractPopupMenuButton"))
+                        require(!pickColor->geometry().intersects(preset->geometry()), "eyedropper remains below presets after adding a sampled color");
+                require(popup->grab().save(output+"/annotation-color-picker-menu.png"), "capture color menu with eyedropper and sampled preset");
+                pickColor->click(); QTest::qWait(80);
+                QTest::keyClick(view, Qt::Key_Escape); QTest::qWait(80);
+                require(!dialog->property("annotationPickingColor").toBool() && field->toolTip() == expectedColor.name()
+                        && !QApplication::overrideCursor(), "Escape cancels eyedropper without changing color or leaving a cursor override");
             } else if (kind == "emoji") {
                 auto search = popup->findChild<QLineEdit *>("annotationEmojiSearch");
                 auto scroll = popup->findChild<QListView *>("annotationEmojiScroll");

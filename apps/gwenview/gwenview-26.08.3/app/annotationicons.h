@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
+#include <config-gwenview.h>
+#ifdef KIMAGEANNOTATOR_FOUND
+#include <kColorPicker/KColorPicker.h>
+#endif
 #include <QAction>
 #include <QAbstractSpinBox>
 #include <QApplication>
@@ -91,8 +95,7 @@ private:
     {
         auto anchor = mMenuAnchors.value(menu);
         if (!anchor || !anchor->isVisible()) return;
-        positionDropdown(menu, anchor, QMargins(6, 6, 6, 8), 10,
-                         menu->objectName() == QLatin1String("annotationRemovalMenu"));
+        positionDropdown(menu, anchor, QMargins(6, 6, 6, 8), 10);
     }
     void paintToolbarMenu(QWidget *menu)
     {
@@ -128,26 +131,8 @@ private:
             rim.setColorAt(1, QColor(0, 0, 0, dark ? 100 : 45));
             smooth.setPen(QPen(QBrush(rim), 1)); smooth.drawPath(shape(bounds.adjusted(.5, .5, -.5, -.5)));
         });
-        // This menu uses QAction rows rather than the native pickers' child
-        // widgets. Paint their contents after replacing QMenu's surface.
-        if (menu->objectName() == QLatin1String("annotationRemovalMenu")) {
-            auto popup = qobject_cast<QMenu *>(menu);
-            painter.setRenderHint(QPainter::Antialiasing);
-            for (auto action : popup->actions()) {
-                const QRect row = popup->actionGeometry(action).adjusted(3, 0, -3, 0);
-                if (popup->activeAction() == action || action->isChecked()) {
-                    QColor accent = menu->palette().color(QPalette::Highlight); accent.setAlpha(36);
-                    painter.setPen(Qt::NoPen); painter.setBrush(accent);
-                    painter.drawRoundedRect(row, 7, 7);
-                }
-                action->icon().paint(&painter, QRect(row.left()+7, row.center().y()-10, 20, 20));
-                painter.setPen(menu->palette().color(QPalette::WindowText));
-                painter.drawText(row.adjusted(34, 0, -28, 0), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextHideMnemonic, action->text());
-                if (action->isChecked()) icon(QStringLiteral("check")).paint(&painter,
-                    QRect(row.right()-23, row.center().y()-8, 16, 16));
-            }
-        }
     }
+
     void softenButton(QAbstractButton *button)
     {
         // Limit this treatment to the editor's existing raised buttons.
@@ -293,22 +278,41 @@ private:
     }
     void roundColorPreview(QToolButton *button)
     {
-        const QString key = QString::number(button->icon().cacheKey()) + '/' + QString::number(mScale);
-        if (button->property("annotationColorPreviewKey").toString() == key) return;
-        const QSize size(20, 20);
-        QPixmap preview(size * mScale); preview.setDevicePixelRatio(mScale); preview.fill(Qt::transparent);
-        QPainter painter(&preview);
-        painter.setRenderHint(QPainter::SmoothPixmapTransform);
-        // Retain the native icon's checkerboard and alpha representation.
-        painter.drawPixmap(QRect(QPoint(), size), button->icon().pixmap(size, mScale));
-        QPixmap mask(size * mScale); mask.setDevicePixelRatio(mScale); mask.fill(Qt::transparent);
-        QPainter maskPainter(&mask); maskPainter.setRenderHint(QPainter::Antialiasing);
-        maskPainter.setPen(Qt::NoPen); maskPainter.setBrush(Qt::white);
-        maskPainter.drawEllipse(QRectF(0, 0, 20, 20)); maskPainter.end();
-        painter.setCompositionMode(QPainter::CompositionMode_DestinationIn);
-        painter.drawPixmap(QPoint(), mask); painter.end();
-        button->setIcon(QIcon(preview));
-        button->setProperty("annotationColorPreviewKey", QString::number(button->icon().cacheKey()) + '/' + QString::number(mScale));
+#ifdef KIMAGEANNOTATOR_FOUND
+        auto picker = qobject_cast<kColorPicker::KColorPicker *>(button);
+        if (!picker) return;
+        const auto previewKey = [button, this] {
+            return QString::number(button->icon().cacheKey()) + '/' + QString::number(mScale)
+                + '/' + QString::number(button->palette().cacheKey());
+        };
+        if (button->property("annotationColorPreviewKey").toString() == previewKey()) return;
+        // Render from the actual color, not the native square icon. Cropping
+        // that icon retained fragments of its border at the circle's edges.
+        constexpr int side = 20, supersampling = 4;
+        const QSize pixels(qCeil(side*mScale), qCeil(side*mScale));
+        QImage layer(pixels*supersampling, QImage::Format_ARGB32_Premultiplied);
+        layer.setDevicePixelRatio(mScale*supersampling); layer.fill(Qt::transparent);
+        QPainter painter(&layer); painter.setRenderHint(QPainter::Antialiasing);
+        const QRectF swatch(.5, .5, side-1, side-1);
+        QPainterPath circle; circle.addEllipse(swatch);
+        painter.save(); painter.setClipPath(circle);
+        painter.fillRect(swatch, Qt::white);
+        if (picker->color().alpha() < 255) {
+            for (int y=0; y<side; y+=5)
+                for (int x=0; x<side; x+=5)
+                    if ((x/5+y/5)%2) painter.fillRect(QRect(x,y,5,5), QColor(180,180,180));
+        }
+        painter.fillRect(swatch, picker->color()); painter.restore();
+        QColor edge = button->palette().color(QPalette::ButtonText); edge.setAlpha(65);
+        painter.setPen(QPen(edge, .75)); painter.setBrush(Qt::NoBrush); painter.drawEllipse(swatch);
+        painter.end();
+        auto preview = layer.scaled(pixels, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+        preview.setDevicePixelRatio(mScale);
+        button->setIcon(QIcon(QPixmap::fromImage(preview)));
+        button->setProperty("annotationColorPreviewKey", previewKey());
+#else
+        Q_UNUSED(button)
+#endif
     }
     static QString translated(const char *context, const char *text)
     {
@@ -437,9 +441,6 @@ private:
                     view->setFrameShape(QFrame::NoFrame);
                 }
             }
-        }
-        if (auto removal = mDialog->findChild<QToolButton *>(QStringLiteral("annotationRemovalTools"))) {
-            mTopMenus.append(removal->menu()); mMenuAnchors.insert(removal->menu(), removal);
         }
         for (auto menu : mTopMenus) {
             if (!menu) continue;
