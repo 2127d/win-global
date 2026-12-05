@@ -16,6 +16,7 @@
  *  Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  2.010-1301, USA.
  */
 import QtQuick
+import org.kde.kirigami as Kirigami
 import QtQuick.Layouts
 import QtQuick.Controls
 import org.kde.plasma.plasmoid
@@ -44,7 +45,7 @@ PlasmoidItem  {
         engine: "executable"
         connectedSources: []
         property var callbacks: ({})
-        onNewData: {
+        onNewData: (sourceName, data) => {
             var stdout = data["stdout"]
 
             if (callbacks[sourceName] !== undefined) {
@@ -52,6 +53,7 @@ PlasmoidItem  {
             }
 
             exited(sourceName, stdout)
+            delete callbacks[sourceName]
             disconnectSource(sourceName) // exec finished
         }
 
@@ -69,7 +71,7 @@ PlasmoidItem  {
     fullRepresentation: Item {
         id: fullRoot
         
-        readonly property double iwSize: units.gridUnit * 12.6 // item width
+        readonly property double iwSize: Kirigami.Units.gridUnit * 12.6 // item width
         readonly property double shSize: 1.1 // separator height
         
         // config var
@@ -83,10 +85,11 @@ PlasmoidItem  {
         readonly property string lockScreenCMD: plasmoid.configuration.lockScreenSettings
         readonly property string logOutCMD: plasmoid.configuration.logOutSettings
         
-        Layout.preferredWidth: 210
-        Layout.preferredHeight: aboutThisComputerItem.height * 12 // not the best way to code..
+        Layout.preferredWidth: Math.max(250, columm.implicitWidth)
+        Layout.preferredHeight: columm.implicitHeight
+        Layout.minimumWidth: Layout.preferredWidth
+        Layout.minimumHeight: Layout.preferredHeight
         
-        // define highlight
 
         
         ColumnLayout {
@@ -96,7 +99,6 @@ PlasmoidItem  {
             
             ListDelegate {
                 id: aboutThisComputerItem
-                highlight: delegateHighlight
                 text: i18n("About This Computer")
                 onClicked: {
                     soInfo.visible = true
@@ -118,7 +120,6 @@ PlasmoidItem  {
             
             ListDelegate {
                 id: systemPreferencesItem
-                highlight: delegateHighlight
                 text: i18n("System Preferences...")
                 onClicked: {
                     KCMLauncher.openSystemSettings(""); // cmd exec
@@ -127,7 +128,6 @@ PlasmoidItem  {
             
             ListDelegate {
                 id: appStoreItem
-                highlight: delegateHighlight
                 text: i18n("App Store...")
                 onClicked: {
                     executable.exec(appStoreCMD); // cmd exec
@@ -148,14 +148,8 @@ PlasmoidItem  {
             
             ListDelegate { 
                 id: forceQuitItem
-                highlight: delegateHighlight
                 text: i18n("Force Quit...")
-                // right shortcut item
-                Label {
-                    text: "⌥⌘⎋ "
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                }
+                shortcutText: "⌥⌘⎋ "
                 onClicked: {
                     executable.exec(forceQuitCMD); // cmd exec
                 }
@@ -175,7 +169,6 @@ PlasmoidItem  {
             
             ListDelegate { 
                 id: sleepItem
-                highlight: delegateHighlight
                 text: i18n("Sleep")
                 onClicked: {
                     executable.exec(sleepCMD); // cmd exec
@@ -184,7 +177,6 @@ PlasmoidItem  {
             
             ListDelegate { 
                 id: restartItem
-                highlight: delegateHighlight
                 text: i18n("Restart...")
                 onClicked: {
                     executable.exec(restartCMD); // cmd exec
@@ -193,7 +185,6 @@ PlasmoidItem  {
             
             ListDelegate { 
                 id: shutDownItem
-                highlight: delegateHighlight
                 text: i18n("Shut Down...")
                 onClicked: {
                     executable.exec(shutDownCMD); // cmd exec
@@ -214,14 +205,8 @@ PlasmoidItem  {
             
             ListDelegate { 
                 id: lockScreenItem
-                highlight: delegateHighlight
                 text: i18n("Lock Screen")
-                // right shortcut item
-                Label {
-                    text: "⌃⌘Q "
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                }
+                shortcutText: "⌃⌘Q "
                 onClicked: {
                     sessionsModel.startNewSession(sessionsModel.shouldLock)
                 }
@@ -229,14 +214,8 @@ PlasmoidItem  {
             
             ListDelegate { 
                 id: logOutItem
-                highlight: delegateHighlight
                 text: i18n("Log Out")
-                // right shortcut item
-                Label {
-                    text: "⇧⌘Q "
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                }
+                shortcutText: "⇧⌘Q "
                 onClicked: {
                     sm.requestLogout()
                 }

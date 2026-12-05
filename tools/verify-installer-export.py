@@ -52,9 +52,13 @@ def main():
         for name in ('DISPLAY', 'WAYLAND_DISPLAY', 'LD_PRELOAD', 'QT_PLUGIN_PATH', 'QML_IMPORT_PATH', 'PYTHONPATH'):
             env.pop(name, None)
         for script in ('verify-clone-sources.py', 'verify-tray-compatibility.py', 'verify-tray-details-compatibility.py', 'verify-spectacle-pacing.py', 'verify-gtk-icons.py', 'verify-theme-installer.py', 'verify-installer-gui.py',
-                       'verify-uninstaller-gui.py', 'verify-desktop-layout.py'):
+                       'verify-uninstaller-gui.py', 'verify-desktop-layout.py', 'verify-layout-launchers.py'):
             subprocess.run(['python3', str(project / 'tools' / script)], cwd=base,
                            env=env, check=True, timeout=900)
+        qt_bins = subprocess.check_output(['qtpaths6', '--query', 'QT_INSTALL_BINS'], text=True).strip()
+        subprocess.run([str(Path(qt_bins) / 'qmltestrunner'), '-input',
+                        str(project / 'tools/test-support/tst_kpple_menu.qml')],
+                       cwd=base, env=env, check=True, timeout=45)
         print('PASS: extracted archive, all app sources, internal symlinks, GUI, installation and removal; paths with spaces')
 
 
