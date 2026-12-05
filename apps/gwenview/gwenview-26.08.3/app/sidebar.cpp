@@ -89,7 +89,9 @@ protected:
         const auto group = isEnabled() ? QPalette::Active : QPalette::Disabled;
         const QColor ink = palette().color(group, QPalette::WindowText);
         QColor accent = palette().color(QPalette::Active, QPalette::Highlight);
-        p.setPen(Qt::NoPen); p.setBrush(palette().color(QPalette::Base));
+        QColor tile = palette().color(QPalette::Button);
+        tile.setAlpha(255);
+        p.setPen(Qt::NoPen); p.setBrush(tile);
         p.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), Sequoia::RowRadius, Sequoia::RowRadius);
         if (underMouse() || isDown() || isChecked() || hasFocus()) {
             QColor fill = accent; fill.setAlpha(isDown() ? 38 : 18);
