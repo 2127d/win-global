@@ -759,6 +759,19 @@ static void verifyWelcome(QWidget *window, const QString &output, const QString 
     QTest::keyClick(tabs->tabBar(), Qt::Key_Left); QTest::qWait(100);
     require(tabs->currentIndex() == 1, "footer supports keyboard navigation");
     tabs->setCurrentIndex(0); QTest::qWait(150); capture("welcome-grid");
+    // A short viewport lets the six history fixtures exercise both scroll edges.
+    const int recentMaxHeight = recent->maximumHeight();
+    recent->setMaximumHeight(130); QTest::qWait(150);
+    for (bool listMode : {false, true}) {
+        (listMode ? list : grid)->trigger(); QTest::qWait(150);
+        auto scroll = recent->verticalScrollBar();
+        for (int position : {0, scroll->maximum() / 2, scroll->maximum()}) {
+            scroll->setValue(position); QTest::qWait(100);
+            capture(qPrintable(QStringLiteral("recent-fade-%1-%2").arg(listMode ? "list" : "grid").arg(position)));
+        }
+    }
+    grid->trigger(); recent->setMaximumHeight(recentMaxHeight);
+    recent->verticalScrollBar()->setValue(0); QTest::qWait(150);
     auto open = findAction(window, "file_open");
     require(shortcut->text() == open->shortcut().toString(QKeySequence::NativeText), "welcome shortcut matches native Open action");
     auto verifyWelcomeCenter = [&] {
@@ -1176,6 +1189,12 @@ static void verifyBrowser(QWidget *window, const QString &output, const QString 
     auto count = window->findChild<QLabel *>("mDocumentCountLabel");
     require(count && count->text().contains("Selected"), "selection count remains accurate");
     capture("browser-wide");
+    const int originalScroll = view->verticalScrollBar()->value();
+    view->verticalScrollBar()->setValue(view->verticalScrollBar()->maximum() / 2);
+    QTest::qWait(100); capture("browser-scroll-middle");
+    view->verticalScrollBar()->setValue(view->verticalScrollBar()->maximum());
+    QTest::qWait(100); capture("browser-scroll-end");
+    view->verticalScrollBar()->setValue(originalScroll);
     bool menuShown = false;
     QTimer::singleShot(100, window, [&] { menuShown = sort->menu()->isVisible(); sort->menu()->close(); });
     QTest::mouseClick(sort, Qt::LeftButton); require(menuShown, "Sort button opens native sorting menu");
@@ -2298,6 +2317,43 @@ static void startup() {
         require(!window->findChild<QWidget *>("mRecentFoldersView"), "no recent folders start grid");
         const auto output = qEnvironmentVariable("SEQUOIA_GWENVIEW_VERIFY");
         auto capture = [&](const char *name) { require(window->grab().save(output + '/' + name + ".png"), "screenshot"); };
+        if (mode == "thumbnail-selection") {
+            QList<QUrl> images;
+            for (const auto name : {"one", "two", "three", "four", "five", "six"})
+                images.append(QUrl::fromLocalFile(qEnvironmentVariable("SEQUOIA_GWENVIEW_FIXTURES") + '/' + name + "/picture.png"));
+            require(QMetaObject::invokeMethod(window, "openImages", Q_ARG(QList<QUrl>, images)), "open selection fixtures");
+            auto action = findAction(window, "toggle_thumbnailbar");
+            require(action, "thumbnail toggle exists");
+            if (!action->isChecked()) action->trigger();
+            QTest::qWait(700);
+            auto island = window->findChild<QWidget *>("thumbnailBarIsland");
+            auto thumbnails = island->findChild<QAbstractItemView *>("thumbnailBarView");
+            auto splitter = qobject_cast<QSplitter *>(island->parentWidget());
+            require(thumbnails && splitter && thumbnails->isVisible(), "thumbnail strip visible");
+            const bool horizontalStrip = splitter->orientation() == Qt::Vertical;
+            // Exercise the actual viewport with landscape, portrait, square,
+            // panoramic and very tall previews, including selection changes.
+            for (int row = 0; row < thumbnails->model()->rowCount(); ++row) {
+                const auto index = thumbnails->model()->index(row, 0);
+                thumbnails->setCurrentIndex(index);
+                thumbnails->scrollTo(index);
+                QTest::qWait(350);
+                const QRect cell = thumbnails->visualRect(index);
+                const QImage strip = thumbnails->viewport()->grab().toImage();
+                const QColor accent = thumbnails->palette().color(QPalette::Active, QPalette::Highlight);
+                const QPoint first = horizontalStrip ? QPoint(cell.left() + 1, 0) : QPoint(0, cell.top() + 1);
+                const QPoint last = horizontalStrip ? QPoint(cell.left() + 1, strip.height() - 1)
+                                                    : QPoint(strip.width() - 1, cell.top() + 1);
+                require(strip.rect().contains(first) && strip.rect().contains(last), "selected thumbnail edges are visible");
+                require(strip.pixelColor(first).rgb() == accent.rgb() && strip.pixelColor(last).rgb() == accent.rgb(),
+                        "solid accent selection spans the thumbnail bar from edge to edge");
+                require(strip.pixelColor(cell.center()).rgb() == QColor("#f4eee2").rgb(),
+                        "selection background leaves the thumbnail image unobscured");
+                capture(qPrintable(QStringLiteral("thumbnail-selection-%1").arg(row)));
+            }
+            fprintf(stderr, "PASS: full-height accent selection behind six thumbnail aspect ratios\n");
+            require(window->close(), "clean close"); QCoreApplication::exit(0); return;
+        }
         if (mode == "dialogs") {
             verifyMenuDialogs(window, output);
             window->close(); QCoreApplication::exit(0); return;

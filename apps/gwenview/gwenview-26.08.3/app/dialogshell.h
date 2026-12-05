@@ -61,11 +61,12 @@ public:
         content->setLayout(dialog->layout());
         auto layout = new QVBoxLayout(dialog);
         layout->setContentsMargins(14, 14, 14, 18); layout->setSpacing(0);
-        mHeader = new QWidget(dialog);
+        auto integratedHeader = dialog->findChild<QWidget *>(QStringLiteral("annotationSidebarHeader"));
+        mHeader = integratedHeader ? integratedHeader : new QWidget(dialog);
         mHeader->setObjectName(QStringLiteral("dialogShellHeader"));
-        mHeader->setFixedHeight(56);
-        auto header = new QHBoxLayout(mHeader);
-        header->setContentsMargins(12, 12, 12, 12); header->setSpacing(12);
+        if (!integratedHeader) mHeader->setFixedHeight(56);
+        auto header = integratedHeader ? static_cast<QHBoxLayout *>(mHeader->layout()) : new QHBoxLayout(mHeader);
+        if (!integratedHeader) { header->setContentsMargins(12, 12, 12, 12); header->setSpacing(12); }
         header->addWidget(new DialogCloseButton(dialog));
         mTitle = new QLabel(dialog->windowTitle(), mHeader);
         mTitle->setObjectName(QStringLiteral("dialogShellTitle"));
@@ -73,8 +74,12 @@ public:
         mTitle->setTextFormat(Qt::PlainText);
         mTitle->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         QFont font = mTitle->font(); font.setPixelSize(18); font.setBold(true); mTitle->setFont(font);
-        header->addWidget(mTitle, 1); header->addSpacing(32);
-        layout->addWidget(mHeader); layout->addWidget(content, 1);
+        if (integratedHeader) mTitle->hide();
+        else {
+            header->addWidget(mTitle, 1); header->addSpacing(32);
+            layout->addWidget(mHeader);
+        }
+        layout->addWidget(content, 1);
         mHeader->installEventFilter(this); mTitle->installEventFilter(this);
         qApp->installEventFilter(this); dialog->setMouseTracking(true);
         // Some platform dialogs only expose their layout on Show. Changing
@@ -93,7 +98,8 @@ protected:
             mDialog->unsetCursor();
         if (object == mDialog && (event->type() == QEvent::Leave || event->type() == QEvent::Hide
             || event->type() == QEvent::WindowDeactivate)) mDialog->unsetCursor();
-        if (object == mHeader || object == mTitle) {
+        if (object == mHeader || object == mTitle
+            || (target && target->property("dialogDragHandle").toBool() && mDialog->isAncestorOf(target))) {
             if (object == mTitle && event->type() == QEvent::Resize) {
                 mTitle->setText(mTitle->fontMetrics().elidedText(mDialog->windowTitle(), Qt::ElideRight, mTitle->width()));
                 mTitle->setToolTip(mDialog->windowTitle());

@@ -111,6 +111,7 @@ private Q_SLOTS:
 
 protected:
     bool eventFilter(QObject *, QEvent *) override;
+    virtual QRect thumbnailRect(const QStyleOptionViewItem &, const QSize &thumbnailSize) const;
 
 private:
     PreviewItemDelegatePrivate *const d;

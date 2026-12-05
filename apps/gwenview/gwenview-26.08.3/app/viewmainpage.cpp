@@ -287,16 +287,11 @@ struct ViewMainPagePrivate {
                 border: 1px solid transparent;
                 border-radius: 12px;
             }
-            QListView#thumbnailBarView::item:selected {
-                background: %1;
-                border-color: palette(highlight);
-            }
             QListView#thumbnailBarView::item:hover:!selected {
-                background: %2;
+                background: %1;
                 border-color: palette(mid);
             }
-        )").arg(StyleSheetUtils::rgba(Sequoia::alpha(qApp->palette().color(QPalette::Highlight), 0.16)),
-                 StyleSheetUtils::rgba(Sequoia::alpha(qApp->palette().color(QPalette::WindowText), 0.08))));
+        )").arg(StyleSheetUtils::rgba(Sequoia::alpha(qApp->palette().color(QPalette::WindowText), 0.08))));
         mThumbnailBarIsland->update();
     }
 

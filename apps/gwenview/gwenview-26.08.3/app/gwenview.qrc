@@ -2,4 +2,48 @@
 <qresource prefix="/kxmlgui5/gwenview">
 <file>gwenviewui.rc</file>
 </qresource>
+<qresource prefix="/annotation-icons">
+<file alias="spin-down-dark.svg">annotation-icons/spin-down-dark.svg</file>
+<file alias="spin-up-dark.svg">annotation-icons/spin-up-dark.svg</file>
+<file alias="spin-down-light.svg">annotation-icons/spin-down-light.svg</file>
+<file alias="spin-up-light.svg">annotation-icons/spin-up-light.svg</file>
+<file alias="undo-2.svg">annotation-icons/undo-2.svg</file>
+<file alias="redo-2.svg">annotation-icons/redo-2.svg</file>
+<file alias="eraser.svg">annotation-icons/eraser.svg</file>
+<file alias="mouse-pointer-2.svg">annotation-icons/mouse-pointer-2.svg</file>
+<file alias="copy.svg">annotation-icons/copy.svg</file>
+<file alias="arrow-up-right.svg">annotation-icons/arrow-up-right.svg</file>
+<file alias="move-up-right.svg">annotation-icons/move-up-right.svg</file>
+<file alias="slash.svg">annotation-icons/slash.svg</file>
+<file alias="pencil.svg">annotation-icons/pencil.svg</file>
+<file alias="highlighter.svg">annotation-icons/highlighter.svg</file>
+<file alias="rectangle-horizontal.svg">annotation-icons/rectangle-horizontal.svg</file>
+<file alias="circle.svg">annotation-icons/circle.svg</file>
+<file alias="type.svg">annotation-icons/type.svg</file>
+<file alias="message-square-text.svg">annotation-icons/message-square-text.svg</file>
+<file alias="message-square.svg">annotation-icons/message-square.svg</file>
+<file alias="list-ordered.svg">annotation-icons/list-ordered.svg</file>
+<file alias="blend.svg">annotation-icons/blend.svg</file>
+<file alias="grid-2x2.svg">annotation-icons/grid-2x2.svg</file>
+<file alias="shapes.svg">annotation-icons/shapes.svg</file>
+<file alias="sticker.svg">annotation-icons/sticker.svg</file>
+<file alias="paintbrush.svg">annotation-icons/paintbrush.svg</file>
+<file alias="sliders-horizontal.svg">annotation-icons/sliders-horizontal.svg</file>
+<file alias="circle-percent.svg">annotation-icons/circle-percent.svg</file>
+<file alias="layers-2.svg">annotation-icons/layers-2.svg</file>
+<file alias="zoom-in.svg">annotation-icons/zoom-in.svg</file>
+<file alias="scan.svg">annotation-icons/scan.svg</file>
+<file alias="sparkles.svg">annotation-icons/sparkles.svg</file>
+<file alias="paint-bucket.svg">annotation-icons/paint-bucket.svg</file>
+<file alias="hash.svg">annotation-icons/hash.svg</file>
+<file alias="scaling.svg">annotation-icons/scaling.svg</file>
+<file alias="check.svg">annotation-icons/check.svg</file>
+<file alias="circle-off.svg">annotation-icons/circle-off.svg</file>
+<file alias="bold.svg">annotation-icons/bold.svg</file>
+<file alias="italic.svg">annotation-icons/italic.svg</file>
+<file alias="underline.svg">annotation-icons/underline.svg</file>
+<file alias="square.svg">annotation-icons/square.svg</file>
+<file alias="sun-moon.svg">annotation-icons/sun-moon.svg</file>
+<file alias="contrast.svg">annotation-icons/contrast.svg</file>
+</qresource>
 </RCC>

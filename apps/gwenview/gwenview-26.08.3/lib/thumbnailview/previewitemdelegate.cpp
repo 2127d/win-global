@@ -688,6 +688,13 @@ bool PreviewItemDelegate::eventFilter(QObject *object, QEvent *event)
     }
 }
 
+QRect PreviewItemDelegate::thumbnailRect(const QStyleOptionViewItem &option, const QSize &size) const
+{
+    return QRect(option.rect.left() + (option.rect.width() - size.width()) / 2,
+                 option.rect.top() + (d->mThumbnailSize.height() - size.height()) + ITEM_MARGIN_DELEGATE,
+                 size.width(), size.height());
+}
+
 void PreviewItemDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const
 {
     int thumbnailHeight = d->mThumbnailSize.height();
@@ -724,7 +731,7 @@ void PreviewItemDelegate::paint(QPainter *painter, const QStyleOptionViewItem &o
     // Select colors
     QColor bgColor, borderColor, fgColor;
 
-    fgColor = viewport->palette().color(viewport->foregroundRole());
+    fgColor = option.palette.color(cg, viewport->foregroundRole());
 
     if (selected || underMouse) {
         bgColor = option.palette.color(cg, QPalette::Highlight);
@@ -744,10 +751,7 @@ void PreviewItemDelegate::paint(QPainter *painter, const QStyleOptionViewItem &o
     }
 
     // Compute thumbnailRect
-    QRect thumbnailRect = QRect(rect.left() + (rect.width() - thumbnailSize.width()) / 2,
-                                rect.top() + (thumbnailHeight - thumbnailSize.height()) + ITEM_MARGIN_DELEGATE,
-                                thumbnailSize.width(),
-                                thumbnailSize.height());
+    const QRect thumbnailRect = this->thumbnailRect(option, thumbnailSize);
 
     // Draw background
     const QRect backgroundRect = thumbnailRect.adjusted(-ITEM_MARGIN_DELEGATE, -ITEM_MARGIN_DELEGATE, ITEM_MARGIN_DELEGATE, ITEM_MARGIN_DELEGATE);
@@ -774,7 +778,10 @@ void PreviewItemDelegate::paint(QPainter *painter, const QStyleOptionViewItem &o
         underLine.translate(0, 3);
         painter->drawLine(underLine);
     }
-    painter->drawPixmap(thumbnailRect.left(), thumbnailRect.top(), thumbnailPix);
+    painter->save();
+    painter->setRenderHint(QPainter::SmoothPixmapTransform);
+    painter->drawPixmap(thumbnailRect, thumbnailPix, thumbnailPix.rect());
+    painter->restore();
 
     // Draw modified indicator
     bool isModified = d->mView->isModified(index);

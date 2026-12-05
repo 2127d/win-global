@@ -38,6 +38,7 @@ set(gwenview_SRCS
     thumbnailviewhelper.cpp
     browsemainpage.cpp
     gwenview.qrc
+    annotationemoji.qrc
 
     abstractcontextmanageritem.h
     alignwithsidebarwidgetaction.h

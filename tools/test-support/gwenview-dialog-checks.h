@@ -7,6 +7,7 @@
 #include <QDockWidget>
 #include <QMainWindow>
 #include <QTreeWidget>
+#include <QStyleOptionGraphicsItem>
 
 static void verifyDialogShellSurface(QDialog *dialog)
 {
@@ -444,42 +445,333 @@ static void verifyMouseMenuHover(QWidget *window, const QString &output)
 
 static void verifyAnnotationTools(QDialog *dialog, const QString &output)
 {
-    QList<QDockWidget *> docks;
-    for (auto dock : dialog->findChildren<QDockWidget *>()) if (dock->inherits("kImageAnnotator::AnnotationDockWidget")) docks << dock;
-    require(docks.size()==4,"all native annotation toolbars retained");
+    auto sidebar = dialog->findChild<QWidget *>("annotationSidebar");
+    auto workspace = dialog->findChild<QWidget *>("annotationWorkspace");
+    auto top = dialog->findChild<QWidget *>("annotationItemSettings");
+    auto bottom = dialog->findChild<QWidget *>("annotationFooter");
+    auto canvas = dialog->findChild<QWidget *>("annotationCanvas");
+    auto close = dialog->findChild<QToolButton *>("dialogCloseButton");
+    require(sidebar && workspace && top && bottom && canvas && close, "annotation workspace regions exist");
     auto check = [&] {
-        for (auto dock : docks) {
-            auto handle = dock->titleBarWidget(); auto grip = handle ? handle->findChild<QLabel *>() : nullptr;
-            require(grip && handle->inherits("kImageAnnotator::AnnotationDockWidgetDragHandle"),"original draggable title widget retained");
-            const bool vertical = dock->features().testFlag(QDockWidget::DockWidgetVerticalTitleBar);
-            require(grip->size() == (vertical ? QSize(4,18) : QSize(18,4)),"grip follows dock orientation");
-            require((grip->geometry().center()-handle->rect().center()).manhattanLength()<=2,"grip centered inside native drag strip");
-            require(dock->rect().contains(QRect(handle->pos()+grip->pos(),grip->size())),"grip stays within toolbar");
-            for (auto button : dock->widget()->findChildren<QToolButton *>()) require(button->iconSize()==QSize(18,18),"annotation icons use balanced 18px size");
-            for (auto host : dock->widget()->findChildren<QWidget *>()) {
-                if (!host->isVisible() || (!host->inherits("kImageAnnotator::ToolPicker") && !host->inherits("kImageAnnotator::ZoomPicker"))) continue;
-                QRect items;
-                for (auto child : host->findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly))
-                    if (child->isVisible() && !child->isWindow()) items = items.united(child->geometry());
-                if (items.isEmpty()) continue;
-                const int offset = vertical ? items.center().y() - host->contentsRect().center().y()
-                                            : items.center().x() - host->contentsRect().center().x();
-                require(qAbs(offset) <= 1, "annotation picker items center on toolbar cross axis");
-            }
+        const QRect side(sidebar->mapTo(dialog, QPoint()), sidebar->size());
+        const QRect main(workspace->mapTo(dialog, QPoint()), workspace->size());
+        require(side.width() == 72 && side.top() == main.top() && side.bottom() == main.bottom(),
+                "slim annotation sidebar spans the full workspace height");
+        require(side.contains(close->mapTo(dialog, close->rect().center())), "close button lives at the top of the sidebar");
+        require(top->width() == workspace->width() && top->y() == 0, "item settings span the top of the main view");
+        require(bottom->width() == workspace->width() && bottom->geometry().bottom() == workspace->height()-1,
+                "general and image settings span the bottom");
+        require(canvas->geometry().top() == top->geometry().bottom()+1 && canvas->geometry().bottom()+1 == bottom->geometry().top(),
+                "annotation canvas fills the remaining main-view space");
+        for (const auto type : {"kImageAnnotator::AnnotationToolSelection", "kImageAnnotator::AnnotationItemSettings",
+                                "kImageAnnotator::AnnotationGeneralSettings", "kImageAnnotator::AnnotationImageSettings"}) {
+            QWidget *content = nullptr;
+            for (auto widget : dialog->findChildren<QWidget *>()) if (widget->inherits(type)) content = widget;
+            require(content && content->isVisible(), "all four native annotation control groups remain available");
         }
     };
-    QTest::qWait(100); check();
-    require(dialog->grab().save(output+"/annotation-tools-default.png"),"capture default annotation layout");
-    auto main = qobject_cast<QMainWindow *>(docks.first()->parentWidget()); require(main,"native docking container retained");
-    for (auto dock : docks) {
-        const auto original = main->dockWidgetArea(dock);
-        for (auto area : {Qt::TopDockWidgetArea,Qt::RightDockWidgetArea,Qt::BottomDockWidgetArea,original}) {
-            main->addDockWidget(area,dock); QTest::qWait(100); check();
-        }
+    QTest::qWait(150);
+    require(dialog->grab().save(output+"/annotation-workspace.png"), "capture annotation workspace");
+    check();
+    dialog->resize(760, 560); QTest::qWait(150); check();
+    require(dialog->grab().save(output+"/annotation-workspace-compact.png"), "capture compact annotation workspace");
+    dialog->resize(1100, 760); QTest::qWait(150);
+    QGraphicsView *view = nullptr;
+    for (auto candidate : canvas->findChildren<QGraphicsView *>())
+        if (candidate->inherits("kImageAnnotator::AnnotationView") && candidate->isVisible()) view = candidate;
+    require(view && view->scene(), "native annotation canvas remains visible");
+    QSpinBox *zoom = nullptr;
+    for (auto spin : dialog->findChildren<QSpinBox *>())
+        if (spin->parentWidget()->inherits("kImageAnnotator::ZoomPicker")) zoom = spin;
+    require(zoom, "annotation zoom field remains available");
+    const int originalZoom = zoom->value();
+    QTest::mouseClick(zoom, Qt::LeftButton, Qt::NoModifier, QPoint(zoom->width()-11, 8)); QTest::qWait(80);
+    require(zoom->value() == originalZoom + zoom->singleStep(), "borderless zoom up arrow increments value");
+    QTest::mouseClick(zoom, Qt::LeftButton, Qt::NoModifier, QPoint(zoom->width()-11, zoom->height()-8)); QTest::qWait(80);
+    require(zoom->value() == originalZoom, "borderless zoom down arrow restores value");
+    QAction *pen = nullptr, *text = nullptr;
+    for (auto action : dialog->findChildren<QAction *>()) {
+        if (action->toolTip() == "Pen") pen = action;
+        if (action->toolTip() == "Text") text = action;
     }
-    dialog->resize(dialog->width()-100,dialog->height()-80); QTest::qWait(120); check();
-    require(dialog->grab().save(output+"/annotation-tools-polished.png"),"capture aligned annotation toolbars");
-    fprintf(stderr,"PASS: four native annotation docks, inset centered grips, 18px icons, redocking and window resize\n");
+    require(pen && text, "native drawing and text tools remain available");
+    text->trigger(); QTest::qWait(100);
+    require(dialog->grab().save(output+"/annotation-text-settings.png"), "capture expanded text settings");
+    auto checkToolbarMenuShape = [](QWidget *popup) {
+        const auto pixels = popup->grab().toImage();
+        require(pixels.pixelColor(0, 0).alpha() < 32, "toolbar menu top-left corner has a small curve");
+        require(pixels.pixelColor(pixels.width()-1, 0).alpha() < 32
+                && pixels.pixelColor(0, pixels.height()-1).alpha() < 32
+                && pixels.pixelColor(pixels.width()-1, pixels.height()-1).alpha() < 32,
+                "other toolbar menu corners are rounded");
+        require(pixels.pixelColor(2, pixels.height()/2).alpha() == 255, "toolbar menu body is opaque");
+    };
+    QToolButton *fillButton = nullptr;
+    for (auto button : dialog->findChildren<QToolButton *>()) {
+        if (button->parentWidget()->inherits("kImageAnnotator::ToolPicker"))
+            require(button->size() == QSize(44, 44), "annotation tools have consistent square targets");
+        if (button->parentWidget()->inherits("kImageAnnotator::FillModePicker") && button->menu()) fillButton = button;
+    }
+    require(fillButton, "fill menu remains available");
+    auto fillMenu = fillButton->menu();
+    bool fillInspected = false;
+    auto inspectFill = [&] {
+        require(fillMenu->isVisible(), "fill dropdown opens");
+        checkToolbarMenuShape(fillMenu);
+        QWidget *fillRow = nullptr;
+        for (auto row : fillMenu->findChildren<QWidget *>()) {
+            if (!row->inherits("kImageAnnotator::ListMenuItem") || !row->isVisible()) continue;
+            require(row->property("annotationRoundedRow").toBool(), "custom fill menu rows use rounded painting");
+            require(row->geometry().left() >= 8 && row->geometry().top() >= 8, "custom rows are inset from menu corners");
+            fillRow = row;
+        }
+        require(fillRow, "fill choices remain visible");
+        fillRow->setAttribute(Qt::WA_UnderMouse, true); fillRow->update(); QTest::qWait(60);
+        require(fillMenu->grab().save(output+"/annotation-fill-menu.png"), "capture rounded fill menu highlight");
+        fillRow->setAttribute(Qt::WA_UnderMouse, false);
+        fillInspected = true; fillMenu->close();
+    };
+#ifdef GWENVIEW_NATIVE_MENU_INPUT
+    GwenviewMenuInput fillInput;
+    const auto owner = gwenviewNativeRect(dialog);
+    const auto scale = dialog->devicePixelRatioF();
+    const auto local = fillButton->mapTo(dialog, fillButton->rect().center());
+    fillInput.move(owner.topLeft() + QPoint(qRound(local.x()*scale), qRound(local.y()*scale)), 1);
+    QTest::qWait(60);
+    QTimer::singleShot(80, dialog, [&] { fillInput.button(false); });
+    QTimer::singleShot(450, dialog, inspectFill);
+    fillInput.button(true); QTest::qWait(650);
+#else
+    fillMenu->popup(fillButton->mapToGlobal(QPoint(0, fillButton->height())));
+    QTest::qWait(180); inspectFill();
+#endif
+    require(fillInspected, "inspect native fill dropdown");
+    QTest::qWait(60);
+    for (const auto kind : {QStringLiteral("shadow"), QStringLiteral("color"), QStringLiteral("emoji")}) {
+        if (kind == "emoji") {
+            for (auto action : dialog->findChildren<QAction *>())
+                if (action->shortcut() == QKeySequence(Qt::Key_I)) action->trigger();
+            QTest::qWait(100);
+        }
+        QToolButton *field = nullptr;
+        for (auto button : dialog->findChildren<QToolButton *>()) {
+            if (!button->isVisible() || !button->menu()) continue;
+            if (kind == "shadow" && button->parentWidget()->inherits("kImageAnnotator::BoolPicker")) field = button;
+            if (kind == "color" && button->inherits("kColorPicker::KColorPicker")) field = button;
+            if (kind == "emoji" && button->parentWidget()->inherits("kImageAnnotator::StickerPicker")) field = button;
+        }
+        require(field, "annotation popup control is available");
+        auto popup = field->menu();
+        bool inspected = false;
+        auto inspect = [&] {
+            require(popup->isVisible(), "annotation popup opens");
+            checkToolbarMenuShape(popup);
+            require(popup->grab().save(output + "/annotation-" + kind + "-menu.png"), "capture rounded annotation popup");
+            if (kind == "color") {
+                QToolButton *swatch = nullptr;
+                bool hasAlpha = false;
+                for (auto button : popup->findChildren<QToolButton *>()) {
+                    if (!button->inherits("kColorPicker::ColorButton")) continue;
+                    require(button->property("annotationRoundedSwatch").toBool(), "color presets use rounded painting");
+                    hasAlpha |= QColor(button->toolTip()).alpha() < 255;
+                    if (button->toolTip() == "#00ff00") swatch = button;
+                }
+                require(hasAlpha && swatch, "opaque and transparent presets retained");
+                swatch->click(); QTest::qWait(80);
+                require(field->toolTip() == "#00ff00" && !popup->isVisible(), "native color selection updates picker and closes popup");
+                const auto preview = field->icon().pixmap(QSize(20, 20)).toImage();
+                require(preview.pixelColor(0, 0).alpha() == 0 && preview.pixelColor(preview.width()/2, preview.height()/2).green() > 200,
+                        "toolbar color preview remains circular after changing color");
+            } else if (kind == "emoji") {
+                auto search = popup->findChild<QLineEdit *>("annotationEmojiSearch");
+                auto scroll = popup->findChild<QListView *>("annotationEmojiScroll");
+                auto count = popup->findChild<QLabel *>("annotationEmojiCount");
+                require(search && scroll && count && popup->height() <= 440, "emoji picker has search and bounded scrolling");
+                require(scroll->model()->rowCount() > 3900 && scroll->verticalScrollBar()->maximum() > 0,
+                        "expanded emoji library is scrollable");
+                require(dialog->findChildren<QWidget *>().size() < 600, "emoji catalog does not create thousands of widgets at startup");
+                scroll->verticalScrollBar()->setValue(scroll->verticalScrollBar()->maximum()/2); QTest::qWait(100);
+                require(popup->grab().save(output + "/annotation-emoji-middle.png"), "capture emoji fades in both scroll directions");
+                scroll->verticalScrollBar()->setValue(scroll->verticalScrollBar()->maximum()); QTest::qWait(100);
+                require(popup->grab().save(output + "/annotation-emoji-end.png"), "capture end of emoji library");
+                scroll->verticalScrollBar()->setValue(0);
+                search->setText("zzzz-no-such-emoji"); QTest::qWait(200);
+                require(count->text() == "No matching emoji", "empty emoji search is explained");
+                search->setText("rocket"); QTest::qWait(200);
+                require(popup->grab().save(output + "/annotation-emoji-search.png"), "capture filtered emoji picker");
+                QTest::keyClick(search, Qt::Key_Down);
+                auto focused = QApplication::focusWidget();
+                require(focused == scroll && scroll->currentIndex().data(Qt::ToolTipRole).toString() == "rocket", "keyboard navigation focuses emoji search result");
+                QTest::keyClick(focused, Qt::Key_Return); QTest::qWait(80);
+                require(!popup->isVisible() && field->toolTip() == "rocket", "emoji selection updates native picker and dismisses menu");
+                auto stickerCount = [view] {
+                    int count = 0;
+                    for (auto item : view->scene()->items())
+                        if (auto object = item->toGraphicsObject(); object && object->inherits("kImageAnnotator::AbstractAnnotationItem")) ++count;
+                    return count;
+                };
+                QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->viewport()->rect().center()); QTest::qWait(100);
+                require(stickerCount() == 1, "expanded-library emoji inserts through native annotation tool");
+                require(dialog->grab().save(output + "/annotation-emoji-inserted.png"), "capture inserted emoji");
+                for (auto action : dialog->findChildren<QAction *>())
+                    if (action->parent() && action->parent()->inherits("kImageAnnotator::ToolPicker")
+                        && action->shortcut() == QKeySequence(Qt::Key_S)) action->trigger();
+                QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->viewport()->rect().center()); QTest::qWait(80);
+                require(field->toolTip() == "rocket", "selecting existing sticker restores its native setting");
+                auto stickerPixels = [view] {
+                    QImage pixels(128, 128, QImage::Format_ARGB32_Premultiplied); pixels.fill(Qt::transparent);
+                    QPainter painter(&pixels);
+                    for (auto item : view->scene()->items()) {
+                        auto object = item->toGraphicsObject();
+                        if (!object || !object->inherits("kImageAnnotator::AbstractAnnotationItem")) continue;
+                        const QRectF bounds = item->boundingRect();
+                        painter.scale(128/bounds.width(), 128/bounds.height()); painter.translate(-bounds.topLeft());
+                        QStyleOptionGraphicsItem option; option.exposedRect = bounds;
+                        item->paint(&painter, &option, nullptr); break;
+                    }
+                    return pixels;
+                };
+                const auto rocketPixels = stickerPixels();
+                popup->popup(field->mapToGlobal(QPoint(0, field->height()))); QTest::qWait(80);
+                search->setText("pizza"); QTest::keyClick(search, Qt::Key_Return); QTest::qWait(80);
+                require(field->toolTip() == "pizza" && stickerCount() == 1, "a second lazy-loaded emoji edits the selected sticker");
+                const auto pizzaPixels = stickerPixels();
+                require(pizzaPixels != rocketPixels, "replacement visibly changes sticker artwork");
+                auto undo = dialog->findChild<QToolButton *>("annotationUndo");
+                auto redo = dialog->findChild<QToolButton *>("annotationRedo");
+                undo->click(); QTest::qWait(80);
+                require(stickerPixels() == rocketPixels && stickerCount() == 1, "one undo restores earlier emoji without transient default changes");
+                redo->click(); QTest::qWait(80);
+                require(stickerPixels() == pizzaPixels && stickerCount() == 1, "redo restores the replacement emoji");
+                undo->click(); QTest::qWait(80);
+                undo->click(); QTest::qWait(80);
+                require(stickerCount() == 0, "next native undo removes inserted emoji");
+            } else {
+                for (auto row : popup->findChildren<QWidget *>())
+                    if (row->inherits("kImageAnnotator::ListMenuItem"))
+                        require(row->property("annotationRoundedRow").toBool(), "checked and unchecked shadow rows use rounded painting");
+                popup->close();
+            }
+            inspected = true;
+        };
+#ifdef GWENVIEW_NATIVE_MENU_INPUT
+        GwenviewMenuInput input;
+        const auto point = field->mapTo(dialog, field->rect().center());
+        input.move(gwenviewNativeRect(dialog).topLeft() + QPoint(qRound(point.x()*scale), qRound(point.y()*scale)), 1);
+        QTest::qWait(60);
+        QTimer::singleShot(80, dialog, [&] { input.button(false); });
+        QTimer::singleShot(450, dialog, inspect);
+        input.button(true); QTest::qWait(650);
+#else
+        popup->popup(field->mapToGlobal(QPoint(0, field->height()))); QTest::qWait(180); inspect();
+#endif
+        require(inspected, "inspect annotation popup");
+    }
+    text->trigger(); QTest::qWait(100);
+#ifdef GWENVIEW_NATIVE_MENU_INPUT
+    QComboBox *fontCombo = nullptr;
+    for (auto combo : top->findChildren<QComboBox *>()) if (combo->isVisible()) { fontCombo = combo; break; }
+    require(fontCombo, "font dropdown remains available");
+    GwenviewMenuInput fontInput;
+    const auto fontPoint = fontCombo->mapTo(dialog, QPoint(fontCombo->width()-10, fontCombo->height()/2));
+    fontInput.move(gwenviewNativeRect(dialog).topLeft() + QPoint(qRound(fontPoint.x()*scale), qRound(fontPoint.y()*scale)), 1);
+    QTest::qWait(60);
+    bool fontInspected = false;
+    QTimer::singleShot(80, dialog, [&] { fontInput.button(false); });
+    QTimer::singleShot(450, dialog, [&] {
+        auto popup = QApplication::activePopupWidget();
+        require(popup && popup->isVisible(), "font popup opens");
+        checkToolbarMenuShape(popup);
+        require(fontCombo->view()->isVisible() && fontCombo->model()->rowCount() > 0, "font choices remain visible");
+        require(popup->grab().save(output + "/annotation-font-menu.png"), "capture asymmetric solid font menu");
+        popup->close(); fontInspected = true;
+    });
+    fontInput.button(true); QTest::qWait(650);
+    require(fontInspected, "inspect font dropdown");
+#endif
+    dialog->resize(760, 560); QTest::qWait(150); check();
+    auto settingsScroll = qobject_cast<QScrollArea *>(top);
+    require(settingsScroll && settingsScroll->horizontalScrollBar()->maximum() > 0,
+            "long text settings remain reachable by scrolling in a compact editor");
+    settingsScroll->horizontalScrollBar()->setValue(settingsScroll->horizontalScrollBar()->maximum());
+    QTest::qWait(100);
+    require(dialog->grab().save(output+"/annotation-text-compact.png"), "capture scrolled compact text settings");
+    dialog->resize(1100, 760); QTest::qWait(100);
+    pen->trigger(); QTest::qWait(100);
+    auto annotationCount = [view] {
+        int count = 0;
+        for (auto item : view->scene()->items())
+            if (auto object = item->toGraphicsObject(); object && object->inherits("kImageAnnotator::AbstractAnnotationItem")) ++count;
+        return count;
+    };
+    const auto baseItems = view->scene()->items();
+    const int originalItems = annotationCount();
+    auto undoButton = dialog->findChild<QToolButton *>("annotationUndo");
+    auto redoButton = dialog->findChild<QToolButton *>("annotationRedo");
+    auto clearButton = dialog->findChild<QToolButton *>("annotationClear");
+    require(undoButton && redoButton && clearButton && !clearButton->isEnabled(), "history controls available and clear disabled on empty canvas");
+    const QPoint from = view->viewport()->rect().center() - QPoint(50, 20);
+    const QPoint to = from + QPoint(100, 40);
+    QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, from);
+    QMouseEvent move(QEvent::MouseMove, to, view->viewport()->mapToGlobal(to), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(view->viewport(), &move);
+    QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, to); QTest::qWait(100);
+    require(annotationCount() > originalItems, "pen adds an annotation through the native canvas");
+    require(undoButton->isEnabled() && clearButton->isEnabled(), "drawing enables undo and clear");
+    undoButton->click(); QTest::qWait(100);
+    require(annotationCount() == originalItems && redoButton->isEnabled(), "toolbar undo removes drawing and enables redo");
+    redoButton->click(); QTest::qWait(100);
+    require(annotationCount() > originalItems, "toolbar redo restores drawing");
+    // Draw a second item, so Clear must remove the complete set in one step.
+    QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, from + QPoint(0, 50));
+    QMouseEvent secondMove(QEvent::MouseMove, to + QPoint(0, 50), view->viewport()->mapToGlobal(to + QPoint(0, 50)), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(view->viewport(), &secondMove);
+    QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, to + QPoint(0, 50)); QTest::qWait(100);
+    const int annotatedItems = annotationCount();
+    require(annotatedItems >= originalItems + 2, "multiple annotations created for clear test");
+    require(dialog->grab().save(output+"/annotation-history-toolbar.png"), "capture enabled history toolbar");
+    clearButton->click(); QTest::qWait(100);
+    require(annotationCount() == originalItems && !clearButton->isEnabled(), "clear removes every annotation and preserves base image");
+    for (auto item : baseItems) require(view->scene()->items().contains(item), "clear preserves original scene and image items");
+    undoButton->click(); QTest::qWait(100);
+    require(annotationCount() == annotatedItems, "one undo restores all cleared annotations");
+    redoButton->click(); QTest::qWait(100);
+    require(annotationCount() == originalItems, "redo reapplies clear");
+    undoButton->click(); QTest::qWait(100);
+    undoButton->click(); QTest::qWait(100);
+    view->setFocus(); QTest::keyClick(view->viewport(), Qt::Key_Z, Qt::ControlModifier); QTest::qWait(100);
+    require(annotationCount() == originalItems, "native undo removes the drawn annotation");
+    fprintf(stderr, "PASS: annotation layout, compact text settings, native drawing and undo\n");
+}
+
+static void verifyAnnotationCommit(QWidget *window)
+{
+    auto save = findAction(window, "file_save");
+    require(save && !save->isEnabled(), "annotation fixture starts unmodified");
+    bool accepted = false;
+    QTimer::singleShot(400, window, [&] {
+        auto dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        require(dialog && dialog->property("annotationEditorLayout").toBool(), "reopen custom annotation editor");
+        QGraphicsView *view = nullptr;
+        for (auto candidate : dialog->findChildren<QGraphicsView *>())
+            if (candidate->inherits("kImageAnnotator::AnnotationView") && candidate->isVisible()) view = candidate;
+        require(view, "canvas available on second opening");
+        for (auto action : dialog->findChildren<QAction *>()) if (action->toolTip() == "Pen") action->trigger();
+        const QPoint from = view->viewport()->rect().center() - QPoint(35, 10), to = from + QPoint(70, 20);
+        QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, from);
+        QMouseEvent move(QEvent::MouseMove, to, view->viewport()->mapToGlobal(to), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(view->viewport(), &move);
+        QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, to);
+        auto buttons = dialog->findChild<QDialogButtonBox *>();
+        require(buttons && buttons->button(QDialogButtonBox::Ok), "native apply button retained");
+        buttons->button(QDialogButtonBox::Ok)->click();
+        accepted = dialog->result() == QDialog::Accepted;
+    });
+    findAction(window, "annotate")->trigger(); QTest::qWait(200);
+    require(accepted && save->isEnabled(), "accepting annotations applies an undoable image change");
+    findAction(window, "edit_undo")->trigger(); QTest::qWait(100);
+    require(!save->isEnabled(), "Gwenview undo restores the original image after applying annotations");
+    fprintf(stderr, "PASS: annotation acceptance and application-level undo preserve native image workflow\n");
 }
 
 static void verifyFileAssociations(QWidget *window, const QString &output)
@@ -795,7 +1087,10 @@ static void verifyMenuDialogs(QWidget *window, const QString &output)
                 tabs->setCurrentIndex(0); QTest::qWait(240);
             }
             ++captured;
-            dialog->reject();
+            if (dialog->property("annotationEditorLayout").toBool()) {
+                dialog->findChild<QToolButton *>("dialogCloseButton")->click();
+                require(dialog->result() == QDialog::Rejected, "sidebar close cancels the editor");
+            } else dialog->reject();
             checking = false;
         });
         poll.start();
@@ -813,7 +1108,10 @@ static void verifyMenuDialogs(QWidget *window, const QString &output)
         "file_create_folder", "deletefile", "file_show_properties", "resize", "annotate", "edit_tags", "file_print", "file_print_preview", "options_configure_keybinding",
         "options_configure_toolbars", "options_configure", "help_about_app", "help_about_kde", "help_report_bug", "switch_application_language"};
     const auto onlyActions = qEnvironmentVariable("SEQUOIA_DIALOG_ACTIONS").split(',', Qt::SkipEmptyParts);
-    for (auto name : actions) if (onlyActions.isEmpty() || onlyActions.contains(QString::fromLatin1(name))) inspect(findAction(window, name), QString::fromLatin1(name));
+    for (auto name : actions) if (onlyActions.isEmpty() || onlyActions.contains(QString::fromLatin1(name))) {
+        inspect(findAction(window, name), QString::fromLatin1(name));
+        if (QLatin1String(name) == QLatin1String("annotate")) verifyAnnotationCommit(window);
+    }
     if (!onlyActions.isEmpty()) { fprintf(stderr, "PASS: requested dialog regression checks\n"); return; }
     auto openWith = findAction(window, "file_open_with")->menu();
     QMetaObject::invokeMethod(openWith, "aboutToShow");

@@ -1,6 +1,7 @@
 #include <lib/sequoiadesign.h>
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "recentimagessidebar.h"
+#include "scrolledgefade.h"
 #include "gvcore.h"
 #include <lib/gwenviewconfig.h>
 #include <lib/mimetypeutils.h>
@@ -235,6 +236,8 @@ RecentImagesSidebar::RecentImagesSidebar(GvCore *core, QWidget *parent) : QWidge
     view->setFocusPolicy(Qt::StrongFocus);
     view->setContextMenuPolicy(Qt::CustomContextMenu);
     layout->addWidget(view, 1);
+    new ScrollEdgeFade(view, this, true, QStringLiteral("recent"));
+    new ScrollEdgeFade(view, this, false, QStringLiteral("recent"));
     auto empty = new QLabel(this);
     empty->setObjectName(QStringLiteral("recentImagesEmpty"));
     empty->setWordWrap(true); empty->setAlignment(Qt::AlignTop | Qt::AlignHCenter);

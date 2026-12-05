@@ -2,6 +2,7 @@
 #pragma once
 #include "dialogshell.h"
 #include "annotationtools.h"
+#include "annotationeditor.h"
 #include "languagemenulist.h"
 #include <QApplication>
 #include <QAbstractButton>
@@ -450,6 +451,7 @@ inline void polishDialog(QDialog *dialog)
     const auto polishing = qScopeGuard([dialog] { dialog->setProperty("gwenviewDialogPolishing", false); });
     polishDialogFooters(dialog);
     polishFilePickerLayout(dialog);
+    arrangeAnnotationEditor(dialog);
     if (dialog->layout() && !dialog->findChild<QObject *>(QStringLiteral("dialogShell"), Qt::FindDirectChildrenOnly)) new DialogShell(dialog);
     if (dialog->objectName() == QLatin1String("gwenviewPropertiesDialog")) {
         if (auto edit = dialog->findChild<QLineEdit *>(QStringLiteral("fileNameLineEdit"));
@@ -473,7 +475,11 @@ inline void polishDialog(QDialog *dialog)
     )"));
     auto content = dialog->findChild<QWidget *>(QStringLiteral("dialogShellContent"), Qt::FindDirectChildrenOnly);
     auto layout = content ? content->layout() : dialog->layout();
-    if (layout) { layout->setContentsMargins(16, 12, 16, 16); layout->setSpacing(16); }
+    if (layout) {
+        const bool annotation = dialog->property("annotationEditorLayout").toBool();
+        layout->setContentsMargins(annotation ? QMargins() : QMargins(16, 12, 16, 16));
+        layout->setSpacing(annotation ? 0 : 16);
+    }
     polishPropertiesFields(dialog);
     new DialogEntrance(dialog);
     polishDialogPages(dialog);

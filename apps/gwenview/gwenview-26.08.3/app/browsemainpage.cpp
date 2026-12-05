@@ -30,6 +30,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Cambridge, MA 02110-1301, USA
 #include <QMenu>
 #include <QPainter>
 #include "folderslide.h"
+#include "scrolledgefade.h"
 #include <QVBoxLayout>
 #include <QLabel>
 #include <QScrollArea>
@@ -213,7 +214,8 @@ protected:
 class BrowsePreviewDelegate : public PreviewItemDelegate
 {
 public:
-    explicit BrowsePreviewDelegate(ThumbnailView *view) : PreviewItemDelegate(view) {}
+    explicit BrowsePreviewDelegate(ThumbnailView *view) : PreviewItemDelegate(view), mView(view) {}
+    void setWhiteCards(bool enabled) { mWhiteCards = enabled; mView->viewport()->update(); }
     void paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const override
     {
         painter->save(); painter->setRenderHint(QPainter::Antialiasing);
@@ -224,13 +226,19 @@ public:
         QColor accent = option.palette.color(QPalette::Active, QPalette::Highlight);
         QColor fill = selected || hovered ? accent : option.palette.color(QPalette::WindowText);
         fill.setAlpha(selected ? 24 : hovered ? 12 : 4);
+        if (mWhiteCards) fill = Qt::white;
         QColor edge = selected || focused ? accent : option.palette.color(QPalette::WindowText);
+        if (mWhiteCards && !selected && !focused) edge = QColor(30, 40, 55);
         edge.setAlpha(selected || focused ? 170 : hovered ? 35 : 16);
         painter->setPen(QPen(edge, selected ? 1.5 : 1)); painter->setBrush(fill);
         painter->drawRoundedRect(card, Sequoia::CardRadius, Sequoia::CardRadius);
         painter->restore();
         auto native = option;
         native.state &= ~(QStyle::State_Selected | QStyle::State_MouseOver | QStyle::State_HasFocus);
+        if (mWhiteCards) {
+            native.palette.setColor(QPalette::Text, QColor(30, 40, 55));
+            native.palette.setColor(QPalette::WindowText, QColor(30, 40, 55));
+        }
         PreviewItemDelegate::paint(painter, native, index);
         if (focused) {
             painter->save(); painter->setRenderHint(QPainter::Antialiasing);
@@ -238,6 +246,23 @@ public:
             painter->drawRoundedRect(card.adjusted(2, 2, -2, -2), Sequoia::CardRadius - 2, Sequoia::CardRadius - 2); painter->restore();
         }
     }
+protected:
+    QRect thumbnailRect(const QStyleOptionViewItem &option, const QSize &thumbnailSize) const override
+    {
+        if (!mWhiteCards) return PreviewItemDelegate::thumbnailRect(option, thumbnailSize);
+        // Leave room for the card's rounded corners and the image's shadow.
+        // Captions retain their native layout below this image area.
+        QRect area = option.rect;
+        area.setHeight(qMin(area.height(), mView->thumbnailSize().height() + 10));
+        area.adjust(16, 16, -16, -16);
+        const QSize size = thumbnailSize.scaled(area.size().expandedTo(QSize(1, 1)), Qt::KeepAspectRatio);
+        QRect target(QPoint(), size);
+        target.moveCenter(area.center());
+        return target;
+    }
+private:
+    ThumbnailView *mView;
+    bool mWhiteCards = true;
 };
 
 class BrowseGallerySurface : public QWidget
@@ -279,7 +304,9 @@ struct BrowseMainPagePrivate : public Ui_BrowseMainPage {
     KToggleAction *mSortDescendingAction = nullptr;
     KToggleAction *mShowHiddenFilesAction = nullptr;
     QActionGroup *mThumbnailDetailsActionGroup = nullptr;
-    PreviewItemDelegate *mDelegate = nullptr;
+    BrowsePreviewDelegate *mDelegate = nullptr;
+    ScrollEdgeFade *mTopFade = nullptr;
+    ScrollEdgeFade *mBottomFade = nullptr;
     bool mFullScreen = false;
     QLabel *mFolderTitle = nullptr;
     QLabel *mEmptyState = nullptr;
@@ -372,6 +399,8 @@ struct BrowseMainPagePrivate : public Ui_BrowseMainPage {
         mEmptyState->setForegroundRole(QPalette::PlaceholderText);
         mEmptyState->setAttribute(Qt::WA_TransparentForMouseEvents);
         mEmptyState->hide();
+        mTopFade = new ScrollEdgeFade(mThumbnailView, q, true, QStringLiteral("browse"));
+        mBottomFade = new ScrollEdgeFade(mThumbnailView, q, false, QStringLiteral("browse"));
         mFilterScroll = new QScrollArea(q); mFilterScroll->setObjectName(QStringLiteral("browseFilterScroll"));
         mFilterScroll->setFrameShape(QFrame::NoFrame); mFilterScroll->setWidgetResizable(true);
         mFilterScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -773,6 +802,17 @@ struct BrowseMainPagePrivate : public Ui_BrowseMainPage {
     void applyPalette(bool fullScreenmode)
     {
         q->setPalette(mGvCore->palette(GvCore::NormalPalette));
+        mDelegate->setWhiteCards(!fullScreenmode);
+        mTopFade->setActive(!fullScreenmode);
+        mBottomFade->setActive(!fullScreenmode);
+        const QString pillStyle = QStringLiteral(
+            "QToolButton { background: palette(base); border: 1px solid palette(mid);"
+            " border-radius: 17px; padding: 0 12px; }"
+            "QToolButton:hover { background: palette(alternate-base); }"
+            "QToolButton:pressed, QToolButton:focus { border-color: palette(highlight); }"
+            "QToolButton::menu-indicator { image: none; }");
+        for (auto button : {mSortButton, mDetailsButton, static_cast<QToolButton *>(mAddFilterButton)})
+            button->setStyleSheet(fullScreenmode ? QString() : pillStyle);
         auto viewPalette = mGvCore->palette(fullScreenmode ? GvCore::NormalPalette : GvCore::NormalViewPalette);
         {
             QColor surface = q->palette().color(QPalette::Button);

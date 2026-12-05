@@ -198,7 +198,6 @@ bool ThumbnailBarItemDelegate::eventFilter(QObject *, QEvent *event)
 void ThumbnailBarItemDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const
 {
     bool isSelected = option.state & QStyle::State_Selected;
-    bool isCurrent = d->mView->selectionModel()->currentIndex() == index;
     QPixmap thumbnailPix = d->mView->thumbnailForIndex(index);
     QSize thumbnailSize = thumbnailPix.size() / thumbnailPix.devicePixelRatio();
     QRect rect = option.rect;
@@ -206,13 +205,15 @@ void ThumbnailBarItemDelegate::paint(QPainter *painter, const QStyleOptionViewIt
     QStyleOptionViewItem opt = option;
     const QWidget *widget = opt.widget;
     QStyle *style = widget ? widget->style() : QApplication::style();
-    if (isSelected && !isCurrent) {
-        // Draw selected but not current item backgrounds with some transparency
-        // so that the current item stands out.
-        painter->setOpacity(.33);
+    if (isSelected) {
+        // Paint the whole thumbnail cell before the image. Generic item styles
+        // can limit selection to a text-sized band inside this custom delegate.
+        QColor accent = option.palette.color(QPalette::Highlight);
+        accent.setAlpha(255);
+        painter->fillRect(rect, accent);
+    } else {
+        style->drawControl(QStyle::CE_ItemViewItem, &opt, painter, widget);
     }
-    style->drawControl(QStyle::CE_ItemViewItem, &opt, painter, widget);
-    painter->setOpacity(1);
 
     // Draw thumbnail
     if (!thumbnailPix.isNull()) {
@@ -417,8 +418,9 @@ struct ThumbnailBarViewPrivate {
     void updateThumbnailSize()
     {
         QSizeDimension dimension = oppositeDimension();
-        int scrollBarSize = (scrollBar()->sizeHint().*dimension)();
-        int widgetSize = (q->size().*dimension)();
+        // Use the laid-out viewport: themed scrollbars can be thinner than
+        // their size hint, leaving an unpainted strip below the item cells.
+        int widgetSize = (q->viewport()->size().*dimension)();
 
         if (mRowCount > 1) {
             // Decrease widgetSize because otherwise the view sometimes wraps at
@@ -429,10 +431,10 @@ struct ThumbnailBarViewPrivate {
 
         int gridWidth, gridHeight;
         if (mOrientation == Qt::Horizontal) {
-            gridHeight = (widgetSize - scrollBarSize - 2 * q->frameWidth()) / mRowCount;
+            gridHeight = widgetSize / mRowCount;
             gridWidth = qRound(gridHeight * q->thumbnailAspectRatio());
         } else {
-            gridWidth = (widgetSize - scrollBarSize - 2 * q->frameWidth()) / mRowCount;
+            gridWidth = widgetSize / mRowCount;
             gridHeight = qRound(gridWidth / q->thumbnailAspectRatio());
         }
         if (q->thumbnailScaleMode() == ThumbnailView::ScaleToFit) {

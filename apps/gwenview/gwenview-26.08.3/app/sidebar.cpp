@@ -20,6 +20,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 #include "floatingsurface.h"
 #include "sidebar.h"
+#include "scrolledgefade.h"
 
 // Qt
 #include <QAction>
@@ -353,6 +354,8 @@ void SideBarPage::setEmptyMessage(const QString &message)
     scroll->viewport()->setAutoFillBackground(false);
     d->mStack->removeWidget(d->mContent);
     scroll->setPage(d->mContent);
+    new ScrollEdgeFade(scroll, this, true, objectName());
+    new ScrollEdgeFade(scroll, this, false, objectName());
     d->mContent->setAutoFillBackground(false);
     d->mContentPage = scroll;
     d->mStack->addWidget(scroll);
