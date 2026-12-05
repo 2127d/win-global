@@ -117,7 +117,7 @@ protected:
             p.setCompositionMode(QPainter::CompositionMode_Source); p.fillRect(mDialog->rect(), Qt::transparent);
             p.setCompositionMode(QPainter::CompositionMode_SourceOver);
             paintFloatingShadow(p, body(), Sequoia::SurfaceRadius, mDialog->palette(), true, 0.65);
-            paintPillSurface(p, body(), Sequoia::SurfaceRadius, mDialog->palette());
+            paintPillSurface(p, body(), Sequoia::SurfaceRadius, surfacePalette());
             return true;
         }
         if (event->type() == QEvent::WindowTitleChange) {
@@ -157,16 +157,33 @@ protected:
     }
 private:
     QRectF body() const { return QRectF(mDialog->rect()).adjusted(14, 14, -14, -18); }
+    QPalette surfacePalette()
+    {
+        const auto palette = mDialog->palette();
+        if (!mDialog->property("annotationEditorLayout").toBool()) return palette;
+        if (mSurfacePaletteKey != palette.cacheKey()) {
+            mSurfacePaletteKey = palette.cacheKey();
+            mSurfacePalette = palette;
+            // The editor's entire rounded shell, including toolbar backgrounds,
+            // uses the same opaque surface as its sidebar tool buttons.
+            QColor color = palette.color(QPalette::Base);
+            color.setAlpha(255);
+            mSurfacePalette.setColor(QPalette::Window, color);
+        }
+        return mSurfacePalette;
+    }
     void refreshBlur()
     {
         if (!mDialog->isVisible() || !mDialog->windowHandle() || !mDialog->windowHandle()->handle()) return;
         QPainterPath path; path.addRoundedRect(body(), Sequoia::SurfaceRadius, Sequoia::SurfaceRadius);
-        const QRegion region = mDialog->palette().color(QPalette::Window).alpha() < 255
+        const QRegion region = surfacePalette().color(QPalette::Window).alpha() < 255
             ? QRegion(path.toFillPolygon().toPolygon()) : QRegion(QRect(-1, -1, 1, 1));
         KWindowEffects::enableBlurBehind(mDialog->windowHandle(), true, region);
     }
     QDialog *mDialog;
     QWidget *mHeader;
     QLabel *mTitle;
+    QPalette mSurfacePalette;
+    qint64 mSurfacePaletteKey = 0;
 };
 }

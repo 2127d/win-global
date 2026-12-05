@@ -10,6 +10,7 @@
 #include <QDoubleSpinBox>
 #include <QFile>
 #include <QGraphicsDropShadowEffect>
+#include <QGraphicsView>
 #include <QHash>
 #include <QLabel>
 #include <QLayout>
@@ -399,6 +400,15 @@ private:
             for (auto child : menu->findChildren<QWidget *>()) if (!widgets.contains(child)) widgets.append(child);
         }
         for (auto widget : widgets) {
+            if (widget->inherits("kImageAnnotator::AnnotationView")) {
+                if (auto view = qobject_cast<QGraphicsView *>(widget)) {
+                    // Match the solid sidebar tool buttons. Keep this on the
+                    // view so the backdrop never becomes part of the image.
+                    QColor backdrop = widget->palette().color(QPalette::Base);
+                    backdrop.setAlpha(255);
+                    if (view->backgroundBrush() != QBrush(backdrop)) view->setBackgroundBrush(backdrop);
+                }
+            }
             if ((widget->inherits("kImageAnnotator::ListMenu") || widget->inherits("kColorPicker::PopupMenu")) && widget->layout()) {
                 // Match the native menu's shadow gutter and inner padding.
                 const int x = widget->style()->pixelMetric(QStyle::PM_MenuHMargin, nullptr, widget);
