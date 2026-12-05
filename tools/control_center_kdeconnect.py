@@ -2,6 +2,7 @@
 """Restyle the QML KDE Connect applet, retaining installed KDE Connect plugins."""
 from pathlib import Path
 import shutil
+from PySide6.QtCore import QLibraryInfo
 
 
 def style_kdeconnect(destination, source, replace):
@@ -20,4 +21,4 @@ def style_kdeconnect(destination, source, replace):
         if path.name != 'Preview.qml':
             shutil.copy2(path, directory / path.name)
     return [upstream / 'metadata.json', *sorted((upstream / 'contents/ui').glob('*.qml')),
-            Path('/usr/lib64/qt6/qml/org/kde/kdeconnect/libkdeconnectdeclarativeplugin.so')]
+            Path(QLibraryInfo.path(QLibraryInfo.QmlImportsPath)) / 'org/kde/kdeconnect/libkdeconnectdeclarativeplugin.so']

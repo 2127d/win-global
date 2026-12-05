@@ -129,7 +129,10 @@ def main():
             anchors.leftMargin: 28 * lockScreenUi.unit
             anchors.bottomMargin: 22 * lockScreenUi.unit""")
     screen_ui = replace_once(screen_ui, '        WallpaperFader {', '        SequoiaWallpaperFader {')
-    screen_ui = replace_once(screen_ui, '            Component.onCompleted: source = wallpaper',
+    wallpaper_binding = ('            Component.onCompleted: source = wallpaper'
+                         if '            Component.onCompleted: source = wallpaper' in screen_ui
+                         else '            source: wallpaper')
+    screen_ui = replace_once(screen_ui, wallpaper_binding,
                              '            source: lockScreenUi.wallpaperSource')
     # Plasma's shipped QML still names the pre-6.8 PAM delay API. Follow the
     # installed authenticator's current signal so retries are actually queued.

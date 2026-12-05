@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+from PySide6.QtCore import QLibraryInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory(prefix='sequoia-lock-test-') as temporary:
@@ -14,7 +15,10 @@ with tempfile.TemporaryDirectory(prefix='sequoia-lock-test-') as temporary:
     # MainBlock-only tests cannot catch a new property assigned by LockScreenUi.
     env = dict(os.environ, XDG_DATA_HOME=temporary, QT_QPA_PLATFORM='offscreen',
                QT_QUICK_BACKEND='software', QT_FORCE_STDERR_LOGGING='1')
-    greeter = subprocess.Popen(['/usr/libexec/kscreenlocker_greet', '--testing'],
+    greeter_path = next(path for path in (
+        Path(QLibraryInfo.path(QLibraryInfo.LibrariesPath)) / 'libexec/kscreenlocker_greet',
+        Path('/usr/libexec/kscreenlocker_greet')) if path.is_file())
+    greeter = subprocess.Popen([str(greeter_path), '--testing'],
                                env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     try:
         output, _ = greeter.communicate(timeout=5)
@@ -32,4 +36,5 @@ with tempfile.TemporaryDirectory(prefix='sequoia-lock-test-') as temporary:
                     .replace('ScreenLocker.Authenticator.Smartcard', '4'))
     shutil.copy2(ROOT / 'themes/lockscreen/tests/tst_unlock.qml', qml)
     env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_BACKEND='software', QT_FORCE_STDERR_LOGGING='1')
-    subprocess.run(['/usr/lib64/qt6/bin/qmltestrunner', '-input', str(qml / 'tst_unlock.qml')], env=env, check=True, timeout=45)
+    binaries = subprocess.check_output(['qtpaths6', '--query', 'QT_INSTALL_BINS'], text=True).strip()
+    subprocess.run([str(Path(binaries) / 'qmltestrunner'), '-input', str(qml / 'tst_unlock.qml')], env=env, check=True, timeout=45)

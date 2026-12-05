@@ -41,7 +41,7 @@ def style_bluetooth(destination, source, replace):
     path.write_text(text)
 
     path = directory / 'Toolbar.qml'
-    text = replace(path.read_text(), '''            checked: configMenu.status !== PlasmaExtras.Menu.Closed
+    menu = '''            checked: configMenu.status !== PlasmaExtras.Menu.Closed
             onToggled: checked ? configMenu.openRelative() : configMenu.close()
 
             PlasmaExtras.Menu {
@@ -52,13 +52,24 @@ def style_bluetooth(destination, source, replace):
                 PlasmaExtras.MenuItem {
                     action: toggleBadgeAction
                 }
-            }''', '''            checked: configMenu.visible
+            }'''
+    configure_item = '''                PlasmaExtras.MenuItem {
+                    action: configureAction
+                }
+'''
+    older_menu = menu.removesuffix('            }') + configure_item + '            }'
+    text = path.read_text()
+    actions = 'root.toggleBadgeAction'
+    if older_menu in text:
+        menu = older_menu
+        actions += ', root.configureAction'
+    text = replace(text, menu, '''            checked: configMenu.visible
             onToggled: checked ? configMenu.openFor(moreActionsButton) : configMenu.close()
 
             Details.DetailActionMenu {
                 id: configMenu
-                nativeActions: [root.toggleBadgeAction]
-            }''')
+                nativeActions: [@ACTIONS@]
+            }'''.replace('@ACTIONS@', actions))
     path.write_text(text)
 
     path = directory / 'MediaPlayerItem.qml'

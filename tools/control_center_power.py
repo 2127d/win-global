@@ -11,6 +11,12 @@ def style_power(destination, source, replace):
     path = directory / 'main.qml'
     text = replace(path.read_text(), '    id: batterymonitor\n',
                    '    id: batterymonitor\n    readonly property bool sequoiaFooterActions: true\n')
+    if 'onInhibitionAllowedRequested:' not in text:
+        text = replace(text, '        onInhibitionChangeRequested: inhibit => {',
+                       '        onInhibitionAllowedRequested: (name, reason, allowed) => {\n'
+                       '            inhibitionControl.setInhibitionAllowed(name, reason, allowed);\n'
+                       '        }\n\n'
+                       '        onInhibitionChangeRequested: inhibit => {')
     path.write_text(text)
     # Keep KDE's per-application allow/unblock behavior, reasons and lid warning.
     # The redesigned view supplies the manual control and its explanatory text.
@@ -23,7 +29,16 @@ def style_power(destination, source, replace):
     bottomPadding: detailsOnly ? 0 : 10
 ''')
     text = replace(text, '    background.visible: true', '    background.visible: !detailsOnly')
-    text = replace(text, '            id: inhibitionIcon\n', '            id: inhibitionIcon\n            visible: !root.detailsOnly\n')
+    if 'signal inhibitionAllowedRequested(' not in text:
+        text = replace(text, '    signal inhibitionChangeRequested(bool inhibit)',
+                       '    signal inhibitionChangeRequested(bool inhibit)\n'
+                       '    signal inhibitionAllowedRequested(string name, string reason, bool allowed)')
+        for allowed in ('false', 'true'):
+            text = replace(text, f'pmControl.setInhibitionAllowed(appName, reason, {allowed})',
+                           f'root.inhibitionAllowedRequested(appName, reason, {allowed})')
+    # Plasma 6.7 calls this icon "icon"; 6.8 gives it a specific id.
+    icon_id = 'inhibitionIcon' if '            id: inhibitionIcon\n' in text else 'icon'
+    text = replace(text, f'            id: {icon_id}\n', f'            id: {icon_id}\n            visible: !root.detailsOnly\n')
     text = replace(text, '                id: inhibitionSwitch\n', '                id: inhibitionSwitch\n                visible: !root.detailsOnly\n')
     text = replace(text, '                visible: root.isManuallyInhibited\n', '                visible: root.isManuallyInhibited && !root.detailsOnly\n')
     path.write_text(text)

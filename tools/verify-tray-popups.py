@@ -15,6 +15,8 @@ from widget_payload import module, NAMES
 ROOT = Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--folder',type=Path)
+parser.add_argument('--applets', default='volume,notifications,clipboard',
+                    help='Comma-separated Sequoia applets to open in the private panel')
 parser.add_argument('--child',type=Path,help=argparse.SUPPRESS)
 args=parser.parse_args()
 if args.child:
@@ -32,7 +34,7 @@ if args.child:
                  LD_PRELOAD=str(base/'probe.so'),SEQUOIA_TRAY_POPUP_TEST='1')
         with (base/'shell.log').open('w') as log:
             shell=subprocess.Popen(['plasmashell','--no-respawn'],env=env,stdout=log,stderr=log)
-            result=shell.wait(timeout=30)
+            result=shell.wait(timeout=75)
         output=(base/'shell.log').read_text()
         print(output[-14000:],flush=True)
         if result or 'PASS: repeated single-click' not in output: raise SystemExit(1)
@@ -62,15 +64,15 @@ with tempfile.TemporaryDirectory(prefix='sequoia-tray-popup-',ignore_cleanup_err
             if source.exists():
                 dest=base/'system'/source.relative_to('/');dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(source,dest)
     known=','.join([p.stem for p in plugin_dir.glob('*.so')]+list(NAMES))
-    enabled=','.join('org.sequoia.'+n for n in ('volume','notifications','clipboard'))
+    enabled=','.join('org.sequoia.'+n for n in args.applets.split(','))
     (base/'config/plasma-org.kde.plasma.desktop-appletsrc').write_text(
         '[Containments][1]\nplugin=org.kde.panel\nlocation=3\nformfactor=2\nlastScreen=0\n'
         '[Containments][1][General]\nAppletOrder=2\n'
         '[Containments][1][Applets][2]\nplugin=org.sequoia.systemtray\n'
-        '[Containments][1][Applets][2][General]\nknownItems='+known+'\nextraItems='+enabled+'\nshowAllItems=true\npin=false\n')
+        '[Containments][1][Applets][2][General]\nknownItems='+known+'\nextraItems='+enabled+'\nshownItems='+enabled+'\nshowAllItems=true\npin=false\n')
     (base/'config/plasmashellrc').write_text('[PlasmaViews][Panel 1]\nlengthMode=0\n[PlasmaViews][Panel 1][Defaults]\nthickness=40\n')
     (base/'config/kdeglobals').write_text('[KDE]\nwidgetStyle=Breeze\n[Icons]\nTheme=breeze\n')
-    flags=shlex.split(subprocess.check_output(['pkg-config','--cflags','--libs','Qt6Quick','Qt6Widgets','Qt6Test'],text=True))
+    flags=shlex.split(subprocess.check_output(['pkg-config','--cflags','--libs','Qt6Quick','Qt6Widgets','Qt6Test','Qt6DBus'],text=True))
     subprocess.run(['c++','-std=c++17','-shared','-fPIC',str(ROOT/'tools/verify-tray-popups.cpp'),'-o',str(base/'probe.so'),*flags],check=True)
     shutil.copy2('/usr/share/dbus-1/services/org.kde.ActivityManager.service',base/'services')
     bus=base/'bus.conf'
@@ -80,12 +82,13 @@ with tempfile.TemporaryDirectory(prefix='sequoia-tray-popup-',ignore_cleanup_err
         XDG_DATA_DIRS=str(base/'system/usr/share')+':/usr/share',
         QT_PLUGIN_PATH=str(base/'system'/plugin_dir.relative_to('/').parent.parent),
         QT_QPA_PLATFORM='offscreen',QT_QUICK_BACKEND='software',QT_STYLE_OVERRIDE='Fusion',
-        QT_QPA_PLATFORMTHEME='generic',QT_FORCE_STDERR_LOGGING='1',KWIN_COMPOSE='O2')
+        QT_QPA_PLATFORMTHEME='generic',QT_FORCE_STDERR_LOGGING='1',KWIN_COMPOSE='O2',
+        SEQUOIA_TEST_APPLETS=enabled)
     for key in ('DISPLAY','WAYLAND_DISPLAY','LD_PRELOAD'): env.pop(key,None)
     log=ROOT/'.staging/tray-popup-test.log'
     with log.open('w') as output:
         proc=subprocess.Popen(['dbus-run-session','--config-file='+str(bus),'--',sys.executable,str(Path(__file__).resolve()),'--child',str(base)],env=env,stdout=output,stderr=output,start_new_session=True)
-        try: result=proc.wait(timeout=45)
+        try: result=proc.wait(timeout=90)
         finally:
             try: os.killpg(proc.pid,signal.SIGTERM)
             except ProcessLookupError: pass
