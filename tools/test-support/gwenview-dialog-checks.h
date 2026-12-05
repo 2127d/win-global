@@ -471,6 +471,16 @@ static void verifyAnnotationTools(QDialog *dialog, const QString &output)
         }
     };
     QTest::qWait(150);
+    QAction *pointerTool = nullptr;
+    for (auto action : dialog->findChildren<QAction *>())
+        if (action->parent() && action->parent()->inherits("kImageAnnotator::ToolPicker")
+            && action->shortcut() == QKeySequence(Qt::Key_S)) pointerTool = action;
+    auto removalTools = dialog->findChild<QToolButton *>("annotationRemovalTools");
+    auto eraserTool = dialog->findChild<QAction *>("annotationEraser");
+    auto scissorsTool = dialog->findChild<QAction *>("annotationScissors");
+    require(pointerTool && pointerTool->isChecked() && removalTools && !removalTools->isChecked()
+            && eraserTool && eraserTool->isChecked() && scissorsTool,
+            "editor starts on Pointer with Eraser the inactive removal group default");
     require(dialog->grab().save(output+"/annotation-workspace.png"), "capture annotation workspace");
     check();
     dialog->resize(760, 560); QTest::qWait(150); check();
@@ -504,7 +514,7 @@ static void verifyAnnotationTools(QDialog *dialog, const QString &output)
                 && pixels.pixelColor(0, pixels.height()-1).alpha() < 32
                 && pixels.pixelColor(pixels.width()-1, pixels.height()-1).alpha() < 32,
                 "other toolbar menu corners are rounded");
-        require(pixels.pixelColor(2, pixels.height()/2).alpha() == 255, "toolbar menu body is opaque");
+        require(pixels.pixelColor(qRound(8*popup->devicePixelRatioF()), pixels.height()/2).alpha() == 255, "toolbar menu body is opaque");
     };
     QToolButton *fillButton = nullptr;
     for (auto button : dialog->findChildren<QToolButton *>()) {
@@ -517,6 +527,26 @@ static void verifyAnnotationTools(QDialog *dialog, const QString &output)
     bool fillInspected = false;
     auto inspectFill = [&] {
         require(fillMenu->isVisible(), "fill dropdown opens");
+        const int fillGap = fillMenu->mapToGlobal(QPoint(6,6)).y() - fillButton->mapToGlobal(QPoint(0,fillButton->height())).y();
+        require(fillGap >= 9 && fillGap <= 11, "raised toolbar dropdown has a ten-pixel visible gap");
+#ifdef GWENVIEW_NATIVE_MENU_INPUT
+        const auto nativeDialog = gwenviewNativeRect(dialog);
+        const qreal menuScale = dialog->devicePixelRatioF();
+        QRect nativeMenu;
+        for (const auto &entry : gwenviewNativeWindows()) {
+            const auto data = entry.toObject();
+            if (data["title"].toString().isEmpty()
+                && qAbs(data["width"].toDouble()-fillMenu->width()*menuScale) < 2
+                && qAbs(data["height"].toDouble()-fillMenu->height()*menuScale) < 2)
+                nativeMenu = QRect(qRound(data["x"].toDouble()),qRound(data["y"].toDouble()),qRound(data["width"].toDouble()),qRound(data["height"].toDouble()));
+        }
+        require(!nativeMenu.isEmpty(), "annotation dropdown is mapped by compositor");
+        const auto nativeFieldBottom = nativeDialog.y() + qRound(fillButton->mapTo(dialog,QPoint(0,fillButton->height())).y()*menuScale);
+        const int nativeGap = nativeMenu.y()+qRound(6*menuScale)-nativeFieldBottom;
+        fprintf(stderr,"ANNOTATION MENU GAP: %d px at scale %.2f\n",nativeGap,menuScale);
+        require(qAbs(nativeGap-qRound(10*menuScale)) <= 2, "native Wayland dropdown keeps the requested visible gap");
+        require(gwenviewCompositorCapture().save(output+"/annotation-dropdown-spacing.png"), "capture actual dropdown spacing and raised edges");
+#endif
         checkToolbarMenuShape(fillMenu);
         QWidget *fillRow = nullptr;
         for (auto row : fillMenu->findChildren<QWidget *>()) {
@@ -722,6 +752,42 @@ static void verifyAnnotationTools(QDialog *dialog, const QString &output)
     require(annotationCount() == originalItems && redoButton->isEnabled(), "toolbar undo removes drawing and enables redo");
     redoButton->click(); QTest::qWait(100);
     require(annotationCount() > originalItems, "toolbar redo restores drawing");
+    QGraphicsItem *lineItem = nullptr;
+    for (auto item : view->scene()->items())
+        if (auto object = item->toGraphicsObject(); object && object->inherits("kImageAnnotator::AbstractAnnotationItem")) { lineItem = item; break; }
+    require(lineItem, "find the drawn line for removal checks");
+    const auto middle = (from+to)/2;
+    const auto sceneMiddle = view->mapToScene(middle);
+    const auto originalShape = lineItem->shape();
+    require(originalShape.contains(lineItem->mapFromScene(sceneMiddle)), "drawn line covers eraser target");
+    removalTools->click(); QTest::qWait(80);
+    require(removalTools->isChecked() && canvas->property("annotationRemovalActive").toBool(), "main removal button activates its default eraser");
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, middle); QTest::qWait(80);
+    const auto erasedShape = lineItem->shape();
+    require(annotationCount() == originalItems+1 && !erasedShape.contains(lineItem->mapFromScene(sceneMiddle))
+            && erasedShape.contains(lineItem->mapFromScene(view->mapToScene(from+QPoint(10,4)))),
+            "eraser removes only part of a stroke and keeps its remaining ends");
+    require(dialog->grab().save(output+"/annotation-erased-stroke.png"), "capture partially erased stroke");
+    undoButton->click(); QTest::qWait(80);
+    require(lineItem->shape() == originalShape, "one undo restores eraser stroke");
+    redoButton->click(); QTest::qWait(80);
+    require(lineItem->shape() == erasedShape, "redo restores erased portion");
+    undoButton->click(); QTest::qWait(80);
+    auto removalMenu = removalTools->menu();
+    QTimer::singleShot(180, removalMenu, [&] {
+        require(removalMenu->isVisible(), "Removal Tools dropdown opens");
+        require(removalMenu->grab().save(output+"/annotation-removal-menu.png"), "capture Eraser and Scissors menu");
+        QTest::mouseClick(removalMenu, Qt::LeftButton, Qt::NoModifier, removalMenu->actionGeometry(scissorsTool).center());
+    });
+    removalTools->showMenu(); QTest::qWait(80);
+    require(removalTools->isChecked() && scissorsTool->isChecked(), "Scissors becomes active removal option");
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, middle); QTest::qWait(80);
+    require(annotationCount() == originalItems, "Scissors removes the entire clicked line");
+    for (auto item : baseItems) require(view->scene()->items().contains(item), "removal tools preserve the base image");
+    undoButton->click(); QTest::qWait(80);
+    require(annotationCount() == originalItems+1 && lineItem->shape() == originalShape, "one undo restores the whole cut line");
+    pen->trigger(); QTest::qWait(80);
+    require(!removalTools->isChecked() && !canvas->property("annotationRemovalActive").toBool(), "drawing tool exits removal mode");
     // Draw a second item, so Clear must remove the complete set in one step.
     QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, from + QPoint(0, 50));
     QMouseEvent secondMove(QEvent::MouseMove, to + QPoint(0, 50), view->viewport()->mapToGlobal(to + QPoint(0, 50)), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);

@@ -366,8 +366,11 @@ Install the dependencies listed by upstream CMake, including optional feature
 libraries to match the distribution build. This build retains Baloo, RAW, FITS,
 annotation, sharing, color management, and Wayland gesture support.
 The graphical installer's Gwenview selection installs these dependencies, including
-`kimageannotator-qt6-devel` and `kcolorpicker-qt6-devel` on Fedora. Both development
-packages are needed even when the corresponding runtime libraries are installed.
+`kcolorpicker-qt6-devel` on Fedora. Its development package is needed even when
+the runtime library is installed. The annotation engine is built from the private
+kImageAnnotator 0.7.0 source in `annotation-engine/` and linked into the private
+Gwenview library; the system annotation library is not changed. This enables
+per-element erasure with native undo, export and duplicate support.
 Builds use all available logical CPU cores by default; `BUILD_JOBS` can set an
 explicit positive job count.
 
@@ -640,3 +643,21 @@ reversible user override corrects the importer's upstream class to
 importer when relaunching from the taskbar. Both original desktop entries are
 preserved by the installation receipt; install/remove refreshes the live
 account's application cache.
+
+## Annotation removal tools
+
+The annotation editor opens on Pointer. The sidebar Removal Tools menu defaults
+to Eraser, which removes only the brushed portions of annotations and preserves
+the photograph underneath. The top toolbar exposes a 4–128 px brush size.
+Scissors removes the whole annotation clicked. Each brush gesture or cut is a
+single native undo operation; Escape cancels the current brush gesture. Erasure
+masks follow move/resize and are retained when duplicating an element.
+
+Dropdown surfaces retain their 5 px top-left / 12 px remaining corners, with
+supersampled edges, a soft shadow, a highlighted rim, and a 10 px visible gap.
+Qt Wayland receives the actual shadow margins and anchor to preserve that gap.
+
+Run `python3 tools/verify-annotation-removal.py` after building to check native
+image export, move/resize, copying, cancellation, misses, cuts and image/sticker
+erasure. The annotation GUI suite checks Pointer/default Eraser, menu selection,
+partial-stroke removal, Scissors and undo/redo with private compositor input.

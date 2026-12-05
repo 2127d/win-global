@@ -3,6 +3,7 @@
 #include "annotationicons.h"
 #include "annotationhistory.h"
 #include "annotationemojis.h"
+#include "annotationremoval.h"
 #include <lib/sequoiadesign.h>
 #include <QDialog>
 #include <QElapsedTimer>
@@ -137,6 +138,9 @@ inline void arrangeAnnotationEditor(QDialog *dialog)
     root->addWidget(workspace, 1);
     dialog->setMinimumSize(720, 520);
     dialog->resize(1100, 760);
+#ifdef KIMAGEANNOTATOR_FOUND
+    new AnnotationRemoval(annotator, itemContent);
+#endif
     QElapsedTimer profile; profile.start();
     new AnnotationEmojiPicker(annotator);
     if (qEnvironmentVariableIsSet("SEQUOIA_ANNOTATION_PROFILE")) fprintf(stderr, "ANNOTATION PROFILE emoji setup: %lld ms\n", static_cast<long long>(profile.elapsed()));

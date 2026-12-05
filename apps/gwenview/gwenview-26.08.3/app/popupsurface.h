@@ -37,13 +37,12 @@ inline void resetDropdownAnchor(QWidget *popup)
     window->setProperty("gwenviewDropdownAnchor", false);
 #endif
 }
-inline void positionDropdown(QWidget *popup, QWidget *field)
+inline void positionDropdown(QWidget *popup, QWidget *field, QMargins shadow = QMargins(14, 14, 14, 18), int gap = 6, bool beside = false)
 {
     // Anchor the visible material, rather than its invisible shadow margin.
-    const QRect body = popupBodyRect(popup).toRect();
+    const QRect body = popup->rect().marginsRemoved(shadow);
     const QRect anchor(field->mapToGlobal(QPoint()), field->size());
     const QRect available = field->screen()->availableGeometry();
-    constexpr int gap = 6;
 #if QT_CONFIG(wayland) && QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
     // Qt Wayland anchors menus to their parent control, overriding QWidget's
     // guessed global position. Describe the visible surface and anchor in the
@@ -53,16 +52,18 @@ inline void positionDropdown(QWidget *popup, QWidget *field)
         auto window = popup->windowHandle();
         if (auto native = window->nativeInterface<QNativeInterface::Private::QWaylandWindow>()) {
             window->setProperty("gwenviewDropdownAnchor", true);
-            native->setCustomMargins(QHighDpi::toNativePixels(QMargins(14, 14, 14, 18), window));
+            native->setCustomMargins(QHighDpi::toNativePixels(shadow, window));
             auto parent = window->transientParent();
             if (!parent) parent = field->window()->windowHandle();
             const QPoint origin = parent->mapFromGlobal(field->mapToGlobal(QPoint()));
-            window->setProperty("_q_waylandPopupAnchorRect", QHighDpi::toNativeLocalPosition(QRect(origin, field->size()).adjusted(0, -gap, 0, gap), parent));
-            window->setProperty("_q_waylandPopupAnchor", QVariant::fromValue(Qt::Edges(Qt::BottomEdge | (field->isRightToLeft() ? Qt::RightEdge : Qt::LeftEdge))));
-            window->setProperty("_q_waylandPopupGravity", QVariant::fromValue(Qt::Edges(Qt::BottomEdge | (field->isRightToLeft() ? Qt::LeftEdge : Qt::RightEdge))));
+            const QRect anchorRect = beside ? QRect(origin, field->size()).adjusted(-gap, 0, gap, 0)
+                                            : QRect(origin, field->size()).adjusted(0, -gap, 0, gap);
+            window->setProperty("_q_waylandPopupAnchorRect", QHighDpi::toNativeLocalPosition(anchorRect, parent));
+            window->setProperty("_q_waylandPopupAnchor", QVariant::fromValue(beside ? Qt::Edges(Qt::TopEdge | Qt::RightEdge) : Qt::Edges(Qt::BottomEdge | (field->isRightToLeft() ? Qt::RightEdge : Qt::LeftEdge))));
+            window->setProperty("_q_waylandPopupGravity", QVariant::fromValue(beside ? Qt::Edges(Qt::BottomEdge | Qt::RightEdge) : Qt::Edges(Qt::BottomEdge | (field->isRightToLeft() ? Qt::LeftEdge : Qt::RightEdge))));
             // Let the compositor flip above the field or slide within the
             // actual output, including desktops whose outputs have offsets.
-            window->setProperty("_q_waylandPopupConstraintAdjustment", 1u | 2u | 8u);
+            window->setProperty("_q_waylandPopupConstraintAdjustment", beside ? 1u | 2u | 4u : 1u | 2u | 8u);
         }
     }
 #endif
@@ -71,6 +72,12 @@ inline void positionDropdown(QWidget *popup, QWidget *field)
     if (y + body.bottom() > available.bottom()
         && anchor.top() - gap - body.height() >= available.top())
         y = anchor.top() - gap - body.height() - body.top();
+    if (beside) {
+        x = anchor.right() + 1 + gap - body.left();
+        y = anchor.top() - body.top();
+        if (x + popup->width() > available.right()+1)
+            x = anchor.left() - gap - body.width() - body.left();
+    }
     x = qBound(available.left(), x, qMax(available.left(), available.right() - popup->width() + 1));
     y = qBound(available.top(), y, qMax(available.top(), available.bottom() - popup->height() + 1));
     popup->move(x, y);

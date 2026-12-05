@@ -20,6 +20,9 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QScreen>
+#include "floatingsurface.h"
+#include "popupsurface.h"
 #include <QSpinBox>
 #include <QSvgRenderer>
 #include <QTimer>
@@ -63,6 +66,10 @@ protected:
                 if (auto button = qobject_cast<QToolButton *>(widget)) { paintColorButton(button); return true; }
             }
         }
+        if (event->type() == QEvent::Show && mTopMenus.contains(widget)) {
+            QPointer<QWidget> popup(widget);
+            QTimer::singleShot(0, this, [this, popup] { if (popup && popup->isVisible()) positionMenu(popup); });
+        }
         switch (event->type()) {
         case QEvent::Show:
         case QEvent::PaletteChange:
@@ -80,24 +87,66 @@ protected:
         return false;
     }
 private:
+    void positionMenu(QWidget *menu)
+    {
+        auto anchor = mMenuAnchors.value(menu);
+        if (!anchor || !anchor->isVisible()) return;
+        positionDropdown(menu, anchor, QMargins(6, 6, 6, 8), 10,
+                         menu->objectName() == QLatin1String("annotationRemovalMenu"));
+    }
     void paintToolbarMenu(QWidget *menu)
     {
-        const qreal w = menu->width(), h = menu->height();
-        const qreal radius = qMin(qreal(12), qMin(w, h)/2);
-        const qreal topLeft = qMin(qreal(5), qMin(w, h)/2);
-        QPainterPath surface;
-        surface.moveTo(topLeft, 0); surface.lineTo(w-radius, 0);
-        surface.quadTo(w, 0, w, radius);
-        surface.lineTo(w, h-radius); surface.quadTo(w, h, w-radius, h);
-        surface.lineTo(radius, h); surface.quadTo(0, h, 0, h-radius);
-        surface.lineTo(0, topLeft); surface.quadTo(0, 0, topLeft, 0);
-        surface.closeSubpath();
-        QPainter painter(menu); painter.setRenderHint(QPainter::Antialiasing);
-        painter.setCompositionMode(QPainter::CompositionMode_Source);
-        painter.fillRect(menu->rect(), Qt::transparent);
+        const QRectF bounds = QRectF(menu->rect()).adjusted(6, 6, -6, -8);
+        const qreal radius = qMin(qreal(12), qMin(bounds.width(), bounds.height())/2);
+        const qreal topLeft = qMin(qreal(5), radius);
+        auto shape = [radius, topLeft](const QRectF &r) {
+            QPainterPath path;
+            path.moveTo(r.left()+topLeft, r.top()); path.lineTo(r.right()-radius, r.top());
+            path.quadTo(r.right(), r.top(), r.right(), r.top()+radius);
+            path.lineTo(r.right(), r.bottom()-radius); path.quadTo(r.right(), r.bottom(), r.right()-radius, r.bottom());
+            path.lineTo(r.left()+radius, r.bottom()); path.quadTo(r.left(), r.bottom(), r.left(), r.bottom()-radius);
+            path.lineTo(r.left(), r.top()+topLeft); path.quadTo(r.left(), r.top(), r.left()+topLeft, r.top());
+            path.closeSubpath(); return path;
+        };
+        QPainter painter(menu);
+        painter.setCompositionMode(QPainter::CompositionMode_Source); painter.fillRect(menu->rect(), Qt::transparent);
         painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
         QColor color = menu->palette().color(QPalette::Window); color.setAlpha(255);
-        painter.fillPath(surface, color);
+        const bool dark = color.lightness() < 128;
+        const QString key = QStringLiteral("annotation-menu/%1/%2").arg(color.rgba()).arg(dark);
+        paintSmoothSurface(painter, menu->rect(), key, [&](QPainter &smooth) {
+            const auto surface = shape(bounds);
+            smooth.setBrush(Qt::NoBrush);
+            for (int spread = 6; spread >= 1; --spread) {
+                smooth.setPen(QPen(QColor(0, 0, 0, dark ? 9 : 6), spread*2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+                smooth.drawPath(shape(bounds.translated(0, 2)));
+            }
+            smooth.fillPath(surface, color);
+            QLinearGradient rim(bounds.topLeft(), bounds.bottomLeft());
+            rim.setColorAt(0, QColor(255, 255, 255, dark ? 65 : 170));
+            rim.setColorAt(0.4, QColor(255, 255, 255, dark ? 20 : 70));
+            rim.setColorAt(1, QColor(0, 0, 0, dark ? 100 : 45));
+            smooth.setPen(QPen(QBrush(rim), 1)); smooth.drawPath(shape(bounds.adjusted(.5, .5, -.5, -.5)));
+        });
+        // This menu uses QAction rows rather than the native pickers' child
+        // widgets. Paint their contents after replacing QMenu's surface.
+        if (menu->objectName() == QLatin1String("annotationRemovalMenu")) {
+            auto popup = qobject_cast<QMenu *>(menu);
+            painter.setRenderHint(QPainter::Antialiasing);
+            for (auto action : popup->actions()) {
+                const QRect row = popup->actionGeometry(action).adjusted(3, 0, -3, 0);
+                if (popup->activeAction() == action || action->isChecked()) {
+                    QColor accent = menu->palette().color(QPalette::Highlight); accent.setAlpha(36);
+                    painter.setPen(Qt::NoPen); painter.setBrush(accent);
+                    painter.drawRoundedRect(row, 7, 7);
+                }
+                action->icon().paint(&painter, QRect(row.left()+7, row.center().y()-10, 20, 20));
+                painter.setPen(menu->palette().color(QPalette::WindowText));
+                painter.drawText(row.adjusted(34, 0, -28, 0), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextHideMnemonic, action->text());
+                if (action->isChecked()) icon(QStringLiteral("check")).paint(&painter,
+                    QRect(row.right()-23, row.center().y()-8, 16, 16));
+            }
+        }
     }
     void softenButton(QAbstractButton *button)
     {
@@ -374,18 +423,32 @@ private:
         const QString key = QString::number(mDialog->palette().cacheKey()) + '/' + QString::number(mScale);
         if (key != mPaletteKey) { mIcons.clear(); mPaletteKey = key; }
         auto widgets = mDialog->findChildren<QWidget *>();
-        mTopMenus.clear();
+        mTopMenus.clear(); mMenuAnchors.clear();
+        for (auto action : mDialog->findChildren<QAction *>())
+            apply(action, action->property("annotationToolbarIcon").toString());
         if (auto top = mDialog->findChild<QWidget *>(QStringLiteral("annotationItemSettings"))) {
             for (auto button : top->findChildren<QToolButton *>())
-                if (button->menu()) mTopMenus.append(button->menu());
+                if (button->menu()) { mTopMenus.append(button->menu()); mMenuAnchors.insert(button->menu(), button); }
             for (auto combo : top->findChildren<QComboBox *>()) {
                 auto view = combo->view();
                 auto popup = view->window();
                 if (popup != mDialog) {
-                    mTopMenus.append(popup);
+                    mTopMenus.append(popup); mMenuAnchors.insert(popup, combo);
                     view->setFrameShape(QFrame::NoFrame);
                 }
             }
+        }
+        if (auto removal = mDialog->findChild<QToolButton *>(QStringLiteral("annotationRemovalTools"))) {
+            mTopMenus.append(removal->menu()); mMenuAnchors.insert(removal->menu(), removal);
+        }
+        for (auto menu : mTopMenus) {
+            if (!menu) continue;
+            if (auto layout = menu->layout()) {
+                if (!menu->property("annotationMenuMargins").isValid())
+                    menu->setProperty("annotationMenuMargins", QVariant::fromValue(layout->contentsMargins()));
+                const auto margins = menu->property("annotationMenuMargins").value<QMargins>();
+                layout->setContentsMargins(margins.left()+6, margins.top()+6, margins.right()+6, margins.bottom()+8);
+            } else menu->setContentsMargins(6, 6, 6, 8);
         }
         // kColorPicker 0.3 can create parentless menus. Discover them through
         // their buttons instead of changing the library's ownership.
@@ -413,7 +476,7 @@ private:
                 // Match the native menu's shadow gutter and inner padding.
                 const int x = widget->style()->pixelMetric(QStyle::PM_MenuHMargin, nullptr, widget);
                 const int y = widget->style()->pixelMetric(QStyle::PM_MenuVMargin, nullptr, widget);
-                widget->layout()->setContentsMargins(x, y, x, y);
+                widget->layout()->setContentsMargins(x+6, y+6, x+6, y+8);
                 widget->layout()->setSpacing(3);
             }
             if (widget->inherits("kImageAnnotator::ListMenuItem")) widget->clearMask();
@@ -484,6 +547,7 @@ private:
     QDialog *mDialog;
     QList<QPointer<QMenu>> mColorMenus;
     QList<QPointer<QWidget>> mTopMenus;
+    QHash<QWidget *, QPointer<QWidget>> mMenuAnchors;
     QHash<QString, QIcon> mIcons;
     QString mPaletteKey;
     qreal mScale = 1;

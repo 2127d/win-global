@@ -3,6 +3,7 @@
 <file>gwenviewui.rc</file>
 </qresource>
 <qresource prefix="/annotation-icons">
+<file alias="scissors.svg">annotation-icons/scissors.svg</file>
 <file alias="spin-down-dark.svg">annotation-icons/spin-down-dark.svg</file>
 <file alias="spin-up-dark.svg">annotation-icons/spin-up-dark.svg</file>
 <file alias="spin-down-light.svg">annotation-icons/spin-down-light.svg</file>
