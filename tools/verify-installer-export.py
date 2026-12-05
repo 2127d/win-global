@@ -51,6 +51,10 @@ def main():
         env['DBUS_SESSION_BUS_ADDRESS'] = 'unix:path=' + str(base / 'no-live-session')
         for name in ('DISPLAY', 'WAYLAND_DISPLAY', 'LD_PRELOAD', 'QT_PLUGIN_PATH', 'QML_IMPORT_PATH', 'PYTHONPATH'):
             env.pop(name, None)
+        # Native widget builds validate every generated popup payload, including
+        # the Union CSS tokens. This must also work without a complete checkout.
+        subprocess.run(['python3', str(project / 'tools/popup_components.py'), '--check'],
+                       cwd=base, env=env, check=True, timeout=30)
         for script in ('verify-clone-sources.py', 'verify-tray-compatibility.py', 'verify-tray-details-compatibility.py', 'verify-spectacle-pacing.py', 'verify-gtk-icons.py', 'verify-theme-installer.py', 'verify-installer-gui.py',
                        'verify-uninstaller-gui.py', 'verify-desktop-layout.py', 'verify-layout-launchers.py'):
             subprocess.run(['python3', str(project / 'tools' / script)], cwd=base,
