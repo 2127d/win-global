@@ -24,6 +24,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 // Qt
 #include <QAction>
+#include <QActionGroup>
 #include <QIcon>
 #include <QLabel>
 #include <QTextLayout>
@@ -41,9 +42,13 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 // KF
 #include <KIconLoader>
+#include <KConfigGroup>
+#include <KSharedConfig>
+#include <KLocalizedString>
 
 // Local
 #include <lib/gwenviewconfig.h>
+#include <lib/flowlayout.h>
 #include <lib/signalblocker.h>
 
 namespace Gwenview
@@ -61,10 +66,19 @@ public:
         setMouseTracking(true);
     }
 
-    QSize sizeHint() const override { return QSize(220, heightForWidth(220)); }
-    QSize minimumSizeHint() const override { return QSize(64, 40); }
+    bool gridMode() const { return toolButtonStyle() == Qt::ToolButtonIconOnly; }
+    void setGridMode(bool grid)
+    {
+        setToolButtonStyle(grid ? Qt::ToolButtonIconOnly : Qt::ToolButtonTextBesideIcon);
+        if (grid) setFixedSize(52, 52);
+        else { setMinimumSize(0, 0); setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX); }
+        updateGeometry(); update();
+    }
+    QSize sizeHint() const override { return gridMode() ? QSize(52, 52) : QSize(220, heightForWidth(220)); }
+    QSize minimumSizeHint() const override { return gridMode() ? QSize(52, 52) : QSize(64, 40); }
     int heightForWidth(int width) const override
     {
+        if (gridMode()) return 52;
         return qMax(40, qCeil(textLayout(nullptr, qMax(16, width - 52))) + 20);
     }
 
@@ -75,6 +89,8 @@ protected:
         const auto group = isEnabled() ? QPalette::Active : QPalette::Disabled;
         const QColor ink = palette().color(group, QPalette::WindowText);
         QColor accent = palette().color(QPalette::Active, QPalette::Highlight);
+        p.setPen(Qt::NoPen); p.setBrush(palette().color(QPalette::Base));
+        p.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), Sequoia::RowRadius, Sequoia::RowRadius);
         if (underMouse() || isDown() || isChecked() || hasFocus()) {
             QColor fill = accent; fill.setAlpha(isDown() ? 38 : 18);
             p.setBrush(fill);
@@ -82,15 +98,18 @@ protected:
             p.setPen(QPen(accent, hasFocus() ? 1.5 : 1));
             p.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), Sequoia::RowRadius, Sequoia::RowRadius);
         }
-        QPixmap pix = icon().pixmap(QSize(18, 18), devicePixelRatioF());
+        const int iconSide = gridMode() ? 24 : 18;
+        QPixmap pix = icon().pixmap(QSize(iconSide, iconSide), devicePixelRatioF());
         if (!pix.isNull()) {
             QPainter tint(&pix); tint.setCompositionMode(QPainter::CompositionMode_SourceIn);
             tint.fillRect(pix.rect(), ink); tint.end();
-            p.drawPixmap(QRect(10, (height() - 18) / 2, 18, 18), pix);
+            p.drawPixmap(QRect(gridMode() ? (width()-iconSide)/2 : 10, (height()-iconSide)/2, iconSide, iconSide), pix);
         }
         p.setPen(ink);
-        p.save(); p.translate(38, (height() - textLayout(nullptr, qMax(16, width() - 52))) / 2);
-        textLayout(&p, qMax(16, width() - 52)); p.restore();
+        if (!gridMode()) {
+            p.save(); p.translate(38, (height() - textLayout(nullptr, qMax(16, width() - 52))) / 2);
+            textLayout(&p, qMax(16, width() - 52)); p.restore();
+        }
         if (menu()) {
             p.setPen(QPen(ink, 1.3, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
             const QPointF c(width() - 9, height() / 2.0);
@@ -155,6 +174,7 @@ private:
 struct SideBarGroupPrivate {
     QFrame *mContainer = nullptr;
     QLabel *mTitleLabel = nullptr;
+    bool mGridMode = false;
 };
 
 SideBarGroup::SideBarGroup(const QString &title)
@@ -181,6 +201,7 @@ SideBarGroup::SideBarGroup(const QString &title)
 
 void SideBarGroup::paintEvent(QPaintEvent *)
 {
+    if (property("toolsSection").toBool()) return;
     QPainter p(this); p.setRenderHint(QPainter::Antialiasing);
     QColor edge = Sequoia::border(palette());
     QColor fill = palette().color(QPalette::Base);
@@ -196,7 +217,23 @@ SideBarGroup::~SideBarGroup()
 void SideBarGroup::addWidget(QWidget *widget)
 {
     widget->setParent(d->mContainer);
+    if (auto button = dynamic_cast<SideBarButton *>(widget)) button->setGridMode(d->mGridMode);
     d->mContainer->layout()->addWidget(widget);
+}
+
+void SideBarGroup::setGridMode(bool grid)
+{
+    if (d->mGridMode == grid) return;
+    d->mGridMode = grid;
+    QList<QWidget *> widgets;
+    auto old = d->mContainer->layout();
+    while (auto item = old->takeAt(0)) { if (item->widget()) widgets.append(item->widget()); delete item; }
+    delete old;
+    QLayout *rows = grid ? static_cast<QLayout *>(new FlowLayout(d->mContainer, 0, 6))
+                        : static_cast<QLayout *>(new QVBoxLayout(d->mContainer));
+    rows->setContentsMargins(0, 0, 0, 0); rows->setSpacing(6);
+    for (auto widget : widgets) addWidget(widget);
+    layout()->invalidate(); updateGeometry();
 }
 
 void SideBarGroup::clear()
@@ -208,9 +245,10 @@ void SideBarGroup::clear()
     }
 
     d->mContainer = new QFrame(this);
-    auto containerLayout = new QVBoxLayout(d->mContainer);
+    QLayout *containerLayout = d->mGridMode ? static_cast<QLayout *>(new FlowLayout(d->mContainer, 0, 6))
+                                         : static_cast<QLayout *>(new QVBoxLayout(d->mContainer));
     containerLayout->setContentsMargins(0, 0, 0, 0);
-    containerLayout->setSpacing(2);
+    containerLayout->setSpacing(d->mGridMode || property("toolsSection").toBool() ? 6 : 2);
 
     layout()->addWidget(d->mContainer);
 }
@@ -226,6 +264,7 @@ void SideBarGroup::addAction(QAction *action)
         QString tip = action->toolTip();
         if (!action->shortcut().isEmpty()) tip += QStringLiteral(" (%1)").arg(action->shortcut().toString(QKeySequence::NativeText));
         button->setToolTip(tip);
+        button->setAccessibleName(action->text().remove(QLatin1Char('&')));
         button->updateGeometry();
     };
     connect(action, &QAction::changed, button, refresh); refresh();
@@ -275,6 +314,24 @@ private:
 };
 
 //- SideBarPage ----------------------------------------------------------------
+class ToolsViewMenuButton : public QToolButton
+{
+public:
+    using QToolButton::QToolButton;
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter painter(this); painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(Qt::NoPen);
+        if (underMouse() || isDown() || hasFocus()) {
+            painter.setBrush(Sequoia::alpha(palette().color(QPalette::Highlight), .15));
+            painter.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), 12, 12);
+        }
+        painter.setBrush(palette().color(QPalette::ButtonText));
+        for (int offset : {-5, 0, 5}) painter.drawEllipse(QRectF(rect()).center()+QPointF(0, offset), 1.4, 1.4);
+    }
+};
+
 struct SideBarPagePrivate {
     QIcon mIcon;
     QString mTitle;
@@ -283,6 +340,8 @@ struct SideBarPagePrivate {
     QWidget *mContent = nullptr;
     QWidget *mContentPage = nullptr;
     QWidget *mEmpty = nullptr;
+    QMenu *mToolsMenu = nullptr;
+    bool mToolsGrid = false;
 };
 
 SideBarPage::SideBarPage(const QIcon &icon, const QString &title)
@@ -320,6 +379,23 @@ const QString &SideBarPage::title() const
 void SideBarPage::addWidget(QWidget *widget)
 {
     d->mLayout->addWidget(widget);
+    if (objectName() == QLatin1String("operations")) {
+        if (auto group = qobject_cast<SideBarGroup *>(widget)) {
+            group->setProperty("toolsSection", true);
+            group->layout()->setContentsMargins(4, 0, 4, 0);
+            group->setGridMode(d->mToolsGrid);
+            group->update();
+        }
+    }
+}
+
+void SideBarPage::setToolsGridMode(bool grid)
+{
+    d->mToolsGrid = grid;
+    setProperty("toolsGridMode", grid);
+    for (auto group : d->mContent->findChildren<SideBarGroup *>()) group->setGridMode(grid);
+    KConfigGroup config(KSharedConfig::openConfig(), QStringLiteral("Sidebar"));
+    config.writeEntry("ToolsGridView", grid); config.sync();
 }
 
 void SideBarPage::addStretch()
@@ -337,11 +413,41 @@ void SideBarPage::setEmptyMessage(const QString &message)
     if (d->mEmpty) return;
     d->mLayout->setContentsMargins(8, 8, 8, 12);
     d->mLayout->setSpacing(14);
-    auto makeHeading = [this](QWidget *parent) {
+    if (objectName() == QLatin1String("operations")) {
+        d->mToolsGrid = KConfigGroup(KSharedConfig::openConfig(), QStringLiteral("Sidebar")).readEntry("ToolsGridView", false);
+        setProperty("toolsGridMode", d->mToolsGrid);
+        d->mToolsMenu = new QMenu(this); d->mToolsMenu->setObjectName(QStringLiteral("toolsViewMenu"));
+        auto choices = new QActionGroup(d->mToolsMenu); choices->setExclusive(true);
+        for (bool grid : {false, true}) {
+            auto action = d->mToolsMenu->addAction(QIcon::fromTheme(grid ? QStringLiteral("view-grid") : QStringLiteral("view-list-details")), grid ? i18n("Grid") : i18n("List"));
+            action->setObjectName(grid ? QStringLiteral("toolsGridView") : QStringLiteral("toolsListView"));
+            action->setCheckable(true); choices->addAction(action); action->setChecked(grid == d->mToolsGrid);
+            connect(action, &QAction::triggered, this, [this, grid] { setToolsGridMode(grid); });
+        }
+    }
+    auto makeHeading = [this](QWidget *parent) -> QWidget * {
         auto heading = new QLabel(d->mTitle, parent);
         QFont font = heading->font(); font.setBold(true); heading->setFont(font);
         heading->setWordWrap(true);
-        return heading;
+        if (!d->mToolsMenu) return heading;
+        auto header = new QWidget(parent); auto column = new QVBoxLayout(header);
+        column->setContentsMargins(0, 0, 0, 0); column->setSpacing(8);
+        auto row = new QHBoxLayout;
+        column->addLayout(row);
+        row->setContentsMargins(0, 0, 0, 0); row->addWidget(heading, 1);
+        auto more = new ToolsViewMenuButton(header);
+        more->setObjectName(parent == d->mContent ? QStringLiteral("toolsViewMenuButton") : QStringLiteral("toolsEmptyViewMenuButton"));
+        more->setFixedSize(28, 28); more->setFocusPolicy(Qt::StrongFocus);
+        more->setToolTip(i18n("Tools view options")); more->setAccessibleName(more->toolTip());
+        more->setPopupMode(QToolButton::InstantPopup); more->setMenu(d->mToolsMenu);
+        row->addWidget(more);
+        auto separator = new QFrame(header);
+        separator->setObjectName(QStringLiteral("toolsHeaderSeparator"));
+        separator->setFixedHeight(1);
+        separator->setAutoFillBackground(true);
+        separator->setBackgroundRole(QPalette::Mid);
+        column->addWidget(separator);
+        return header;
     };
     d->mLayout->insertWidget(0, makeHeading(d->mContent));
     // Keep lengthy information and tool lists inside the page, above the footer.

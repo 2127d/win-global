@@ -41,6 +41,7 @@ public:
     void addWidget(QWidget *);
     void addAction(QAction *);
     void clear();
+    void setGridMode(bool);
 
 protected:
     void paintEvent(QPaintEvent *) override;
@@ -67,6 +68,7 @@ public:
 
 private:
     SideBarPagePrivate *const d;
+    void setToolsGridMode(bool);
 };
 
 struct SideBarTabBarPrivate;

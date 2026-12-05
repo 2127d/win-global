@@ -491,10 +491,30 @@ static void verifyAnnotationTools(QDialog *dialog, const QString &output)
     for (auto candidate : canvas->findChildren<QGraphicsView *>())
         if (candidate->inherits("kImageAnnotator::AnnotationView") && candidate->isVisible()) view = candidate;
     require(view && view->scene(), "native annotation canvas remains visible");
+    auto fitImage = dialog->findChild<QAction *>("annotationFitImage");
+    require(fitImage, "annotation Fit action remains available");
+    const QSize beforeFit = dialog->size();
+    const int beforeFitItems = view->scene()->items().size();
+    fitImage->trigger(); QTest::qWait(200); check();
+    require(dialog->height() < beforeFit.height()-30, "Fit shrinks the editor around the fitted landscape image");
+    const QSize fittedWindow = dialog->size();
+    const QSizeF fittedImage = view->transform().mapRect(view->sceneRect()).size();
+    require(fittedImage.width() <= view->viewport()->width()+1 && fittedImage.height() <= view->viewport()->height()+1,
+            "window fitting preserves the whole visible image");
+    require(view->scene()->items().size() == beforeFitItems, "window fitting preserves annotation content");
+    require(dialog->grab().save(output+"/annotation-fit-window.png"), "capture fitted editor window");
+    fitImage->trigger(); QTest::qWait(200);
+    require(qAbs(dialog->width()-fittedWindow.width()) <= 2 && qAbs(dialog->height()-fittedWindow.height()) <= 2,
+            "repeating Fit keeps a stable window size");
+    dialog->resize(beforeFit); QTest::qWait(150);
     QSpinBox *zoom = nullptr;
     for (auto spin : dialog->findChildren<QSpinBox *>())
         if (spin->parentWidget()->inherits("kImageAnnotator::ZoomPicker")) zoom = spin;
     require(zoom, "annotation zoom field remains available");
+    // Fit can produce a fractional scale; reset before testing fixed 10% steps.
+    for (auto action : zoom->parentWidget()->findChildren<QAction *>())
+        if (action->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_0)) action->trigger();
+    QTest::qWait(80);
     const int originalZoom = zoom->value();
     QTest::mouseClick(zoom, Qt::LeftButton, Qt::NoModifier, QPoint(zoom->width()-11, 8)); QTest::qWait(80);
     require(zoom->value() == originalZoom + zoom->singleStep(), "borderless zoom up arrow increments value");
@@ -517,6 +537,15 @@ static void verifyAnnotationTools(QDialog *dialog, const QString &output)
                 "other toolbar menu corners are rounded");
         require(pixels.pixelColor(qRound(8*popup->devicePixelRatioF()), pixels.height()/2).alpha() == 255, "toolbar menu body is opaque");
     };
+    QToolButton *effectButton = nullptr;
+    for (auto button : bottom->findChildren<QToolButton *>())
+        if (button->menu() && button->parentWidget()->inherits("kImageAnnotator::ImageEffectPicker")) effectButton = button;
+    require(effectButton, "bottom image-effect dropdown exists");
+    auto effectMenu = effectButton->menu();
+    effectMenu->popup(effectButton->mapToGlobal(QPoint(0,effectButton->height()))); QTest::qWait(100);
+    checkToolbarMenuShape(effectMenu);
+    require(effectMenu->grab().save(output+"/annotation-bottom-menu.png"), "capture matching bottom toolbar menu");
+    effectMenu->close();
     QToolButton *fillButton = nullptr;
     for (auto button : dialog->findChildren<QToolButton *>()) {
         if (button->parentWidget()->inherits("kImageAnnotator::ToolPicker"))

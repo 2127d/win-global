@@ -17,6 +17,7 @@
 #include <QPainterPath>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QScreen>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -40,6 +41,36 @@ protected:
         fill.setAlpha(255); painter.fillPath(shape, fill);
     }
 };
+
+inline void connectAnnotationFit(QDialog *dialog, QWidget *settings, QWidget *canvas)
+{
+    for (auto action : settings->findChildren<QAction *>()) {
+        if (!action->parent() || !action->parent()->inherits("kImageAnnotator::ZoomPicker")
+            || action->shortcut() != QKeySequence(Qt::CTRL | Qt::Key_F)) continue;
+        action->setObjectName(QStringLiteral("annotationFitImage"));
+        QObject::connect(action, &QAction::triggered, dialog, [dialog, canvas] {
+            // Run after the native Fit action has updated the image transform.
+            QTimer::singleShot(0, dialog, [dialog, canvas] {
+                QGraphicsView *view = nullptr;
+                for (auto candidate : canvas->findChildren<QGraphicsView *>())
+                    if (candidate->inherits("kImageAnnotator::AnnotationView")) view = candidate;
+                if (!view || !view->scene() || view->sceneRect().isEmpty()) return;
+                const QSizeF image = view->transform().mapRect(view->sceneRect()).size();
+                const QSize chrome = dialog->size() - view->viewport()->size();
+                const QRect available = dialog->screen()->availableGeometry().adjusted(12, 12, -12, -12);
+                QSize target(qCeil(image.width()) + chrome.width() + 4, qCeil(image.height()) + chrome.height() + 4);
+                target = target.boundedTo(dialog->size());
+                target = target.expandedTo(dialog->minimumSize().expandedTo(dialog->minimumSizeHint())).boundedTo(available.size());
+                QRect bounds(QPoint(), target); bounds.moveCenter(dialog->geometry().center());
+                bounds.moveLeft(qBound(available.left(), bounds.left(), available.right()-target.width()+1));
+                bounds.moveTop(qBound(available.top(), bounds.top(), available.bottom()-target.height()+1));
+                if (dialog->isMaximized()) dialog->showNormal();
+                dialog->setGeometry(bounds);
+                QTimer::singleShot(0, dialog, [view] { view->centerOn(view->sceneRect().center()); });
+            });
+        });
+    }
+}
 
 // Keep every native control and signal connection. Only the dock contents move;
 // the annotator still owns its canvas, editing modes, undo stack and image data.
@@ -139,8 +170,9 @@ inline void arrangeAnnotationEditor(QDialog *dialog)
     bottom->addWidget(buttons);
     column->addWidget(footer);
     root->addWidget(workspace, 1);
-    dialog->setMinimumSize(720, 520);
+    dialog->setMinimumSize(400, 320);
     dialog->resize(1100, 760);
+    connectAnnotationFit(dialog, generalContent, annotator);
 #ifdef KIMAGEANNOTATOR_FOUND
     new AnnotationRemoval(annotator, itemContent);
 #endif

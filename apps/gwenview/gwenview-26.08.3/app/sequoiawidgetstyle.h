@@ -3,12 +3,30 @@
 #include <lib/sequoiadesign.h>
 #include <QAbstractButton>
 #include <QApplication>
+#include <QGraphicsDropShadowEffect>
+#include <QPointer>
+#include <QTimer>
 #include <QPainter>
 #include <QProxyStyle>
 #include <QStyleOption>
 #include <QVariantAnimation>
 
 namespace Gwenview {
+inline bool isDockedStatusControl(const QWidget *widget)
+{
+    for (auto ancestor = widget; ancestor && !ancestor->isWindow(); ancestor = ancestor->parentWidget())
+        if (ancestor->objectName() == QLatin1String("imageToolbarControls"))
+            return ancestor->property("gwenviewDockedControls").toBool();
+    return false;
+}
+inline bool isMainToolbar(const QWidget *widget)
+{
+    return widget && widget->inherits("QToolBar") && widget->objectName() == QLatin1String("mainToolBar");
+}
+inline bool isMainToolbarButton(const QWidget *widget)
+{
+    return widget && widget->inherits("QToolButton") && isMainToolbar(widget->parentWidget());
+}
 class ControlFeedback : public QObject
 {
 public:
@@ -21,6 +39,7 @@ public:
             mValue = value.toReal(); mWidget->update();
         });
         widget->setAttribute(Qt::WA_Hover); widget->installEventFilter(this);
+        scheduleShadowUpdate();
     }
     qreal value() const { return mValue; }
 protected:
@@ -35,9 +54,39 @@ protected:
                 mAnimation->setStartValue(mValue); mAnimation->setEndValue(target); mAnimation->start();
             }
         }
+        if (event->type() == QEvent::Show || event->type() == QEvent::ParentChange
+            || event->type() == QEvent::StyleChange || event->type() == QEvent::PaletteChange
+            || event->type() == QEvent::ScreenChangeInternal || event->type() == QEvent::DevicePixelRatioChange)
+            scheduleShadowUpdate();
         return false;
     }
 private:
+    void scheduleShadowUpdate()
+    {
+        if (mShadowPending) return;
+        mShadowPending = true;
+        QTimer::singleShot(0, this, [this] {
+            mShadowPending = false;
+            const bool raised = (mWidget->inherits("QToolButton") || mWidget->inherits("QComboBox"))
+                && (isMainToolbarButton(mWidget) || isDockedStatusControl(mWidget));
+            if (raised && !mShadow && !mWidget->graphicsEffect()) {
+                mShadow = new QGraphicsDropShadowEffect(mWidget);
+                mShadow->setObjectName(QStringLiteral("viewerControlShadow"));
+                mWidget->setGraphicsEffect(mShadow);
+            }
+            if (!mShadow) return;
+            mShadow->setEnabled(raised);
+            if (!raised) return; // Floating groups already paint their own shadows.
+            // Match the annotation editor's broad, faint halo, in device pixels.
+            const qreal scale = mWidget->devicePixelRatioF();
+            const bool dark = mWidget->palette().color(QPalette::Window).lightness() < 128;
+            mShadow->setBlurRadius(18 * scale);
+            mShadow->setOffset(0, .5 * scale);
+            mShadow->setColor(QColor(0, 0, 0, dark ? 40 : 22));
+        });
+    }
+    QPointer<QGraphicsDropShadowEffect> mShadow;
+    bool mShadowPending = false;
     QWidget *mWidget;
     QVariantAnimation *mAnimation;
     qreal mValue = 0;
@@ -206,21 +255,6 @@ public:
         QProxyStyle::drawComplexControl(control, option, painter, widget);
     }
 private:
-    static bool isDockedStatusControl(const QWidget *widget)
-    {
-        for (auto ancestor = widget; ancestor && !ancestor->isWindow(); ancestor = ancestor->parentWidget())
-            if (ancestor->objectName() == QLatin1String("imageToolbarControls"))
-                return ancestor->property("gwenviewDockedControls").toBool();
-        return false;
-    }
-    static bool isMainToolbar(const QWidget *widget)
-    {
-        return widget && widget->inherits("QToolBar") && widget->objectName() == QLatin1String("mainToolBar");
-    }
-    static bool isMainToolbarButton(const QWidget *widget)
-    {
-        return widget && widget->inherits("QToolButton") && isMainToolbar(widget->parentWidget());
-    }
     void panel(const QStyleOption *option, QPainter *painter, const QWidget *widget, bool field, bool flat = false, bool primary = false) const
     {
         const bool toolbarPill = isMainToolbarButton(widget) || isDockedStatusControl(widget);
@@ -231,18 +265,22 @@ private:
         if (widget) if (auto feedback = static_cast<ControlFeedback *>(widget->findChild<QObject *>(QStringLiteral("sequoiaControlFeedback"), Qt::FindDirectChildrenOnly))) hover = feedback->value();
         const auto palette = option->palette;
         QColor fill = field || toolbarPill ? palette.color(QPalette::Base) : palette.color(QPalette::Window);
-        if (toolbarPill) fill.setAlpha(255);
+        if (toolbarPill) {
+            fill = palette.color(QPalette::Button);
+            fill.setAlpha(255);
+        }
         if (flat) fill = Qt::transparent;
         const QColor ink = palette.color(QPalette::WindowText);
         if (selected) fill = Sequoia::tint(palette.color(QPalette::Window), palette.color(QPalette::Highlight), 0.16);
         else if (flat) fill = Sequoia::alpha(ink, pressed ? 0.14 : 0.08 * hover);
         else fill = Sequoia::tint(fill, ink, pressed ? 0.10 : 0.04 * hover);
-        if (!enabled) fill.setAlphaF(fill.alphaF() * 0.55);
         const bool focus = enabled && (option->state & State_HasFocus);
+        if (toolbarPill && focus) fill = Sequoia::tint(fill, palette.color(QPalette::Highlight), 0.18);
+        if (!enabled) fill.setAlphaF(fill.alphaF() * 0.55);
         const QRectF rect = QRectF(option->rect).adjusted(1, 1, -1, -1);
         const qreal radius = toolbarPill ? rect.height()/2 : qMin(Sequoia::ControlRadius, rect.height()/2);
         painter->save(); painter->setRenderHint(QPainter::Antialiasing);
-        painter->setPen(focus ? QPen(palette.color(QPalette::Highlight), 2) : flat ? QPen(Qt::NoPen) : QPen(Sequoia::border(palette), 1));
+        painter->setPen(toolbarPill ? QPen(Qt::NoPen) : focus ? QPen(palette.color(QPalette::Highlight), 2) : flat ? QPen(Qt::NoPen) : QPen(Sequoia::border(palette), 1));
         painter->setBrush(fill); painter->drawRoundedRect(rect, radius, radius); painter->restore();
     }
 };

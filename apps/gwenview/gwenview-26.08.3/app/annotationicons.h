@@ -62,7 +62,7 @@ protected:
         // Replace only custom painting; native widgets still own all input,
         // selected values, signals and the custom-color dialog.
         if (event->type() == QEvent::Paint) {
-            if (mTopMenus.contains(widget)) { paintToolbarMenu(widget); return true; }
+            if (mToolbarMenus.contains(widget)) { paintToolbarMenu(widget); return true; }
             if (widget->inherits("kColorPicker::KColorPicker"))
                 if (auto button = qobject_cast<QToolButton *>(widget)) roundColorPreview(button);
             if (widget->inherits("kImageAnnotator::ListMenuItem") && paintMenuRow(widget)) return true;
@@ -70,7 +70,7 @@ protected:
                 if (auto button = qobject_cast<QToolButton *>(widget)) { paintColorButton(button); return true; }
             }
         }
-        if (event->type() == QEvent::Show && mTopMenus.contains(widget)) {
+        if (event->type() == QEvent::Show && mToolbarMenus.contains(widget)) {
             QPointer<QWidget> popup(widget);
             QTimer::singleShot(0, this, [this, popup] { if (popup && popup->isVisible()) positionMenu(popup); });
         }
@@ -427,22 +427,24 @@ private:
         const QString key = QString::number(mDialog->palette().cacheKey()) + '/' + QString::number(mScale);
         if (key != mPaletteKey) { mIcons.clear(); mPaletteKey = key; }
         auto widgets = mDialog->findChildren<QWidget *>();
-        mTopMenus.clear(); mMenuAnchors.clear();
+        mToolbarMenus.clear(); mMenuAnchors.clear();
         for (auto action : mDialog->findChildren<QAction *>())
             apply(action, action->property("annotationToolbarIcon").toString());
-        if (auto top = mDialog->findChild<QWidget *>(QStringLiteral("annotationItemSettings"))) {
+        for (const auto name : {QStringLiteral("annotationItemSettings"), QStringLiteral("annotationBottomSettings")}) {
+            auto top = mDialog->findChild<QWidget *>(name);
+            if (!top) continue;
             for (auto button : top->findChildren<QToolButton *>())
-                if (button->menu()) { mTopMenus.append(button->menu()); mMenuAnchors.insert(button->menu(), button); }
+                if (button->menu()) { mToolbarMenus.append(button->menu()); mMenuAnchors.insert(button->menu(), button); }
             for (auto combo : top->findChildren<QComboBox *>()) {
                 auto view = combo->view();
                 auto popup = view->window();
                 if (popup != mDialog) {
-                    mTopMenus.append(popup); mMenuAnchors.insert(popup, combo);
+                    mToolbarMenus.append(popup); mMenuAnchors.insert(popup, combo);
                     view->setFrameShape(QFrame::NoFrame);
                 }
             }
         }
-        for (auto menu : mTopMenus) {
+        for (auto menu : mToolbarMenus) {
             if (!menu) continue;
             if (auto layout = menu->layout()) {
                 if (!menu->property("annotationMenuMargins").isValid())
@@ -547,7 +549,7 @@ private:
     }
     QDialog *mDialog;
     QList<QPointer<QMenu>> mColorMenus;
-    QList<QPointer<QWidget>> mTopMenus;
+    QList<QPointer<QWidget>> mToolbarMenus;
     QHash<QWidget *, QPointer<QWidget>> mMenuAnchors;
     QHash<QString, QIcon> mIcons;
     QString mPaletteKey;

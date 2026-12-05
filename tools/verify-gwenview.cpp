@@ -494,6 +494,7 @@ static void verifyBarModes(QWidget *window, const QString &output)
             require(combo->height() == statusToggle->height(), "regular status-bar zoom field matches the hide/show control height");
     auto sidebarToggle = status->findChild<QToolButton *>("imageSidebarToggle");
     require(sidebarToggle && sidebarToggle->width() == sidebarToggle->height(), "icon-only status control is circular");
+    require(sidebarToggle->graphicsEffect() && sidebarToggle->graphicsEffect()->isEnabled(), "regular status control has a soft shadow");
     for (int i = 0; i < status->layout()->count(); ++i)
         if (auto spacer = status->layout()->itemAt(i)->spacerItem())
             require(spacer->sizePolicy().horizontalPolicy() == QSizePolicy::Expanding, "native status spacers restored");
@@ -505,9 +506,11 @@ static void verifyBarModes(QWidget *window, const QString &output)
         showStatus->trigger(); QTest::qWait(250);
         require(!showStatus->isChecked() && bottom->isVisible() && flyout->widget() == status, "unchecked status bar moves native controls into bottom pill");
         require(!status->styleSheet().isEmpty(), "floating status controls receive pill styling");
+        require(!sidebarToggle->graphicsEffect()->isEnabled(), "floating groups do not stack individual control shadows");
         toolbar->toggleViewAction()->trigger(); QTest::qWait(250);
         require(toolbar->isVisible() && !top->isVisible() && bottom->isVisible(), "checked toolbar restores native top bar independently");
         showStatus->trigger(); QTest::qWait(250);
+        require(sidebarToggle->graphicsEffect()->isEnabled(), "regular status control shadow returns after redocking");
         require(status->isVisible() && !bottom->isVisible() && flyout->widget() == nullptr && status->styleSheet().isEmpty(), "checking status restores native controls and removes glass styling");
         const QSize nativeSize = status->size();
         window->resize(window->width() + 80, window->height()); QTest::qWait(250);
@@ -718,6 +721,7 @@ static void verifyWelcome(QWidget *window, const QString &output, const QString 
     require(grid && list && remove && clear, "shared recent menu commands exist");
     const QString fixtures = qEnvironmentVariable("SEQUOIA_GWENVIEW_FIXTURES");
     if (mode == "welcome-restart") {
+        require(window->findChild<QAction *>("toolsGridView")->isChecked(), "Tools grid preference survives restart");
         require(recent->property("listMode").toBool() && list->isChecked(), "recent list preference survives restart");
         require(count->text().toInt() == recent->model()->rowCount() && count->text().toInt() > 0, "recent count survives restart");
         clear->trigger(); QTest::qWait(250);
@@ -870,6 +874,30 @@ static void verifyWelcome(QWidget *window, const QString &output, const QString 
     toolsScroll->verticalScrollBar()->setValue(toolsScroll->verticalScrollBar()->maximum()); QTest::qWait(100);
     require(bar->geometry() == footerRect, "Tools scrolling keeps footer anchored");
     capture("context-tools-narrow-bottom");
+    auto toolsMore = window->findChild<QToolButton *>("toolsViewMenuButton");
+    auto toolsGrid = window->findChild<QAction *>("toolsGridView");
+    auto toolsList = window->findChild<QAction *>("toolsListView");
+    require(toolsMore && toolsMore->menu() && toolsGrid && toolsList && toolsList->isChecked(), "Tools has a list/grid overflow menu");
+    toolsGrid->trigger(); splitter->setSizes({340, 760}); QTest::qWait(250);
+    toolsScroll->verticalScrollBar()->setValue(0);
+    auto gridRotate = window->findChild<QToolButton *>("sidebarAction_rotate_right");
+    require(gridRotate && gridRotate->toolButtonStyle() == Qt::ToolButtonIconOnly && gridRotate->size() == QSize(52,52)
+            && !gridRotate->toolTip().isEmpty(), "grid tiles retain tooltips and have icon-only square targets");
+    auto gridLeft = window->findChild<QToolButton *>("sidebarAction_rotate_left");
+    require(gridLeft && gridLeft->y() == gridRotate->y() && gridLeft->x() != gridRotate->x(), "Tools uses multiple grid columns");
+    capture("context-tools-grid");
+    gridRotate->setFocus(); rotated = false;
+    auto gridConnection = QObject::connect(rotateAction, &QAction::triggered, window, [&] { rotated = true; });
+    QTest::keyClick(gridRotate, Qt::Key_Space); QTest::qWait(250);
+    require(rotated, "grid keyboard activation invokes the original image tool");
+    QObject::disconnect(gridConnection); findAction(window, "edit_undo")->trigger(); QTest::qWait(200);
+    splitter->setSizes({190, 910}); QTest::qWait(200);
+    require(toolsScroll->horizontalScrollBar()->maximum() == 0, "Tools grid wraps at narrow widths");
+    capture("context-tools-grid-narrow");
+    toolsList->trigger(); QTest::qWait(150);
+    require(window->findChild<QToolButton *>("sidebarAction_rotate_right")->toolButtonStyle() == Qt::ToolButtonTextBesideIcon,
+            "switching back restores tool labels");
+    toolsGrid->trigger(); QTest::qWait(150);
     tabs->setCurrentIndex(1); QTest::qWait(240);
     require(sidebarIsland->width() <= 205, "Information respects a narrow sidebar");
     require(infoScroll->horizontalScrollBar()->maximum() == 0, "Information needs no horizontal scrolling");
