@@ -74,6 +74,19 @@ The search styles support Firefox's native shadow-root handoff component as well
 as its newer in-page URL bar. `chrome/sequoia/newtab-layout.css` remains the layout
 selection file; `newtab-user.css` contains generated appearance overrides.
 
+### Separate extension trial
+
+`python3 tools/try_newtab.py` opens option 2 in a disposable Firefox window with
+the extension preloaded. It does not use your normal Firefox profile, history or
+logins. Close that window to finish; its test data is discarded. It offers live
+switching among Glass Studio, Appearance Shelf and Personal Dashboard, working
+appearance controls, search, frequent sites, clock, timer, checklist and reading
+list. These are Sequoia widgets, not Firefox's native widget/story catalog.
+
+To try it in your normal profile, see [the extension instructions](extension/README.md).
+The development extension is unsigned and uses Firefox's temporary-addon flow;
+the normal profile is not switched automatically.
+
 ## Blue Hour new-tab wallpaper
 
 `chrome/sequoia/blue-hour.css` brings the desktop wallpaper into Firefox Home and

@@ -1187,6 +1187,45 @@ static void verifyMenuDialogs(QWidget *window, const QString &output)
             }
             if (name == QLatin1String("annotate") && dialog->findChild<QObject *>(QStringLiteral("annotationToolsPolish")))
                 verifyAnnotationTools(dialog, output);
+            if (name == QLatin1String("options_configure_toolbars")) {
+                QPushButton *changeText = nullptr;
+                QListWidget *currentActions = nullptr;
+                for (auto button : dialog->findChildren<QPushButton *>())
+                    if (button->text().remove('&').contains("Change Text", Qt::CaseInsensitive)) changeText = button;
+                for (auto label : dialog->findChildren<QLabel *>())
+                    if (label->text().remove('&').contains("Current actions", Qt::CaseInsensitive)) currentActions = qobject_cast<QListWidget *>(label->buddy());
+                if (!changeText || !currentActions) {
+                    for (auto button : dialog->findChildren<QPushButton *>()) fprintf(stderr, "TOOLBAR BUTTON: %s\n", qPrintable(button->text()));
+                    for (auto label : dialog->findChildren<QLabel *>()) fprintf(stderr, "TOOLBAR LABEL: %s buddy=%s\n", qPrintable(label->text()), label->buddy() ? label->buddy()->metaObject()->className() : "none");
+                }
+                require(changeText && currentActions && currentActions->count(), "toolbar text editor is available");
+                currentActions->setCurrentRow(0);
+                require(changeText->isEnabled(), "selected toolbar action supports text editing");
+                bool textChecked = false;
+                QTimer::singleShot(300, dialog, [&] {
+                    auto popup = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+                    require(popup && popup != dialog, "Change Text opens a nested dialog");
+                    require(popup->grab().save(output + "/toolbar-change-text.png"), "capture toolbar text editor");
+                    auto edit = popup->findChild<QLineEdit *>();
+                    auto check = popup->findChild<QCheckBox *>();
+                    auto buttons = popup->findChild<QDialogButtonBox *>();
+                    require(edit && check && buttons, "text editor retains its native controls");
+                    for (QWidget *control : {static_cast<QWidget *>(edit), static_cast<QWidget *>(check), static_cast<QWidget *>(buttons)}) {
+                        require(control->isVisible() && control->height() >= control->minimumSizeHint().height(), "text editor controls have their required height");
+                        const QRect rect(control->mapTo(popup, QPoint()), control->size());
+                        require(popup->rect().contains(rect), "text editor controls stay inside the popup");
+                    }
+                    require(edit->mapTo(popup, QPoint(0, edit->height())).y() <= check->mapTo(popup, QPoint()).y()
+                            && check->mapTo(popup, QPoint(0, check->height())).y() <= buttons->mapTo(popup, QPoint()).y(),
+                            "text field, checkbox, and footer do not overlap");
+                    edit->setText("Toolbar label test");
+                    buttons->button(QDialogButtonBox::Ok)->click();
+                    textChecked = true;
+                });
+                changeText->click();
+                require(textChecked && currentActions->currentItem()->text() == QLatin1String("Toolbar label test"),
+                        "Change Text accepts the new label through the native toolbar editor");
+            }
             verifyDialogShellSurface(dialog);
             if (qEnvironmentVariableIsSet("SEQUOIA_DROPDOWN_WALKTHROUGH")) {
                 auto nestedDropdowns = [&](QPushButton *button, const QString &label) {

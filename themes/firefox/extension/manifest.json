@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Sequoia Eleven New Tab — Layout Trial",
+  "version": "0.1.0",
+  "description": "A separate Sequoia new-tab trial with live appearance controls, shortcuts and local widgets.",
+  "browser_specific_settings": {"gecko": {"id": "newtab-trial@sequoia-eleven.local", "strict_min_version": "140.0", "data_collection_permissions": {"required": ["none"]}}},
+  "permissions": ["storage", "topSites", "search"],
+  "chrome_url_overrides": {"newtab": "newtab.html"},
+  "content_security_policy": {"extension_pages": "script-src 'self'; object-src 'none'; img-src 'self' data: https:;"}
+}

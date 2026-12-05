@@ -86,6 +86,7 @@ public:
         // window flags hides a widget; restore visibility synchronously so
         // QFileDialog's helper does not mistake that for a failed native show.
         if (wasVisible) dialog->show();
+        refreshFixedHeight();
     }
 protected:
     bool eventFilter(QObject *object, QEvent *event) override
@@ -112,6 +113,9 @@ protected:
             return false;
         }
         if (object != mDialog) return false;
+        if (event->type() == QEvent::LayoutRequest || event->type() == QEvent::Show
+            || event->type() == QEvent::StyleChange || event->type() == QEvent::FontChange)
+            refreshFixedHeight();
         if (event->type() == QEvent::Paint) {
             QPainter p(mDialog);
             p.setCompositionMode(QPainter::CompositionMode_Source); p.fillRect(mDialog->rect(), Qt::transparent);
@@ -156,6 +160,21 @@ protected:
         return false;
     }
 private:
+    void refreshFixedHeight()
+    {
+        if (mDialog->minimumHeight() != mDialog->maximumHeight() || mHeightUpdatePending) return;
+        mHeightUpdatePending = true;
+        QTimer::singleShot(0, this, [this] {
+            mHeightUpdatePending = false;
+            auto layout = mDialog->layout();
+            if (!layout) return;
+            // Native compact dialogs (such as toolbar Change Text) fix their
+            // height before our header, margins and control styling exist.
+            // Keep them fixed, but measure the complete polished layout.
+            const int height = layout->totalSizeHint().expandedTo(layout->totalMinimumSize()).height();
+            if (height > 0 && height != mDialog->height()) mDialog->setFixedHeight(height);
+        });
+    }
     QRectF body() const { return QRectF(mDialog->rect()).adjusted(14, 14, -14, -18); }
     QPalette surfacePalette()
     {
@@ -181,6 +200,7 @@ private:
         KWindowEffects::enableBlurBehind(mDialog->windowHandle(), true, region);
     }
     QDialog *mDialog;
+    bool mHeightUpdatePending = false;
     QWidget *mHeader;
     QLabel *mTitle;
     QPalette mSurfacePalette;

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sequoia Eleven</title><link rel="stylesheet" href="newtab.css"><script src="newtab.js" defer></script></head>
+<body data-layout="studio" data-palette="aurora" data-mode="system" data-motion="true">
+<div id="wallpaper" aria-hidden="true"></div>
+<main id="canvas">
+  <header class="welcome"><div class="brand"><img src="firefox.svg" alt="Firefox" width="48" height="48"><h1>Sequoia Eleven</h1></div><div class="today"><span id="date"></span><span id="greeting">Your little corner of the web</span></div></header>
+  <form id="search" role="search"><label class="sr-only" for="query">Search the web</label><span aria-hidden="true">⌕</span><input id="query" type="search" placeholder="Search with your default search engine" autocomplete="off" required><button aria-label="Search" type="submit">→</button></form>
+  <section id="shortcuts-section" aria-label="Your Firefox shortcuts"><div id="shortcuts"></div><p id="empty-shortcuts" hidden>Your frequent sites will appear here as you browse.</p></section>
+  <section id="widgets-section"><h2>Your widgets</h2><div class="widgets">
+    <article class="card clock"><h3>Local time</h3><time id="clock"></time><p id="zone"></p></article>
+    <article class="card timer"><h3>Focus timer</h3><div id="remaining" role="timer">25:00</div><div class="timer-controls"><label class="sr-only" for="minutes">Timer minutes</label><input id="minutes" type="number" min="1" max="180" value="25" aria-label="Timer minutes"><button id="timer-start">Start</button><button id="timer-reset">Reset</button></div><p id="timer-status" aria-live="polite">One thing at a time.</p></article>
+    <article class="card checklist"><h3>Checklist</h3><ul id="tasks"></ul><form id="add-task"><label class="sr-only" for="task">New task</label><input id="task" placeholder="Add an item" maxlength="120" required><button aria-label="Add task">＋</button></form></article>
+  </div></section>
+  <section id="reading-section"><h2>Your reading list</h2><div id="reading"></div><form id="add-link"><label class="sr-only" for="link-title">Link title</label><input id="link-title" placeholder="Title" maxlength="100" required><label class="sr-only" for="link-url">Link URL</label><input id="link-url" type="url" placeholder="https://…" required><button>Save link</button></form></section>
+</main>
+<button id="customize" aria-controls="appearance" aria-expanded="false">Customize</button>
+<aside id="appearance" aria-label="New-tab appearance" hidden>
+ <header><div><p class="eyebrow">NEW TAB · APPEARANCE</p><h2>Make it yours</h2></div><button id="close" aria-label="Close appearance">×</button></header>
+ <div class="settings-body">
+ <fieldset><legend>Layout</legend><select id="layout" aria-label="Layout"><option value="studio">Glass Studio</option><option value="shelf">Appearance Shelf</option><option value="dashboard">Personal Dashboard</option></select></fieldset>
+ <fieldset><legend>Background collection</legend><div class="collections"><button class="preset blue" data-palette="blue" aria-pressed="false"><span></span>Blue Hour</button><button class="preset aurora" data-palette="aurora" aria-pressed="true"><span></span>Fox Aurora</button></div><label class="row">Background<select id="source"><option value="sequoia">Sequoia</option><option value="image">My image</option><option value="solid">Solid color</option></select></label><label id="upload-label" hidden>Choose image<input id="image" type="file" accept="image/png,image/jpeg,image/webp,image/avif"></label></fieldset>
+ <fieldset><legend>Atmosphere</legend><label class="row">Appearance<select id="mode"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><label class="row">Gentle motion<input type="checkbox" id="motion" checked></label><label class="row" for="intensity">Color intensity<output id="intensity-value">85%</output></label><input type="range" id="intensity" min="25" max="100" value="85"></fieldset>
+ <fieldset><legend>On this page</legend><label class="row">Shortcuts<input id="show-shortcuts" type="checkbox" checked></label><label class="row">Widgets<input id="show-widgets" type="checkbox" checked></label><label class="row">Reading list<input id="show-reading" type="checkbox" checked></label></fieldset>
+ </div>
+ <footer><p id="notice" role="status">Changes save automatically.</p><details><summary>About this trial</summary><p>These are Sequoia widgets. Firefox’s native weather, widgets, stories and wallpaper catalog remain on the native new tab. Remove this trial in about:debugging to return to it.</p></details></footer>
+</aside>
+<p id="error" role="alert" hidden></p>
+</body></html>
