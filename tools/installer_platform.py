@@ -250,10 +250,20 @@ def packages_for(distro, components, apps=()):
         }[distro]
     return sorted(set(packages))
 
-def package_command(distro, packages):
+def package_command(distro, packages, *, terminal=False):
     manager = {'fedora': ['dnf', 'install', '-y'], 'arch': ['pacman', '-S', '--needed', '--noconfirm'],
                'ubuntu': ['apt-get', 'install', '-y'], 'debian': ['apt-get', 'install', '-y']}[distro]
-    return sudo_command(*manager, *packages)
+    return ['sudo', *manager, *packages] if terminal else sudo_command(*manager, *packages)
+
+def dependency_commands(distro, components, apps=()):
+    """Portable commands for a user's terminal, independent of GUI askpass."""
+    packages = packages_for(distro, components, apps)
+    if not packages:
+        return ''
+    command = shlex.join(package_command(distro, packages, terminal=True))
+    if distro in ('ubuntu', 'debian'):
+        command = 'sudo apt-get update &&\n' + command
+    return command
 
 def install_dependencies(distro, components, apps=()):
     if detected_distro() != distro:

@@ -9,6 +9,7 @@ from pathlib import Path
 import importlib.util
 import json
 import shutil
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -35,7 +36,7 @@ class WizardTests(unittest.TestCase):
 
     def visit(self, key):
         window = self.window
-        window.pages.setCurrentIndex(1 + next(i for i, step in enumerate(window.install_steps) if step.key == key))
+        window.pages.setCurrentIndex(window.component_page_start + next(i for i, step in enumerate(window.install_steps) if step.key == key))
         window.sync()
         return window.current_step()
 
@@ -49,7 +50,7 @@ class WizardTests(unittest.TestCase):
         with patch.object(self.window.process, 'readAllStandardOutput', return_value=QByteArray()):
             self.window.finished(code, QProcess.NormalExit)
 
-    def test_distribution_is_unchanged_and_global_theme_comes_first(self):
+    def test_dependencies_follow_distribution_before_global_theme(self):
         window = self.window
         self.assertEqual(set(window.distro_buttons), {'arch', 'fedora', 'ubuntu', 'debian'})
         self.assertEqual(window.pages.currentIndex(), 0)
@@ -61,6 +62,11 @@ class WizardTests(unittest.TestCase):
         self.assertEqual(window.pages.currentIndex(), 0)
         window.distro_buttons['fedora'].setChecked(True)
         window.advance()
+        self.assertEqual(window.pages.currentIndex(), 1)
+        self.assertIsNone(window.current_step())
+        self.assertTrue(window.install.isHidden())
+        self.assertEqual(window.next.text(), 'Continue')
+        window.advance()
         self.assertEqual(window.current_step().key, 'global-theme')
         self.assertEqual(window.next.text(), 'Skip')
         self.assertEqual(window.install.text(), 'Install')
@@ -71,12 +77,53 @@ class WizardTests(unittest.TestCase):
     def test_skip_never_installs_and_back_preserves_page_state(self):
         window = self.window
         window.advance()
+        window.advance()
         with patch.object(gui.QProcess, 'start') as start:
             window.advance()
             self.assertEqual(window.current_step().key, 'application-style')
             window.go_back()
             self.assertEqual(window.current_step().state, 'skipped')
             self.assertTrue(window.install.isEnabled())
+            start.assert_not_called()
+
+    def test_dependency_commands_and_clipboard_follow_distro_and_scope(self):
+        window = self.window
+        window.advance()
+        with patch.object(gui.QProcess, 'start') as start, patch.dict(os.environ, {'SEQUOIA_GUI': '1'}):
+            for distro in platform.DISTROS:
+                window.distro_buttons[distro].setChecked(True)
+                window.dependency_scope.setCurrentIndex(0)
+                window.sync()
+                packages = platform.packages_for(distro, ['global-theme'])
+                self.assertEqual(window.dependency_packages.toPlainText().splitlines(), packages)
+                command = window.dependency_command.toPlainText()
+                self.assertEqual(command, platform.dependency_commands(distro, ['global-theme']))
+                self.assertNotIn('-A', shlex.split(command))
+                self.assertNotIn(str(gui.ROOT), command)
+                window.copy_dependency_command.click()
+                self.assertEqual(APP.clipboard().text(), command)
+                window.copy_dependency_packages.click()
+                self.assertEqual(APP.clipboard().text(), '\n'.join(packages))
+            for key in ('colors', 'gwenview'):
+                index = next(i for i in range(window.dependency_scope.count())
+                             if window.dependency_scope.itemData(i)[1] == key)
+                window.dependency_scope.setCurrentIndex(index)
+                if key == 'colors':
+                    self.assertEqual(window.dependency_command.toPlainText(), '')
+                    self.assertFalse(window.copy_dependency_command.isEnabled())
+                    self.assertFalse(window.copy_dependency_packages.isEnabled())
+                else:
+                    self.assertEqual(window.dependency_packages.toPlainText().splitlines(),
+                                     platform.packages_for('debian', [], ['gwenview']))
+            window.dependency_scope.setCurrentIndex(window.dependency_scope.count() - 1)
+            self.assertEqual(window.dependency_packages.toPlainText().splitlines(),
+                             platform.packages_for('debian', platform.COMPONENTS, platform.APPS))
+            window.go_back()
+            window.detected = 'ubuntu'
+            window.distro_buttons['ubuntu'].setChecked(True)
+            window.advance()
+            self.assertIn('sudo apt-get update &&', window.dependency_command.toPlainText())
+            self.assertTrue(all(step.state == 'pending' for step in window.install_steps))
             start.assert_not_called()
 
     def test_single_component_and_app_commands(self):
@@ -208,6 +255,15 @@ class WizardTests(unittest.TestCase):
         self.assertIn('Fedora', query.queryItemValue('body'))
         self.assertNotIn('private local path', query.queryItemValue('body'))
 
+    def test_dependencies_bug_report_identifies_page(self):
+        from PySide6.QtCore import QUrlQuery
+        self.window.advance()
+        with patch.object(gui.QDesktopServices, 'openUrl', return_value=True) as open_url:
+            self.window.report_bug()
+        query = QUrlQuery(open_url.call_args.args[0])
+        self.assertEqual(query.queryItemValue('title'), 'Installer: Dependencies')
+        self.assertIn('reviewing dependencies', query.queryItemValue('body'))
+
     def test_save_logs_includes_all_pages(self):
         self.visit('colors')
         self.window.step_widgets['colors']['log'].setPlainText('color output')
@@ -220,6 +276,22 @@ class WizardTests(unittest.TestCase):
             self.assertIn('font output', path.read_text())
 
 class PlatformTests(unittest.TestCase):
+    def test_terminal_dependency_commands_use_package_names_and_shell_quoting(self):
+        with patch.dict(os.environ, {'SEQUOIA_GUI': '1'}):
+            for distro in platform.DISTROS:
+                command = platform.dependency_commands(distro, platform.COMPONENTS, platform.APPS)
+                install = command.split('&&\n')[-1]
+                argv = shlex.split(install)
+                self.assertEqual(argv, platform.package_command(distro,
+                    platform.packages_for(distro, platform.COMPONENTS, platform.APPS), terminal=True))
+                self.assertEqual(argv[0], 'sudo')
+                self.assertNotIn('-A', argv)
+                self.assertFalse(any('/' in arg for arg in argv))
+                subprocess.run(['bash', '-n'], input=command, text=True, check=True)
+                self.assertEqual(platform.dependency_commands(distro, ['colors']), '')
+            self.assertIn("'pkgconfig(libavcodec)'", platform.dependency_commands('fedora', ['capture-fix']))
+            self.assertIn('-A', platform.package_command('fedora', ['cmake']))
+
     def test_build_jobs_detection_and_override(self):
         with patch.dict(os.environ, {}, clear=True), \
                 patch.object(platform.os, 'sched_getaffinity', return_value=set(range(16))), \

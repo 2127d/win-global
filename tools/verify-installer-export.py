@@ -51,7 +51,7 @@ def main():
         env['DBUS_SESSION_BUS_ADDRESS'] = 'unix:path=' + str(base / 'no-live-session')
         for name in ('DISPLAY', 'WAYLAND_DISPLAY', 'LD_PRELOAD', 'QT_PLUGIN_PATH', 'QML_IMPORT_PATH', 'PYTHONPATH'):
             env.pop(name, None)
-        for script in ('verify-spectacle-pacing.py', 'verify-gtk-icons.py', 'verify-theme-installer.py', 'verify-installer-gui.py',
+        for script in ('verify-clone-sources.py', 'verify-tray-compatibility.py', 'verify-spectacle-pacing.py', 'verify-gtk-icons.py', 'verify-theme-installer.py', 'verify-installer-gui.py',
                        'verify-uninstaller-gui.py', 'verify-desktop-layout.py'):
             subprocess.run(['python3', str(project / 'tools' / script)], cwd=base,
                            env=env, check=True, timeout=900)

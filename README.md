@@ -162,6 +162,18 @@ and uses its own build/install helper; existing panels are preserved.
 
 ## Install with the graphical interface
 
+A fresh GitHub clone includes the installer and its source dependencies:
+
+```sh
+git clone https://github.com/2127d/win-global.git
+cd win-global
+python3 install-gui.py
+```
+
+For an existing clone, use `git pull --ff-only` before reopening the installer.
+The Dependencies page follows distribution selection and offers package lists
+and terminal commands for manual preparation.
+
 Open **Install Sequoia Eleven.desktop** in this folder (allow the launcher to
 run if your file manager asks), or run:
 
@@ -173,7 +185,16 @@ The native Qt wizard guides you through:
 
 1. **Distribution:** Arch Linux, Fedora 45, Ubuntu, or Debian. The installed distro
    is detected and checked before invoking its package manager.
-2. **Install page by page:** Global Theme comes first, followed by a separate
+2. **Dependencies:** review distro-specific package names before installing anything.
+   The list defaults to Global Theme and its required components; use the dropdown
+   for another component, an app makeover, or all components and apps.
+   **Copy command** copies a terminal-ready `sudo apt-get`, `sudo dnf`, or
+   `sudo pacman` command; **Copy package list** copies only package names.
+   These commands contain no checkout, home-directory, compiler, or library paths.
+   Run the command in your own terminal, then return and choose **Continue**.
+   This page does not select or install components. Later pages still check for
+   missing dependencies, so manual preparation is optional.
+3. **Install page by page:** Global Theme comes first, followed by a separate
    page for every style, color scheme, icon set, wallpaper, font family bundle,
    widget bundle, lock/login screen, Qt Quick styling, and modal dimming option.
    Each page explains what changes, how to use it, and which dependencies it needs.
@@ -187,7 +208,7 @@ The native Qt wizard guides you through:
    Applying its desktop layout remains a separate choice in System Settings.
    **Settings**, **Gwenview**, **KCalc**, **Weather**, and **QRCA** makeovers each have
    their own optional page after the theme components.
-3. **Progress and help:** each page shows its own installation log. If a component
+4. **Progress and help:** each page shows its own installation log. If a component
    fails, use Install to retry or Skip to continue with another component. Earlier
    completed work remains. **Report bug** opens a GitHub issue draft for you to
    review and submit; **Save log** saves all page logs for attachment. Administrator
@@ -225,6 +246,13 @@ require **System Settings 6.8.2** (Qt 6.10+, Frameworks 6.26+),
 (Weather needs Qt 6.9+ and Frameworks 6.26+). Weather bundles its own app and
 engine; newer KWeather Flatpak versions are supported. App prerequisite checks
 run before package installation.
+The tray installer adapts the older Plasma 6.6.5/6.7 action-menu header as well
+as the newer `showAsMenu` form. This fixes the reported missing `showAsMenu`
+integration anchor while preserving overflow menus, native submenus, and direct
+single-action buttons. Regression checks use upstream 6.6.5, 6.7.0, and 6.8.3
+sources; the full tray build is tested locally on Plasma 6.8.3. Other desktop
+integrations still validate their own installed sources.
+
 Quick styling and lock-screen overrides also validate the installed KDE sources;
 different releases may need updated overrides. Choosing a distro does not make
 older KDE releases compatible. The login screen is omitted from the GUI's full

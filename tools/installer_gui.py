@@ -7,11 +7,11 @@ import sys
 
 from PySide6.QtCore import QProcess, QProcessEnvironment, Qt, QUrl, QUrlQuery
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import (QApplication, QButtonGroup, QFileDialog, QHBoxLayout,
+from PySide6.QtWidgets import (QApplication, QButtonGroup, QComboBox, QFileDialog, QHBoxLayout,
     QLabel, QMainWindow, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
     QRadioButton, QStackedWidget, QVBoxLayout, QWidget)
 
-from installer_platform import (APPS, COMPONENTS, DISTROS, detected_distro,
+from installer_platform import (APPS, COMPONENTS, DISTROS, dependency_commands, detected_distro,
                                 login_available, packages_for, resolve_components)
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -111,11 +111,13 @@ class InstallerWindow(QMainWindow):
         layout.setContentsMargins(30, 24, 30, 24)
         layout.setSpacing(16)
         layout.addWidget(label('SEQUOIA ELEVEN', 11))
-        self.steps = label('1  Distribution     /     2  Install components     /     3  Summary')
+        self.steps = label('')
         layout.addWidget(self.steps)
         self.pages = QStackedWidget()
         layout.addWidget(self.pages, 1)
         self.make_distro_page()
+        self.make_dependencies_page()
+        self.component_page_start = self.pages.count()
         for step in self.install_steps:
             self.make_component_page(step)
         self.make_summary_page()
@@ -164,6 +166,66 @@ class InstallerWindow(QMainWindow):
         layout.addWidget(label('Designed for KDE Plasma 6. Fedora 45 is supported; Fedora 44 is no longer supported. '
                                'Available components depend on your installed KDE and Qt versions.'))
 
+    def make_dependencies_page(self):
+        layout = self.page('Dependencies',
+                           'Install packages yourself before continuing. Choose what you plan to install, '
+                           'copy the command, and run it in your terminal. Then return here and continue.')
+        self.dependency_scope = QComboBox()
+        self.dependency_scope.setAccessibleName('Dependencies for')
+        for step in self.install_steps:
+            self.dependency_scope.addItem(step.title, (step.kind, step.key))
+        self.dependency_scope.addItem('All components and app makeovers', ('all', ''))
+        layout.addWidget(label('Show dependencies for:'))
+        layout.addWidget(self.dependency_scope)
+        self.dependency_note = label('')
+        layout.addWidget(self.dependency_note)
+        self.dependency_packages = QPlainTextEdit()
+        self.dependency_packages.setReadOnly(True)
+        self.dependency_packages.setAccessibleName('Dependency package names')
+        layout.addWidget(self.dependency_packages, 1)
+        self.dependency_command = QPlainTextEdit()
+        self.dependency_command.setReadOnly(True)
+        self.dependency_command.setAccessibleName('Dependency installation command')
+        layout.addWidget(self.dependency_command, 1)
+        buttons = QHBoxLayout()
+        self.copy_dependency_command = QPushButton('Copy command')
+        self.copy_dependency_command.clicked.connect(lambda: self.copy_dependencies(command=True))
+        buttons.addWidget(self.copy_dependency_command)
+        self.copy_dependency_packages = QPushButton('Copy package list')
+        self.copy_dependency_packages.clicked.connect(lambda: self.copy_dependencies(command=False))
+        buttons.addWidget(self.copy_dependency_packages)
+        buttons.addStretch()
+        self.dependency_copy_status = label('')
+        buttons.addWidget(self.dependency_copy_status)
+        layout.addLayout(buttons)
+        layout.addWidget(label('This page does not install anything or select later components. '
+                               'The installer still checks for missing packages when you install each component. '
+                               'Package availability and required KDE/Qt versions depend on your distribution release. '
+                               'App makeovers also require the application versions shown on their pages.'))
+        self.dependency_scope.currentIndexChanged.connect(self.sync)
+
+    def refresh_dependencies(self):
+        distro = self.distro()
+        kind, key = self.dependency_scope.currentData()
+        components = list(COMPONENTS) if kind == 'all' else [key] if kind == 'component' else []
+        apps = list(APPS) if kind == 'all' else [key] if kind == 'app' else []
+        packages = packages_for(distro, components, apps) if distro in DISTROS else []
+        command = dependency_commands(distro, components, apps) if distro in DISTROS else ''
+        self.dependency_note.setText(f'{DISTROS.get(distro, "Choose a distribution")} · {len(packages)} packages'
+                                     + (' · Includes the styles, fonts, artwork and widgets required by Global Theme.'
+                                        if key == 'global-theme' else ''))
+        self.dependency_packages.setPlainText('\n'.join(packages) or 'No additional packages required.')
+        self.dependency_command.setPlainText(command)
+        self.dependency_command.setPlaceholderText('No installation command needed for this component.')
+        self.copy_dependency_command.setEnabled(bool(command))
+        self.copy_dependency_packages.setEnabled(bool(packages))
+        self.dependency_copy_status.setText('')
+
+    def copy_dependencies(self, *, command):
+        widget = self.dependency_command if command else self.dependency_packages
+        QApplication.clipboard().setText(widget.toPlainText())
+        self.dependency_copy_status.setText('Command copied' if command else 'Package list copied')
+
     def make_component_page(self, step):
         layout = self.page(step.title, step.description)
         details = QPlainTextEdit()
@@ -199,7 +261,7 @@ class InstallerWindow(QMainWindow):
         layout.addWidget(save, alignment=Qt.AlignLeft)
 
     def current_step(self):
-        index = self.pages.currentIndex() - 1
+        index = self.pages.currentIndex() - self.component_page_start
         return self.install_steps[index] if 0 <= index < len(self.install_steps) else None
 
     def distro(self):
@@ -232,10 +294,14 @@ class InstallerWindow(QMainWindow):
         self.next.setDefault(step is None)
         self.install.setDefault(step is not None and self.install.isEnabled())
         if page == 0:
-            self.steps.setText('1  Distribution     /     2  Install components     /     3  Summary')
+            self.steps.setText('1  Distribution  /  2  Dependencies  /  3  Components  /  4  Summary')
             self.next.setText('Continue')
+        elif page == 1:
+            self.steps.setText('2  Dependencies  ·  ' + DISTROS.get(distro, ''))
+            self.next.setText('Continue')
+            self.refresh_dependencies()
         elif step:
-            self.steps.setText(f'Component {page} of {len(self.install_steps)}  ·  {DISTROS.get(distro, "")}')
+            self.steps.setText(f'Component {page - self.component_page_start + 1} of {len(self.install_steps)}  ·  {DISTROS.get(distro, "")}')
             self.next.setText('Next' if step.state == 'installed' else 'Skip')
             components, apps = self.selection(step)
             text = DETAILS.get(step.key, step.description + '\n\n'
@@ -276,7 +342,7 @@ class InstallerWindow(QMainWindow):
     def advance(self):
         if self.running_step is not None or not self.next.isEnabled():
             return
-        if self.pages.currentIndex() == len(self.install_steps) + 1:
+        if self.pages.currentIndex() == self.pages.count() - 1:
             self.close()
             return
         step = self.current_step()
@@ -393,12 +459,13 @@ class InstallerWindow(QMainWindow):
 
     def report_bug(self):
         step = self.current_step()
-        title = step.title if step else 'Installation summary'
+        dependencies = self.pages.currentIndex() == 1
+        title = step.title if step else 'Dependencies' if dependencies else 'Installation summary'
         url = QUrl(BUG_URL)
         query = QUrlQuery()
         query.addQueryItem('title', 'Installer: ' + title)
         query.addQueryItem('body', f'Component: {title}\nDistribution: {DISTROS.get(self.distro(), "Unknown")}\n'
-                           f'Status: {step.state if step else "summary"}\n\n'
+                           f'Status: {step.state if step else "reviewing dependencies" if dependencies else "summary"}\n\n'
                            'What happened?\n\nWhat did you expect?\n\n'
                            'Use Save log in the installer and attach the log here after reviewing it.')
         url.setQuery(query)

@@ -45,78 +45,42 @@ def replace(text, old, new):
     return text.replace(old, new, 1)
 
 
-def build(destination):
-    sync(check=True)
-    from PySide6.QtCore import QCoreApplication, QDir, QDirIterator, QFile, QPluginLoader, QLibraryInfo
-    app = QCoreApplication.instance() or QCoreApplication([])
-    # Keep plugin loaders alive while their resources are being copied.
-    loaders = []
-    def extract(plugin_path, resource, target_dir):
-        loader = QPluginLoader(str(plugin_path))
-        if not loader.load():
-            raise RuntimeError(loader.errorString())
-        loaders.append(loader)
-        files = QDirIterator(resource, QDir.Files, QDirIterator.Subdirectories)
-        while files.hasNext():
-            name = files.next()
-            source = QFile(name)
-            if not source.open(QFile.ReadOnly):
-                raise RuntimeError(f'Cannot read {name}')
-            target = target_dir / name.removeprefix(resource)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(bytes(source.readAll()))
-        (target_dir / 'qmldir').unlink()
-        if not (target_dir / 'main.qml').exists():
-            raise RuntimeError(f'No applet entry point: {plugin_path}')
-    plugin = QPluginLoader(str(PLUGIN))
-    if not plugin.load():
-        raise RuntimeError(plugin.errorString())
-    tray = destination / 'tray'
-    tray.mkdir(parents=True)
-    resource = ':/qt/qml/plasma/applet/org/kde/plasma/systemtray/'
-    files = QDirIterator(resource, QDir.Files, QDirIterator.Subdirectories)
-    while files.hasNext():
-        name = files.next()
-        source = QFile(name)
-        assert source.open(QFile.ReadOnly)
-        target = tray / name.removeprefix(resource)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(bytes(source.readAll()))
-    # Local sibling QML must not resolve back into the compiled upstream module.
-    (tray / 'qmldir').unlink()
-    for source in [*SOURCE.glob('*.qml'), *SOURCE.glob('*.js')]:
-        if source.name == 'Preview.qml':
-            continue
-        shutil.copy2(source, tray / source.name)
+def normalize_tray_actions(text):
+    """Adapt Plasma 6.6/6.7's inline conditions to the newer menu binding.
 
-    shutil.copytree(SOURCE / 'SequoiaPopup', tray / 'SequoiaPopup')
+    A single overflow action must still open a menu, not trigger immediately.
+    Preserve newer Plasma's alwaysShowAsMenu condition when already present.
+    Every legacy substitution remains checked: unknown layouts still fail closed.
+    """
+    if re.search(r'\bproperty\s+bool\s+showAsMenu\s*:', text):
+        return text
+    replacements = (
+        ('enabled: visibleActions > 1 ||', 'enabled: showAsMenu ||'),
+        ('checked: visibleActions > 1 ?', 'checked: showAsMenu ?'),
+        ('checkable: visibleActions > 1 ||', 'checkable: showAsMenu ||'),
+        ('contentItem.opacity: visibleActions > 1', 'contentItem.opacity: showAsMenu'),
+        ('text: actionsButton.singleAction ? actionsButton.singleAction.text :',
+         'text: (actionsButton.singleAction && !showAsMenu) ? actionsButton.singleAction.text :'),
+        ('Accessible.role: actionsButton.singleAction ?',
+         'Accessible.role: (singleAction && !showAsMenu) ?'),
+        ('source: actionsButton.singleAction !== null ?',
+         'source: (actionsButton.singleAction && !actionsButton.showAsMenu) ?'),
+        ('visible: actionsButton.singleAction\n',
+         'visible: actionsButton.singleAction && !actionsButton.showAsMenu\n'),
+        ('if (visibleActions > 1) {', 'if (showAsMenu) {'),
+        ('if (singleAction) {', 'if (singleAction && !showAsMenu) {'),
+        ('property int visibleActions: actions.length',
+         'property int visibleActions: actions.length\n'
+         '                property bool showAsMenu: visibleActions > 1'),
+    )
+    for old, new in replacements:
+        text = replace(text, old, new)
+    return text
 
-    path = tray / 'main.xml'
-    text = replace(path.read_text(), '  </group>', '''    <entry name="quickSettingsLayout" type="String">
-      <label>Saved Quick Settings tile order and sizes.</label>
-      <default></default>
-    </entry>
-    <entry name="controlCenterWidth" type="Int">
-      <label>Default width of the Control Center content in logical pixels.</label>
-      <default>297</default><min>260</min><max>1600</max>
-    </entry>
-    <entry name="controlCenterHeight" type="Int">
-      <label>Default height of the Control Center content in logical pixels.</label>
-      <default>451</default><min>240</min><max>1600</max>
-    </entry>
-  </group>''')
-    path.write_text(text)
-    path = tray / 'config.qml'
-    text = replace(path.read_text(), 'ConfigModel {', '''ConfigModel {
-    ConfigCategory {
-        name: i18n("Size")
-        icon: "transform-scale"
-        source: "ConfigSize.qml"
-    }''')
-    path.write_text(text)
 
-    path = tray / 'ExpandedRepresentation.qml'
-    text = path.read_text()
+def style_expanded_representation(text):
+    """Transform the installed tray header; also exercised against KDE fixtures."""
+    text = normalize_tray_actions(text)
     text = replace(text, '    id: popup', '''    id: popup
     objectName: "sequoiaControlCenter"
     property bool showAllItems: false
@@ -180,13 +144,19 @@ def build(destination):
     Layout.preferredHeight: appliedHeight
     Layout.maximumHeight: appliedHeight''')
     text = replace(text, 'visible: systemTrayState.activeApplet && systemTrayState.activeApplet.expanded && (popup.hiddenLayout.itemCount > 0)', 'visible: !!systemTrayState.activeApplet || popup.showAllItems')
-    text = replace(text, '                    systemTrayState.setActiveApplet(null)\n', '                    popup.goHome()\n')
+    if 'onClicked: systemTrayState.setActiveApplet(null)' in text:
+        # Plasma 6.6 has no applet backAction dispatch yet.
+        text = replace(text, 'onClicked: systemTrayState.setActiveApplet(null)', 'onClicked: popup.goHome()')
+    else:
+        text = replace(text, '                    systemTrayState.setActiveApplet(null)\n', '                    popup.goHome()\n')
     text = replace(text, 'i18n("Status and Notifications")', '(popup.showAllItems ? i18n("More tray items") : i18n("Control Center"))')
     # Media and other applets can remove their configure action entirely.
     safe_configure = 'actionsButton.applet?.plasmoid.internalAction("configure")?.text ?? ""'
     if safe_configure not in text:
-        text = replace(text, 'actionsButton.applet?.plasmoid.internalAction("configure").text ?? ""',
-                       safe_configure)
+        legacy_configure = ('actionsButton.applet.plasmoid.internalAction("configure") ? '
+                            'actionsButton.applet.plasmoid.internalAction("configure").text : ""')
+        old = legacy_configure if legacy_configure in text else 'actionsButton.applet?.plasmoid.internalAction("configure").text ?? ""'
+        text = replace(text, old, safe_configure)
     text = replace(text, '        // Grid view of all available items', '''        ControlDashboard {
             id: dashboard
             backend: controls
@@ -328,7 +298,81 @@ def build(destination):
 ''' + pages + '''
             ]
         }''' + text[end:]
+    return text
+
+
+def build(destination):
+    sync(check=True)
+    from PySide6.QtCore import QCoreApplication, QDir, QDirIterator, QFile, QPluginLoader, QLibraryInfo
+    app = QCoreApplication.instance() or QCoreApplication([])
+    # Keep plugin loaders alive while their resources are being copied.
+    loaders = []
+    def extract(plugin_path, resource, target_dir):
+        loader = QPluginLoader(str(plugin_path))
+        if not loader.load():
+            raise RuntimeError(loader.errorString())
+        loaders.append(loader)
+        files = QDirIterator(resource, QDir.Files, QDirIterator.Subdirectories)
+        while files.hasNext():
+            name = files.next()
+            source = QFile(name)
+            if not source.open(QFile.ReadOnly):
+                raise RuntimeError(f'Cannot read {name}')
+            target = target_dir / name.removeprefix(resource)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(bytes(source.readAll()))
+        (target_dir / 'qmldir').unlink()
+        if not (target_dir / 'main.qml').exists():
+            raise RuntimeError(f'No applet entry point: {plugin_path}')
+    plugin = QPluginLoader(str(PLUGIN))
+    if not plugin.load():
+        raise RuntimeError(plugin.errorString())
+    tray = destination / 'tray'
+    tray.mkdir(parents=True)
+    resource = ':/qt/qml/plasma/applet/org/kde/plasma/systemtray/'
+    files = QDirIterator(resource, QDir.Files, QDirIterator.Subdirectories)
+    while files.hasNext():
+        name = files.next()
+        source = QFile(name)
+        assert source.open(QFile.ReadOnly)
+        target = tray / name.removeprefix(resource)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(bytes(source.readAll()))
+    # Local sibling QML must not resolve back into the compiled upstream module.
+    (tray / 'qmldir').unlink()
+    for source in [*SOURCE.glob('*.qml'), *SOURCE.glob('*.js')]:
+        if source.name == 'Preview.qml':
+            continue
+        shutil.copy2(source, tray / source.name)
+
+    shutil.copytree(SOURCE / 'SequoiaPopup', tray / 'SequoiaPopup')
+
+    path = tray / 'main.xml'
+    text = replace(path.read_text(), '  </group>', '''    <entry name="quickSettingsLayout" type="String">
+      <label>Saved Quick Settings tile order and sizes.</label>
+      <default></default>
+    </entry>
+    <entry name="controlCenterWidth" type="Int">
+      <label>Default width of the Control Center content in logical pixels.</label>
+      <default>297</default><min>260</min><max>1600</max>
+    </entry>
+    <entry name="controlCenterHeight" type="Int">
+      <label>Default height of the Control Center content in logical pixels.</label>
+      <default>451</default><min>240</min><max>1600</max>
+    </entry>
+  </group>''')
     path.write_text(text)
+    path = tray / 'config.qml'
+    text = replace(path.read_text(), 'ConfigModel {', '''ConfigModel {
+    ConfigCategory {
+        name: i18n("Size")
+        icon: "transform-scale"
+        source: "ConfigSize.qml"
+    }''')
+    path.write_text(text)
+
+    path = tray / 'ExpandedRepresentation.qml'
+    path.write_text(style_expanded_representation(path.read_text()))
     path = tray / 'PlasmoidPopupsContainer.qml'
 
     text = replace(path.read_text(), 'import QtQuick\n', 'import QtQuick\nimport "../details" as Details\n')

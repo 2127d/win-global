@@ -128,7 +128,7 @@
                 "config": {}
             },
             {
-                "plugin": "org.sequoia.desktopmenu",
+                "plugin": "org.kde.windowtitle.Fork",
                 "config": {
                     "/General": {
                         "boldFont": true,
@@ -142,6 +142,10 @@
                         "useActivityIcon": false
                     }
                 }
+            },
+            {
+                "plugin": "org.sequoia.desktopmenu",
+                "config": {}
             },
             {
                 "plugin": "org.kde.plasma.appmenu",

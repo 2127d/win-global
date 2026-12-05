@@ -30,8 +30,13 @@ INTRO = '''SEQUOIA ELEVEN — INSTALLER
 2. Open the extracted Sequoia-Eleven folder.
 3. Run: python3 install-gui.py
    Or open "Install Sequoia Eleven.desktop" (KDE may ask you to trust the launcher).
-4. Choose your distribution, then walk through one page per component, starting
-   with Global Theme. Each page explains what changes and offers Report bug,
+4. Choose your distribution, then review Dependencies. Copy command gives you a
+   terminal-ready package-manager command; Copy package list copies package names.
+   Choose Global Theme, another component/app, or all components and apps. Commands
+   use no machine-specific paths. Run them in your terminal, then Continue.
+   Manual preparation is optional; each install still checks for missing packages.
+   Next, walk through one page per component, starting with Global Theme.
+   Each page explains what changes and offers Report bug,
    Install, and Skip. Install only that page, or Skip to leave it out.
    After a successful installation, Skip becomes Next. Failed pages can be
    retried or skipped without closing the installer. Save log includes all pages.
