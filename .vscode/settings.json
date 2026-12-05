@@ -1,3 +1,9 @@
 {
-    "cmake.sourceDirectory": "/home/jeffreygustafson/sandbox/win-global/desktop/taskbar"
+    "cmake.sourceDirectory": "/home/jeffreygustafson/sandbox/win-global/desktop/taskbar",
+    "C_Cpp.default.compileCommands": [
+        "${workspaceFolder}/desktop/components/library/.build/compile_commands.json"
+    ],
+    "files.associations": {
+        "**/desktop/components/library/**/*.h": "cpp"
+    }
 }
