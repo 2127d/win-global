@@ -473,10 +473,27 @@ static void verifyBarModes(QWidget *window, const QString &output)
     require(status->isVisible() && !top->isVisible() && !bottom->isVisible(), "default native bars hide both custom pills");
     require(status->styleSheet().isEmpty() && toolbar->styleSheet().isEmpty(), "native bars have no custom pill stylesheet");
     require(status->width() > viewer->width() / 2, "native status bar spans image layout");
+    auto toolbarToggle = window->findChild<QToolButton *>("mainToolbarToggle");
+    auto statusToggle = window->findChild<QToolButton *>("imageToolbarToggle");
+    require(toolbarToggle && statusToggle && toolbarToggle->height() == statusToggle->height(), "toolbar and status toggle heights match");
+    for (auto action : toolbar->actions()) {
+        auto button = qobject_cast<QToolButton *>(toolbar->widgetForAction(action));
+        if (button && button->isVisible())
+            require(button->height() == toolbarToggle->height(), "top toolbar pills match the hide/show control height");
+        if (button && (action->objectName() == "go_previous" || action->objectName() == "go_next"))
+            require(button->width() == button->height(), "icon-only navigation controls are circular");
+    }
     for (auto button : status->findChildren<QToolButton *>()) {
+        if (button->isVisible())
+            require(button->height() == statusToggle->height(), "regular status-bar buttons match the hide/show control height");
         if (button->property("floatingPillGroup").toInt() == 1)
             require(button->toolButtonStyle() == Qt::ToolButtonTextBesideIcon, "docked panel toggles retain native label style");
     }
+    for (auto combo : status->findChildren<QComboBox *>())
+        if (combo->isVisible())
+            require(combo->height() == statusToggle->height(), "regular status-bar zoom field matches the hide/show control height");
+    auto sidebarToggle = status->findChild<QToolButton *>("imageSidebarToggle");
+    require(sidebarToggle && sidebarToggle->width() == sidebarToggle->height(), "icon-only status control is circular");
     for (int i = 0; i < status->layout()->count(); ++i)
         if (auto spacer = status->layout()->itemAt(i)->spacerItem())
             require(spacer->sizePolicy().horizontalPolicy() == QSizePolicy::Expanding, "native status spacers restored");
@@ -1766,6 +1783,12 @@ static bool transparentMenusExpected()
 {
     return qEnvironmentVariable("SEQUOIA_GWENVIEW_MATERIAL") == QLatin1String("transparent");
 }
+// Match FloatingPopups' ownership decision. A menu can inherit a stylesheet
+// wrapper from its button; QStyleSheetStyle does not forward dynamic properties.
+static bool usesSharedMenu(const QWidget *popup)
+{
+    return qobject_cast<const QMenu *>(popup) && qApp->style()->property("sequoiaSharedMenus").toBool();
+}
 static void requirePopupBlur(QWidget *popup)
 {
     auto handle = popup->windowHandle();
@@ -1777,8 +1800,12 @@ static void requirePopupBlur(QWidget *popup)
     require(handle->property("verifiedVisibleBlur").toBool() == transparentMenusExpected(), "blur region follows transparent/solid material");
     if (transparentMenusExpected()) {
         require(region.contains(popup->rect().center()), "transparent menu requests blur behind its body");
-        if (qobject_cast<QMenu *>(popup) && popup->style()->property("sequoiaSharedMenus").toBool()) {
-            require(!region.contains(QPoint(0, 0)) && popup->rect().contains(region.boundingRect()), "shared menu blur follows rounded surface");
+        if (usesSharedMenu(popup)) {
+            const QRect bounds = region.boundingRect();
+            require(!region.contains(bounds.topLeft()) && !region.contains(bounds.topRight())
+                    && !region.contains(bounds.bottomLeft()) && !region.contains(bounds.bottomRight())
+                    && !region.contains(QPoint(0, 0)) && popup->rect().contains(bounds),
+                    "shared menu blur follows all four rounded corners and stays inside the surface");
             return;
         }
         if (region.contains(QPoint(14, 14))) {
@@ -1796,7 +1823,7 @@ static void verifyPopupOpening(QMenu *menu, const QPoint &anchor, const QString 
     const auto requestMs = request.elapsed();
     const QRect nativeGeometry = menu->geometry();
     QTest::qWait(25);
-    if (menu->style()->property("sequoiaSharedMenus").toBool()) {
+    if (usesSharedMenu(menu)) {
         require(!menu->property("gwenviewFloatingPopup").toBool() && !menu->graphicsEffect(), "shared style owns menu without app-local painting");
         requirePopupBlur(menu);
         require(menu->grab().save(output + '/' + name + "-opening.png"), "capture shared menu");
@@ -2134,7 +2161,7 @@ static void verifyPopupLifecycle(QWidget *window)
                 require(child, "context submenu available");
                 menu->setActiveAction(child); QTest::keyClick(menu, Qt::Key_Right); QTest::qWait(70);
                 requirePopupMaterial(child->menu(), "recreated context submenu is usable with theme material");
-                if (menu->style()->property("sequoiaSharedMenus").toBool()) {
+                if (usesSharedMenu(menu)) {
                     const QRect parentRect = menu->geometry(), childRect = child->menu()->geometry();
                     const int gap = qMax(childRect.left() - parentRect.right() - 1, parentRect.left() - childRect.right() - 1);
                     fprintf(stderr, "SUBMENU GAP: %d parent=%d,%d,%d,%d child=%d,%d,%d,%d\n", gap, parentRect.x(), parentRect.y(), parentRect.width(), parentRect.height(), childRect.x(), childRect.y(), childRect.width(), childRect.height());
@@ -2177,7 +2204,7 @@ static void verifyFloatingPopups(QWidget *window, const QString &output)
 {
     QApplication::setActiveWindow(window);
     auto checkSurface = [&](QWidget *popup, const QString &name) {
-        const bool sharedMenu = qobject_cast<QMenu *>(popup) && popup->style()->property("sequoiaSharedMenus").toBool();
+        const bool sharedMenu = usesSharedMenu(popup);
         require(popup && popup->isVisible() && (sharedMenu || popup->property("gwenviewFloatingPopup").toBool()), "native popup uses shared or app-specific surface");
         QTest::qWait(60);
         requirePopupBlur(popup);
@@ -2208,7 +2235,7 @@ static void verifyFloatingPopups(QWidget *window, const QString &output)
         for (auto action : menu->actions()) if (action->isCheckable() && !action->isChecked() && action->isEnabled()) { choice = action; break; }
         require(choice, "sort menu retains native checkable actions");
         const QRect actionRect = menu->actionGeometry(choice);
-        const int inset = menu->style()->property("sequoiaSharedMenus").toBool() ? 8 : 14;
+        const int inset = usesSharedMenu(menu) ? 8 : 14;
         require(actionRect.left() >= inset && actionRect.right() <= menu->width() - inset, "menu hit areas stay inside the rounded body");
         QTest::mouseClick(menu, Qt::LeftButton, Qt::NoModifier, actionRect.center()); QTest::qWait(80);
         require(choice->isChecked() && !menu->isVisible(), "native menu mouse selection commits and dismisses");
@@ -2242,7 +2269,7 @@ static void verifyFloatingPopups(QWidget *window, const QString &output)
             auto menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
             require(menu, "native context menu is open");
             auto entrance = menu->findChild<QVariantAnimation *>("popupEntranceAnimation");
-            require(menu->style()->property("sequoiaSharedMenus").toBool()
+            require(usesSharedMenu(menu)
                     ? !entrance : entrance && entrance->state() == QAbstractAnimation::Running,
                     "right-click menu uses shared presentation or legacy entrance");
             QTest::qWait(100);
@@ -2253,7 +2280,7 @@ static void verifyFloatingPopups(QWidget *window, const QString &output)
             menu->setActiveAction(submenu); QTest::keyClick(menu, Qt::Key_Right); QTest::qWait(25);
             require(submenu->menu()->isVisible(), "keyboard opens native submenu");
             auto submenuEntrance = submenu->menu()->findChild<QVariantAnimation *>("popupEntranceAnimation");
-            require(submenu->menu()->style()->property("sequoiaSharedMenus").toBool()
+            require(usesSharedMenu(submenu->menu())
                     ? !submenuEntrance : submenuEntrance && submenuEntrance->state() == QAbstractAnimation::Running,
                     "submenu shares its parent menu presentation");
             QTest::qWait(100);

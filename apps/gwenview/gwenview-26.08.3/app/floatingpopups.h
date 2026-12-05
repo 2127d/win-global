@@ -199,10 +199,14 @@ protected:
                     // Qt sizes the list before our floating-surface margins
                     // are applied. Reserve those margins in addition to the
                     // rows, otherwise a three-choice list becomes one row tall.
+                    // Honor the combo's row limit so long preset lists scroll.
                     auto view = combo->view();
                     int rowsHeight = 0;
-                    for (int row = 0; row < qMin(8, combo->count()); ++row)
-                        rowsHeight += qMax(metrics.height() + 8, view->sizeHintForRow(row));
+                    const int visibleRows = qMin(qMin(8, combo->maxVisibleItems()), combo->count());
+                    for (int row = 0; row < visibleRows; ++row) {
+                        const int rowHeight = view->sizeHintForRow(row);
+                        rowsHeight += rowHeight > 0 ? rowHeight : metrics.height() + 8;
+                    }
                     const auto outerMargins = widget->contentsMargins();
                     const auto viewMargins = view->contentsMargins();
                     const int height = qMax(80, rowsHeight + 44 + outerMargins.top() + outerMargins.bottom()

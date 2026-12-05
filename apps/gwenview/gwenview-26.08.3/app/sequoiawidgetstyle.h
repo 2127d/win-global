@@ -61,6 +61,7 @@ public:
     }
     int pixelMetric(PixelMetric metric, const QStyleOption *option = nullptr, const QWidget *widget = nullptr) const override
     {
+        if (metric == PM_ToolBarItemSpacing && widget && widget->objectName() == QLatin1String("mainToolBar")) return 6;
         if (widget && widget->inherits("QCheckBox")) {
             if (metric == PM_IndicatorWidth) return 38;
             if (metric == PM_IndicatorHeight) return 22;
@@ -70,11 +71,24 @@ public:
     QSize sizeFromContents(ContentsType type, const QStyleOption *option, const QSize &size, const QWidget *widget = nullptr) const override
     {
         QSize result = QProxyStyle::sizeFromContents(type, option, size, widget);
+        if (type == CT_ToolButton && (isMainToolbarButton(widget) || isDockedStatusControl(widget))) {
+            result.setHeight(qMax(Sequoia::ToolbarControlHeight, result.height()));
+            const auto button = qstyleoption_cast<const QStyleOptionToolButton *>(option);
+            const bool iconOnly = button && (button->toolButtonStyle == Qt::ToolButtonIconOnly || button->text.isEmpty());
+            if (iconOnly && !(button->features & QStyleOptionToolButton::MenuButtonPopup))
+                result.setWidth(qMax(result.height(), size.width() + 8));
+            else
+                result.rwidth() += isMainToolbarButton(widget) ? 16 : 8;
+            result.setWidth(qMax(result.width(), result.height()));
+        }
         if (type == CT_CheckBox && widget && widget->inherits("QCheckBox")) {
             // The base desktop style uses a compact indicator in its label
             // metrics. Reserve the extra space for Weather's 38px switch.
             result.rwidth() += 18; result.setHeight(qMax(24, result.height()));
         }
+        if ((type == CT_ToolButton || type == CT_ComboBox || type == CT_Slider || type == CT_CheckBox)
+            && isDockedStatusControl(widget))
+            result.setHeight(qMax(Sequoia::ToolbarControlHeight, result.height()));
         return result;
     }
     QRect subElementRect(SubElement element, const QStyleOption *option, const QWidget *widget = nullptr) const override
@@ -90,6 +104,7 @@ public:
     }
     void drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget = nullptr) const override
     {
+        if (element == PE_PanelToolBar && isMainToolbar(widget)) return;
         if (element == PE_PanelButtonCommand || element == PE_PanelButtonTool) {
             panel(option, painter, widget, false, element == PE_PanelButtonTool && (option->state & State_AutoRaise)); return;
         }
@@ -118,6 +133,9 @@ public:
     }
     void drawControl(ControlElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget = nullptr) const override
     {
+        // The buttons supply their own pill surfaces; leave the space between
+        // them on the window background instead of painting a toolbar island.
+        if (element == CE_ToolBar && isMainToolbar(widget)) return;
         if (element == CE_CheckBox && widget && widget->inherits("QCheckBox")) {
             if (auto button = qstyleoption_cast<const QStyleOptionButton *>(option)) {
                 auto indicator = *button; indicator.rect = subElementRect(SE_CheckBoxIndicator, option, widget);
@@ -188,14 +206,32 @@ public:
         QProxyStyle::drawComplexControl(control, option, painter, widget);
     }
 private:
+    static bool isDockedStatusControl(const QWidget *widget)
+    {
+        for (auto ancestor = widget; ancestor && !ancestor->isWindow(); ancestor = ancestor->parentWidget())
+            if (ancestor->objectName() == QLatin1String("imageToolbarControls"))
+                return ancestor->property("gwenviewDockedControls").toBool();
+        return false;
+    }
+    static bool isMainToolbar(const QWidget *widget)
+    {
+        return widget && widget->inherits("QToolBar") && widget->objectName() == QLatin1String("mainToolBar");
+    }
+    static bool isMainToolbarButton(const QWidget *widget)
+    {
+        return widget && widget->inherits("QToolButton") && isMainToolbar(widget->parentWidget());
+    }
     void panel(const QStyleOption *option, QPainter *painter, const QWidget *widget, bool field, bool flat = false, bool primary = false) const
     {
+        const bool toolbarPill = isMainToolbarButton(widget) || isDockedStatusControl(widget);
+        if (toolbarPill) flat = false;
         const bool enabled = option->state & State_Enabled, pressed = enabled && !field && (option->state & State_Sunken);
         const bool selected = primary || (option->state & State_On);
         qreal hover = enabled && (option->state & State_MouseOver) ? 1 : 0;
         if (widget) if (auto feedback = static_cast<ControlFeedback *>(widget->findChild<QObject *>(QStringLiteral("sequoiaControlFeedback"), Qt::FindDirectChildrenOnly))) hover = feedback->value();
         const auto palette = option->palette;
-        QColor fill = field ? palette.color(QPalette::Base) : palette.color(QPalette::Window);
+        QColor fill = field || toolbarPill ? palette.color(QPalette::Base) : palette.color(QPalette::Window);
+        if (toolbarPill) fill.setAlpha(255);
         if (flat) fill = Qt::transparent;
         const QColor ink = palette.color(QPalette::WindowText);
         if (selected) fill = Sequoia::tint(palette.color(QPalette::Window), palette.color(QPalette::Highlight), 0.16);
@@ -204,7 +240,7 @@ private:
         if (!enabled) fill.setAlphaF(fill.alphaF() * 0.55);
         const bool focus = enabled && (option->state & State_HasFocus);
         const QRectF rect = QRectF(option->rect).adjusted(1, 1, -1, -1);
-        const qreal radius = qMin(Sequoia::ControlRadius, rect.height()/2);
+        const qreal radius = toolbarPill ? rect.height()/2 : qMin(Sequoia::ControlRadius, rect.height()/2);
         painter->save(); painter->setRenderHint(QPainter::Antialiasing);
         painter->setPen(focus ? QPen(palette.color(QPalette::Highlight), 2) : flat ? QPen(Qt::NoPen) : QPen(Sequoia::border(palette), 1));
         painter->setBrush(fill); painter->drawRoundedRect(rect, radius, radius); painter->restore();

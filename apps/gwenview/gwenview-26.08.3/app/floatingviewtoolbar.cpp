@@ -38,7 +38,7 @@ struct ToolbarBackdrop {
     QWidget *viewer;
 };
 namespace {
-constexpr int ButtonSize = 44;
+constexpr int ButtonSize = Sequoia::ToolbarControlHeight;
 constexpr int EdgeMargin = 16;
 constexpr int Gap = 6;
 constexpr int PanelHorizontalInset = 8;
@@ -388,6 +388,7 @@ void FloatingViewToolbar::setControlsDocked(QWidget *parent)
     const bool docked = parent != nullptr;
     if (mControlsDocked == docked) return;
     mControlsDocked = docked;
+    mControls->setProperty("gwenviewDockedControls", docked);
     collapse();
     if (docked) {
         hide();

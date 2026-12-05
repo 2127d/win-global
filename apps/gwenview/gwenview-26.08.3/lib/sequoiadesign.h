@@ -10,6 +10,7 @@ inline constexpr qreal SurfaceRadius = 24;
 inline constexpr qreal CardRadius = 22;
 inline constexpr qreal ControlRadius = 12;
 inline constexpr qreal RowRadius = 13;
+inline constexpr int ToolbarControlHeight = 44;
 inline constexpr int ShortDuration = 100;
 inline constexpr int LongDuration = 200;
 inline QColor alpha(QColor color, qreal opacity) { color.setAlphaF(opacity); return color; }
