@@ -44,6 +44,36 @@ static void verifyDialogShellSurface(QDialog *dialog)
         require(!frame->isVisible() || frame->frameShape() != QFrame::HLine, "dialog has no visible horizontal separators");
 }
 
+static void verifyAboutPageTransitions(QDialog *dialog, const QString &output, const QString &name)
+{
+    auto tabs = dialog->findChild<QTabWidget *>();
+    require(tabs && tabs->count() > 1, "About dialog has multiple views");
+    auto stack = tabs->findChild<QStackedWidget *>(QString(), Qt::FindDirectChildrenOnly);
+    require(stack, "About tab stack exists");
+    for (int i = 1; i <= tabs->count(); ++i) {
+        tabs->setCurrentIndex(i % tabs->count()); QTest::qWait(45);
+        const QImage moving = dialog->grab().toImage();
+        require(moving.save(output + '/' + name + "-switching-" + QString::number(i) + ".png"), "capture About transition");
+        QTest::qWait(240);
+        const QImage settled = dialog->grab().toImage();
+        const QList<QPoint> corners = {QPoint(1, 1), QPoint(stack->width()-2, 1),
+                                      QPoint(1, stack->height()-2), QPoint(stack->width()-2, stack->height()-2)};
+        for (auto corner : corners) {
+            const QPoint pixel = dialog->devicePixelRatioF() * stack->mapTo(dialog, corner);
+            const QColor a = moving.pixelColor(pixel), b = settled.pixelColor(pixel);
+            const int difference = qMax(qMax(qAbs(a.red()-b.red()), qAbs(a.green()-b.green())),
+                                        qMax(qAbs(a.blue()-b.blue()), qAbs(a.alpha()-b.alpha())));
+            require(difference <= 3, "About transitions preserve the material outside rounded page corners");
+        }
+    }
+    for (int i = 0; i < tabs->count()*2; ++i) { tabs->setCurrentIndex(i % tabs->count()); QTest::qWait(25); }
+    QTest::qWait(240);
+    for (int i = 0; i < tabs->count(); ++i)
+        require(!tabs->widget(i)->graphicsEffect(), "rapid About view switching releases all fade effects");
+    tabs->setCurrentIndex(0); QTest::qWait(240);
+    fprintf(stderr, "PASS: %s rounded material throughout page transitions\n", qPrintable(name));
+}
+
 static void verifyLanguagePopup(QDialog *dialog, const QString &output)
 {
     QPushButton *button = nullptr;
@@ -1227,6 +1257,8 @@ static void verifyMenuDialogs(QWidget *window, const QString &output)
                         "Change Text accepts the new label through the native toolbar editor");
             }
             verifyDialogShellSurface(dialog);
+            if (name == QLatin1String("help_about_app") || name == QLatin1String("help_about_kde"))
+                verifyAboutPageTransitions(dialog, output, name);
             if (qEnvironmentVariableIsSet("SEQUOIA_DROPDOWN_WALKTHROUGH")) {
                 auto nestedDropdowns = [&](QPushButton *button, const QString &label) {
                     require(button && button->isEnabled(), qPrintable("nested dropdown dialog available: " + label));

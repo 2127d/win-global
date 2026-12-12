@@ -188,3 +188,16 @@ qt_add_resources(systemsettings hub_preview_shaders
 )
 
 qt_add_resources(systemsettings panel_settings_script PREFIX "/settings-hub" FILES PanelScript.js)
+
+# Keep the native lock-screen KCM backend and its Apply/Reset lifecycle.
+qt_add_resources(systemsettings lockscreen_pages
+    PREFIX "/sequoia/lockscreen"
+    BASE "qml/lockscreen"
+    FILES
+        qml/lockscreen/main.qml
+        qml/lockscreen/Appearance.qml
+        qml/lockscreen/ShellConfig.qml
+        qml/lockscreen/WallpaperConfig.qml
+        qml/lockscreen/ComboBoxWithCustomValue.qml
+        qml/lockscreen/DurationPromptDialog.qml
+)

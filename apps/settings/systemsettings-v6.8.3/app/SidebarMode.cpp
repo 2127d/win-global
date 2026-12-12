@@ -52,6 +52,10 @@ public:
     explicit HubPageUrlInterceptor(QQmlEngine *engine) : QObject(engine) { engine->addUrlInterceptor(this); }
     QUrl intercept(const QUrl &url, DataType type) override
     {
+        const QString lockPrefix = QStringLiteral("/kcm/kcm_screenlocker/");
+        if (type == QmlFile && url.scheme() == QStringLiteral("qrc") && url.path().startsWith(lockPrefix)) {
+            return QUrl(QStringLiteral("qrc:/sequoia/lockscreen/") + url.path().mid(lockPrefix.size()));
+        }
         if (type == QmlFile && url == QUrl(QStringLiteral("qrc:/kcm/kcm_landingpage/main.qml"))) {
             return QUrl(QStringLiteral("qrc:/qt/qml/org/kde/systemsettings/QuickSettings.qml"));
         }

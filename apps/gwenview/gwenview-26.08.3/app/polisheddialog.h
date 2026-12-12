@@ -55,8 +55,17 @@ public:
         });
         connect(mAnimation, &QVariantAnimation::finished, this, [this] { finish(); });
         qApp->installEventFilter(this);
-        if (auto stack = qobject_cast<QStackedWidget *>(surface))
+        if (auto stack = qobject_cast<QStackedWidget *>(surface)) {
+            // This stack already has our live-page fade. KDE styles can also
+            // animate a rectangular snapshot with a synthetic background,
+            // which flashes outside rounded cards on translucent dialogs.
+            stack->setProperty("_kde_no_animations", true);
+            if (stack->testAttribute(Qt::WA_WState_Polished)) {
+                stack->style()->unpolish(stack);
+                stack->style()->polish(stack);
+            }
             connect(stack, &QStackedWidget::currentChanged, this, [this] { open(); });
+        }
     }
     void open()
     {
