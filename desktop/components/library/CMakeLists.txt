@@ -16,7 +16,10 @@ find_program(COMPONENT_QSB NAMES qsb HINTS /usr/lib64/qt6/bin /usr/lib/qt6/bin R
 add_custom_command(OUTPUT "${component_output}/surface.frag.qsb"
     COMMAND "${COMPONENT_QSB}" --glsl "100 es,120,150" --hlsl 50 --msl 12 -o "${component_output}/surface.frag.qsb" "${CMAKE_CURRENT_SOURCE_DIR}/qml/surface.frag"
     DEPENDS qml/surface.frag VERBATIM)
-add_custom_target(sequoia_component_shaders ALL DEPENDS "${component_output}/surface.frag.qsb")
+add_custom_command(OUTPUT "${component_output}/frosted.frag.qsb"
+    COMMAND "${COMPONENT_QSB}" --glsl "100 es,120,150" --hlsl 50 --msl 12 -o "${component_output}/frosted.frag.qsb" "${CMAKE_CURRENT_SOURCE_DIR}/qml/frosted.frag"
+    DEPENDS qml/frosted.frag VERBATIM)
+add_custom_target(sequoia_component_shaders ALL DEPENDS "${component_output}/surface.frag.qsb" "${component_output}/frosted.frag.qsb")
 add_dependencies(sequoiacomponentsplugin sequoia_component_shaders)
 
 find_package(Qt6 REQUIRED COMPONENTS QuickControls2 Test)

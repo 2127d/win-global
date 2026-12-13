@@ -110,7 +110,7 @@ with tempfile.TemporaryDirectory(prefix='sequoia-settings-verification-') as tem
         layout = fixture / 'contents/layouts'
         layout.mkdir(exist_ok=True)
         (layout / 'org.kde.plasma.desktop-layout.js').write_text('// Isolated test layout; never applied.\n')
-    if args.quick_only:
+    if args.quick_only or args.home_only:
         packs = folder / 'data/plasma'
         packs.mkdir(parents=True, exist_ok=True)
         (packs / 'look-and-feel').symlink_to(ROOT / 'themes/plasma/look-and-feel', target_is_directory=True)
@@ -170,6 +170,11 @@ with tempfile.TemporaryDirectory(prefix='sequoia-settings-verification-') as tem
         updater = helpers / 'plasma-discover'
         updater.write_text('#!/usr/bin/python3\nimport os,sys,json\nfrom pathlib import Path\nPath(os.environ["SEQUOIA_HOME_UPDATER_LOG"]).write_text(json.dumps(sys.argv[1:]))\n')
         updater.chmod(0o755)
+        # Capture native theme-apply arguments; no live desktop processes in this test.
+        theme_apply = helpers / 'plasma-apply-lookandfeel'
+        theme_apply.write_text('#!/usr/bin/python3\nimport os,sys,json\nfrom pathlib import Path\nPath(os.environ["SEQUOIA_HOME_THEME_LOG"]).write_text(json.dumps(sys.argv[1:]))\n')
+        theme_apply.chmod(0o755)
+        env['SEQUOIA_HOME_THEME_LOG'] = str(folder / 'theme-arguments.json')
         env['PATH'] = str(helpers) + os.pathsep + env['PATH']
         env['SEQUOIA_HOME_UPDATER_LOG'] = str(folder / 'updater-arguments.json')
         variant = 'Solid' if args.home_material == 'solid' else 'Transparent'

@@ -21,6 +21,66 @@ if (qEnvironmentVariableIsSet("SEQUOIA_HOME_ONLY")) {
         QTest::mouseClick(item->window(), Qt::LeftButton, Qt::NoModifier, item->mapToScene(QPointF(item->width()/2, item->height()/2)).toPoint());
         QTest::qWait(200);
     };
+    auto verifyFrost = [&](QObject *menu) {
+        require(menu && menu->property("visible").toBool() && menu->property("frosted").toBool(), "Menu uses flat frost");
+        if (qEnvironmentVariableIsSet("SEQUOIA_HUB_COMPOSITED")) {
+            auto effect = find(menu->objectName() + "Glass");
+            require(effect && effect->isVisible() && effect->property("refraction").toReal() == 0
+                && effect->property("fragmentShader").toUrl().fileName() == "frosted.frag.qsb", "Menu renders the non-refractive blur shader");
+            require(effect->property("source").value<QObject *>()->property("sourceItem").value<QObject *>(), "Menu captures a live backdrop");
+        }
+    };
+    click("homeMore");
+    auto homeMenu = find("homeMore")->findChild<QObject *>(QStringLiteral("homeOptionsMenu"));
+    verifyFrost(homeMenu);
+    auto historyLabel = find("homeRememberRecentLabel"), historyToggle = find("homeRememberRecentToggle");
+    require(historyLabel && historyToggle, "History label and switch exist");
+    require(historyToggle->mapToScene(QPointF()).x() >= historyLabel->mapToScene(QPointF(historyLabel->width(), 0)).x() + 10, "History switch has a separate trailing column");
+    require(find("homeRememberRecent")->property("symbol").toString() == "settings-solid", "Menu uses smooth solid settings icon");
+    capture(QStringLiteral("home-options-frosted"));
+    click("homeRememberRecent"); require(!nav->property("rememberRecent").toBool(), "History switch toggles off");
+    click("homeMore"); click("homeRememberRecent"); require(nav->property("rememberRecent").toBool(), "History switch toggles on");
+    if (qEnvironmentVariableIsSet("SEQUOIA_HUB_COMPOSITED")) {
+        click("homeMore");
+        auto home = find("settingsHomePage");
+        QQmlComponent patternComponent(qmlEngine(home));
+        patternComponent.setData(R"(import QtQuick
+Item { width: parent ? parent.width : 0; height: parent ? parent.height : 0; z: 1000
+    Repeater { model: Math.ceil(parent.width / 3)
+        Rectangle { required property int index; x: index * 3; width: 3; height: parent.height; color: index % 2 ? "white" : "black" }
+    }
+})", QUrl());
+        auto pattern = qobject_cast<QQuickItem *>(patternComponent.create(qmlContext(home)));
+        require(pattern, "Blur pixel fixture created"); pattern->setParentItem(home);
+        auto effect = find("homeOptionsMenuGlass");
+        QQuickWidget *host = nullptr;
+        for (auto quick : window->findChildren<QQuickWidget *>()) if (quick->quickWindow() == effect->window()) host = quick;
+        require(host, "Menu render host exists");
+        auto edgeEnergy = [&] {
+            QTest::qWait(250);
+            const auto image = host->grabFramebuffer(); const qreal scale = image.devicePixelRatio();
+            const auto origin = effect->mapToScene(QPointF());
+            const int y = qRound((origin.y() + 7) * scale);
+            const int left = qRound((origin.x() + effect->width() * .25) * scale);
+            const int right = qRound((origin.x() + effect->width() * .75) * scale);
+            require(y >= 0 && y < image.height() && left >= 0 && right < image.width(), "Blur sample is inside the menu");
+            double energy = 0;
+            for (int x = left; x < right; ++x) energy += qAbs(qGray(image.pixel(x+1,y)) - qGray(image.pixel(x,y)));
+            return energy / (right-left);
+        };
+        homeMenu->setProperty("frostedBlurRadius", 0.); const double sharp = edgeEnergy();
+        homeMenu->setProperty("frostedBlurRadius", 10.); const double blurred = edgeEnergy();
+        fprintf(stderr, "HOME_MENU_BLUR sharp=%f frosted=%f\n", sharp, blurred);
+        require(sharp > 4 && blurred < sharp * .65, "Rendered menu blur suppresses background detail");
+        delete pattern;
+        QTest::keyClick(find("homeMore")->window(), Qt::Key_Escape); QTest::qWait(100);
+    }
+    for (const auto &entry : QList<QPair<QString, QString>>{{"homeCustomize", "homeCustomizeMenu"}, {"homeUpdatesMore", "homeUpdatesMenu"}, {"settingsAccount", "settingsAccountMenu"}, {"settingsShowMenu", "settingsShowMenuPopup"}}) {
+        click(entry.first);
+        verifyFrost(find(entry.first)->findChild<QObject *>(entry.second));
+        capture(QStringLiteral("frosted-") + entry.second);
+        QTest::keyClick(find(entry.first)->window(), Qt::Key_Escape); QTest::qWait(100);
+    }
     require(find("settingsHomePage") && find("homeAppearanceCard") && find("homeUpdatesCard"), "Home islands exist");
     require(!window->windowFlags().testFlag(Qt::FramelessWindowHint), "Home retains native title bar");
     require(!nav->property("userName").toString().isEmpty(), "Real account name loaded");
@@ -29,22 +89,94 @@ if (qEnvironmentVariableIsSet("SEQUOIA_HOME_ONLY")) {
     const QStringList expectedGroups{"Appearance", "Workspace", "Devices", "Internet & Network", "Power & Battery", "System", "Accessibility", "Privacy & Security"};
     QStringList actualGroups, groupIds;
     for (const auto &group : nav->property("groups").toList()) { actualGroups << group.toMap().value("name").toString(); groupIds << group.toMap().value("id").toString(); }
+    for (const auto &group : nav->property("groups").toList()) if (group.toMap().value("id").toString() == "system") require(group.toMap().value("glyph").toString() == "settings-solid", "System sidebar uses a smooth solid gear");
     require(actualGroups == expectedGroups, "Sidebar matches requested names and order");
     for (const auto &entry : nav->property("catalog").toList()) require(groupIds.contains(entry.toMap().value("group").toString()), "Every native module remains in a visible category");
-    require(find("settingsHeaderIcon")->property("symbol").toString() == "settings", "Sidebar header is a symbolic glyph");
+    require(find("settingsHeaderIcon")->property("symbol").toString() == "settings-solid", "Sidebar header is a solid glyph");
     require(find("homePinSymbol-kcm_screenlocker") && find("homePinSymbol-kcm_pulseaudio"), "Pinned settings use symbolic glyphs");
     require(call(nav, "browse", QStringLiteral("privacy")), "Privacy category opens");
     QStringList privacyIds; for (const auto &entry : nav->property("entries").toList()) privacyIds << entry.toMap().value("id").toString();
     require(privacyIds.contains("kcm_screenlocker") && privacyIds.contains("kcm_app-permissions"), "Privacy contains screen locking and permissions");
     require(call(nav, "browse", QStringLiteral("home")), "Home after privacy check");
     if (qEnvironmentVariableIsSet("SEQUOIA_VERIFY_DESKTOP")) {
+        click("homeCustomize"); click("homePreviewDesktop");
         auto preview = find("homeDesktopPreview");
         require(preview, "Home desktop preview");
         for (int i=0; i<1000 && preview->property("renderedImage").toUrl().isEmpty()
              && preview->property("renderError").toString().isEmpty(); ++i) QTest::qWait(100);
         require(preview->property("renderError").toString().isEmpty()
             && !preview->property("renderedImage").toUrl().isEmpty(), "Home loads a real desktop preview");
+        click("homeDesktopDone");
     }
+    require(!find("settingsQuick"), "Home replaces the duplicate Quick Settings sidebar entry");
+    auto homeSettings = find("settingsHomePage")->property("settings").value<QObject *>();
+    require(homeSettings, "Home uses the native landing-page skeleton");
+    for (const QString &name : {"homeQuickLight", "homeQuickDark", "homeQuickAutomatic", "homeQuickAnimation", "homeQuickSingleClick", "homeQuickDoubleClick"})
+        require(find(name), qPrintable("Merged Home control exists: " + name));
+    const bool originalSingle = homeSettings->property("singleClick").toBool();
+    click(originalSingle ? "homeQuickDoubleClick" : "homeQuickSingleClick");
+    KConfig homeConfig(QStringLiteral("kdeglobals")); homeConfig.reparseConfiguration();
+    require(homeConfig.group("KDE").readEntry("SingleClick", originalSingle) != originalSingle, "Home click choice persists through native save");
+    click(originalSingle ? "homeQuickSingleClick" : "homeQuickDoubleClick");
+    click("homeQuickAnimation");
+    auto speed = find("homeQuickAnimation"); speed->forceActiveFocus();
+    QTest::keyClick(speed->window(), Qt::Key_End); QTest::qWait(100);
+    homeConfig.reparseConfiguration();
+    require(homeConfig.group("KDE").readEntry("AnimationDurationFactor", -1.) == 0., "Home Instant animation persists");
+    QTest::keyClick(speed->window(), Qt::Key_Home); QTest::qWait(100);
+    homeConfig.reparseConfiguration();
+    require(homeConfig.group("KDE").readEntry("AnimationDurationFactor", -1.) == 4., "Home Slow animation persists");
+    QTest::keyClick(speed->window(), Qt::Key_Right); QTest::qWait(100);
+    homeConfig.reparseConfiguration();
+    require(homeConfig.group("KDE").readEntry("AnimationDurationFactor", -1.) == 2., "Home animation uses the KDE value mapping");
+    capture(QStringLiteral("home-everyday-controls"));
+    click("homeQuickAutomatic");
+    require(homeSettings->property("automaticLookAndFeel").toBool(), "Home enables automatic switching");
+    click("homeQuickDark");
+    require(!homeSettings->property("automaticLookAndFeel").toBool()
+        && homeSettings->property("lookAndFeelPackage") == homeSettings->property("defaultDarkLookAndFeel"), "Home selects assigned dark theme");
+    QFile themeArguments(qEnvironmentVariable("SEQUOIA_HOME_THEME_LOG"));
+    for (int i=0; i<100 && !themeArguments.exists(); ++i) QTest::qWait(20);
+    require(themeArguments.open(QIODevice::ReadOnly), "Home native theme apply launched");
+    require(QJsonDocument::fromJson(themeArguments.readAll()).array() == QJsonArray{QStringLiteral("-a"), homeSettings->property("defaultDarkLookAndFeel").toString()}, "Home applies the selected pack natively");
+    click("homeQuickLight");
+    require(!homeSettings->property("automaticLookAndFeel").toBool()
+        && homeSettings->property("lookAndFeelPackage") == homeSettings->property("defaultLightLookAndFeel"), "Home selects assigned light theme");
+    for (const QString &cardName : {"homeQuickLight", "homeQuickDark"}) {
+        click(cardName);
+        auto card = find(cardName);
+        auto chooserButton = card->property("changeButton").value<QQuickItem *>();
+        require(chooserButton, "Home theme picker button exists");
+        QTest::mouseClick(chooserButton->window(), Qt::LeftButton, Qt::NoModifier, chooserButton->mapToScene(QPointF(chooserButton->width()/2, chooserButton->height()/2)).toPoint());
+        QTest::qWait(200);
+        auto themeMenu = card->findChild<QObject *>(cardName + "Menu");
+        require(themeMenu && themeMenu->property("visible").toBool() && themeMenu->property("count").toInt() > 0, "Home theme picker lists installed packs");
+        verifyFrost(themeMenu);
+        capture(QStringLiteral("home-theme-picker-") + cardName);
+        const bool light = cardName == "homeQuickLight";
+        const QString pack = light ? "org.sequoia.eleven.light.transparent" : "org.sequoia.eleven.dark.transparent";
+        QQuickItem *option = nullptr;
+        for (int index=0; index<themeMenu->property("count").toInt(); ++index) {
+            QQuickItem *candidate = nullptr;
+            require(QMetaObject::invokeMethod(themeMenu, "itemAt", Q_RETURN_ARG(QQuickItem*, candidate), Q_ARG(int, index)), "Inspect Home theme choices");
+            if (candidate && candidate->property("packageId").toString() == pack) option = candidate;
+        }
+        require(option, "Home variant picker contains the matching Sequoia theme");
+        for (int index=0; index<themeMenu->property("count").toInt()+1; ++index) {
+            QTest::keyClick(chooserButton->window(), Qt::Key_Down); QTest::qWait(30);
+            if (option->property("highlighted").toBool()) break;
+        }
+        require(option->property("highlighted").toBool(), "Home theme picker keyboard navigation");
+        QTest::keyClick(chooserButton->window(), Qt::Key_Return); QTest::qWait(100);
+        require(homeSettings->property(light ? "defaultLightLookAndFeel" : "defaultDarkLookAndFeel").toString() == pack, "Home saves chosen day/night pack");
+    }
+    click("homeQuickLight");
+    click("homeGeneralBehavior");
+    require(nav->property("currentModule").toString() == "kcm_workspace", "Home General Behavior opens native module");
+    require(call(nav, "browse", QStringLiteral("home")), "Home after behavior controls");
+    require(homeSettings->property("singleClick").toBool() == originalSingle, "Native settings reload on returning Home");
+    require(homeSettings->property("defaultLightLookAndFeel").toString() == "org.sequoia.eleven.light.transparent"
+        && homeSettings->property("defaultDarkLookAndFeel").toString() == "org.sequoia.eleven.dark.transparent", "Home theme assignments persist after native reload");
     QTest::qWait(350);
     auto updatesBackend = window->findChild<QObject *>(QStringLiteral("homeUpdates"));
     require(updatesBackend, "Home update monitor exists");
@@ -103,13 +235,21 @@ if (qEnvironmentVariableIsSet("SEQUOIA_HOME_ONLY")) {
     require(nav->property("currentModule").toString() == "kcm_pulseaudio", "Pinned setting opens real native module");
     require(call(nav, "browse", QStringLiteral("home")), "Return to Home");
     require(nav->property("recentEntries").toList().first().toMap().value("id").toString() == "kcm_pulseaudio", "Successful visit recorded");
+    require(find("homeRecentPage-kcm_pulseaudio"), "Viewed native page appears in the Home history island");
+    auto historyViewport = find("homeScroll")->property("contentItem").value<QQuickItem *>();
+    historyViewport->setProperty("contentY", qMax(0., historyViewport->property("contentHeight").toReal() - historyViewport->height()));
+    QTest::qWait(150); capture(QStringLiteral("home-recent-pages"));
+    click("homeRecentPage-kcm_pulseaudio");
+    require(nav->property("currentModule").toString() == "kcm_pulseaudio", "Recently viewed row reopens the native page");
+    require(call(nav, "browse", QStringLiteral("home")), "Return after recent page");
+    click("homeClearViewed");
+    require(nav->property("recentEntries").toList().isEmpty() && find("homeRecentEmpty")->isVisible(), "History clears and shows an empty state");
     nav->setProperty("rememberRecent", false);
     require(nav->property("recentEntries").toList().isEmpty(), "Disabling recents clears history");
     open(nav, "kcm_users"); require(call(nav, "browse", QStringLiteral("home")), "Return after account settings");
     require(nav->property("recentEntries").toList().isEmpty(), "Disabled history stays empty");
     nav->setProperty("rememberRecent", true);
-    require(QMetaObject::invokeMethod(nav, "clearRecent"), "Clear history action");
-    click("settingsAll"); require(nav->property("selectedGroup").toString() == "all", "All Settings remains accessible");
+    click("settingsAccount"); click("settingsAccountAll"); require(nav->property("selectedGroup").toString() == "all", "All Settings remains accessible in the account menu");
     require(call(nav, "browse", QStringLiteral("home")), "Home after catalog");
     window->resize(880, 650); QTest::qWait(350);
     auto appearance = find("homeAppearanceCard"), updates = find("homeUpdatesCard");

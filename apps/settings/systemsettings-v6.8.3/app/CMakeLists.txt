@@ -86,6 +86,8 @@ ecm_target_qml_sources(systemsettings SOURCES
     qml/AppearanceThemePill.qml
     qml/HubOverview.qml
     qml/HubHome.qml
+    qml/HomeThemeSelector.qml
+    qml/HomeBehaviorControls.qml
     qml/HubMenuItem.qml
     qml/HubSidebar.qml
     qml/LegacyIntroPage.qml
@@ -115,6 +117,7 @@ ecm_target_qml_sources(systemsettings SOURCES
     images/hub/accessibility.svg
     images/hub/system.svg
     images/hub/settings.svg
+    images/hub/settings-solid.svg
     images/hub/all.svg
     images/hub/leaf.svg
     images/hub/sleep.svg
@@ -152,6 +155,7 @@ target_link_libraries(systemsettings PRIVATE
     KF6::ItemViews
     KF6::ItemModels
     KF6::KCMUtils
+    KF6::KCMUtilsQuick
     KF6::I18n
     KF6::IconThemes
     KF6::KIOWidgets

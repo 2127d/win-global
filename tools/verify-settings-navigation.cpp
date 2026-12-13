@@ -10,6 +10,7 @@
 #include <QQuickWindow>
 #include <QQmlEngine>
 #include <QQmlContext>
+#include <QQmlComponent>
 #include <functional>
 #include <QTest>
 #include <QTimer>
@@ -655,7 +656,7 @@ static void startup()
                 if(item->objectName()=="settingsHeaderIcon")headerIcon=item;
                 if(item->objectName()=="settingsCategoryScroll")sidebarScroll=item;
             }
-            require(headerIcon && headerIcon->property("symbol").toString()=="settings","Sidebar header must use the symbolic settings glyph");
+            require(headerIcon && headerIcon->property("symbol").toString()=="settings-solid","Sidebar header must use the solid settings glyph");
             require(sidebarScroll,"Sidebar scroll region missing");
             auto sidebarFade=sidebarScroll->property("edgeFade").value<QObject*>();
             auto sidebarViewport=sidebarScroll->property("contentItem").value<QQuickItem*>();
@@ -1349,21 +1350,21 @@ static void startup()
             fprintf(stderr, "PASS: opened and captured %lld pages in %s\n", static_cast<long long>(entries.size()), qPrintable(captureGroup));
         }
         require(call(nav, "browse", QStringLiteral("home")), "Home navigation failed");
-        // Exercise a real card click; QML delegates must be wired to the backend.
+        // Exercise the sidebar category (or legacy overview card) through its real delegate.
         QQuickWidget *overview = nullptr;
         QQuickItem *card = nullptr;
         for (auto quick : window->findChildren<QQuickWidget *>()) {
             if (!quick->isVisible() || !quick->rootObject()) continue;
             for (auto item : items(quick->rootObject())) {
                 if (item->property("modelData").toMap().value(QStringLiteral("id")) == QStringLiteral("appearance")
-                    && item->inherits("QQuickAbstractButton") && (qEnvironmentVariableIsSet("SEQUOIA_APPEARANCE_HUB") ? item->objectName() == QStringLiteral("overviewCategory-appearance") : item->width() > 250)) { overview = quick; card = item; }
+                    && item->inherits("QQuickAbstractButton") && (qEnvironmentVariableIsSet("SEQUOIA_APPEARANCE_HUB") ? quick->quickWindow()->title() == QStringLiteral("Sidebar") : item->width() > 250)) { overview = quick; card = item; }
             }
         }
-        require(overview && card, "Appearance card missing");
+        require(overview && card, "Appearance navigation entry missing");
         QTest::mouseClick(overview->quickWindow(), Qt::LeftButton, Qt::NoModifier,
                          card->mapToScene(QPointF(card->width()/2, card->height()/2)).toPoint());
         QTest::qWait(200);
-        require(nav->property("selectedGroup").toString() == QStringLiteral("appearance"), "Card click did not navigate");
+        require(nav->property("selectedGroup").toString() == QStringLiteral("appearance"), "Category click did not navigate");
         require(back(nav), "Return home failed");
         // The command-line and D-Bus entry path remains the upstream path.
         QObject *sidebar = nav->parent();

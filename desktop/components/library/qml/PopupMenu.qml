@@ -7,6 +7,9 @@ import org.kde.kirigami as K
 C.Menu {
     id: popup
     property Theme theme: Theme {}
+    // Menus may use a flat frosted surface independently of island material.
+    property bool frosted: false
+    property real frostedBlurRadius: 10
     K.Theme.inherit: false
     K.Theme.colorSet: K.Theme.Window
     K.Theme.backgroundColor: theme.windowColor
@@ -72,20 +75,21 @@ C.Menu {
         ShaderEffect {
             objectName: popup.objectName + "Glass"
             anchors.fill: parent
-            visible: popup.theme.material !== "solid" && popup.theme.shaderEnabled
+            visible: (popup.frosted || popup.theme.material !== "solid") && popup.theme.shaderEnabled
             property var source: backdrop
             property vector2d surfaceSize: Qt.vector2d(width, height)
             property vector2d sceneSize: Qt.vector2d(popup.backdropItem.width, popup.backdropItem.height)
             property vector4d sceneRect: Qt.vector4d(surface.sampleOrigin.x / sceneSize.x, surface.sampleOrigin.y / sceneSize.y, width / sceneSize.x, height / sceneSize.y)
             property real cornerRadius: 24
-            property real refraction: popup.theme.material === "glass" ? .35 : 0
-            fragmentShader: Qt.resolvedUrl("surface.frag.qsb")
+            property real refraction: !popup.frosted && popup.theme.material === "glass" ? .35 : 0
+            property real blurRadius: popup.frostedBlurRadius
+            fragmentShader: Qt.resolvedUrl(popup.frosted ? "frosted.frag.qsb" : "surface.frag.qsb")
         }
         K.ShadowedRectangle {
             objectName: "sequoiaMenuSurface"
             anchors.fill: parent
             radius: 24
-            readonly property real materialAlpha: popup.theme.material === "solid" || !popup.theme.shaderEnabled ? 1
+            readonly property real materialAlpha: !popup.theme.shaderEnabled ? 1 : popup.frosted ? (popup.theme.dark ? .82 : .84) : popup.theme.material === "solid" ? 1
                 : popup.theme.windowColor.a < 1 ? popup.theme.windowColor.a
                 : popup.theme.glass ? (popup.theme.dark ? 168 : 148) / 255 : (popup.theme.dark ? 192 : 184) / 255
             color: Qt.alpha(popup.theme.windowColor, materialAlpha)

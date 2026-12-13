@@ -10,6 +10,7 @@ HubPanel {
     id: root
     objectName: "settingsNavigationSidebar"
     readonly property real headerHeight: 60
+    readonly property real navigationHeight: 42
     property S.Theme iconTheme: AppearanceLibraryTheme {}
     readonly property color sidebarText: Kirigami.Theme.textColor
     implicitWidth: Math.max(256, Kirigami.Units.gridUnit * 14)
@@ -42,7 +43,7 @@ HubPanel {
             Layout.preferredHeight: S.Tokens.controlHeight
             HubIcon {
                 objectName: "settingsHeaderIcon"
-                symbol: "settings"
+                symbol: "settings-solid"
                 Layout.preferredWidth: 28; Layout.preferredHeight: 28
                 Layout.alignment: Qt.AlignVCenter
                 Accessible.ignored: true
@@ -127,25 +128,12 @@ HubPanel {
             objectName: "settingsHome"
             theme: root.iconTheme
             Layout.fillWidth: true
-            Layout.minimumHeight: searchField.height
-            Layout.maximumHeight: searchField.height
+            Layout.minimumHeight: root.navigationHeight
+            Layout.maximumHeight: root.navigationHeight
             text: i18n("Home")
             symbol: "home"
             highlighted: navigation.home && !navigation.moduleOpen
             onClicked: navigation.browse("home")
-        }
-        NavigationLink {
-            objectName: "settingsQuick"
-            theme: root.iconTheme
-            Layout.fillWidth: true
-            Layout.minimumHeight: searchField.height
-            Layout.maximumHeight: searchField.height
-            visible: navigation.catalog.some(entry => entry.id === "kcm_landingpage")
-            text: i18n("Quick Settings")
-            symbol: "sliders"
-            highlighted: navigation.moduleOpen && navigation.currentModule === "kcm_landingpage"
-            description: i18n("Light and dark themes and common settings")
-            onClicked: navigation.open("kcm_landingpage")
         }
         QQC2.Label {
             text: i18n("SETTINGS"); color: root.iconTheme.mutedColor; font: Kirigami.Theme.smallFont
@@ -174,8 +162,8 @@ HubPanel {
                         theme: root.iconTheme
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
-                        Layout.minimumHeight: searchField.height
-                        Layout.maximumHeight: searchField.height
+                        Layout.minimumHeight: root.navigationHeight
+                        Layout.maximumHeight: root.navigationHeight
                         text: modelData.name
                         symbol: modelData.glyph
                         highlighted: navigation.selectedGroup === modelData.id && navigation.query.length === 0
@@ -194,7 +182,7 @@ HubPanel {
             text: navigation.userName
             Accessible.name: i18n("%1 — Account menu", navigation.userName)
             contentItem: RowLayout {
-                spacing: 10
+                spacing: 8
                 Kirigami.Icon { source: "user-identity-symbolic"; fallback: "user-identity"; implicitWidth: 22; implicitHeight: 22 }
                 QQC2.Label { Layout.fillWidth: true; text: navigation.userName; elide: Text.ElideRight }
                 Kirigami.Icon { source: "arrow-down"; implicitWidth: 14; implicitHeight: 14 }
@@ -204,7 +192,7 @@ HubPanel {
                 id: accountMenu; objectName: "settingsAccountMenu"
                 trigger: settingsAccount; backdropItem: root
                 HubMenuItem { text: i18n("Account settings"); icon.name: "user-identity"; onTriggered: Qt.callLater(navigation.open, "kcm_users") }
-                HubMenuItem { text: i18n("All Settings"); icon.name: "view-grid"; onTriggered: Qt.callLater(navigation.browse, "all") }
+                HubMenuItem { objectName: "settingsAccountAll"; text: i18n("All Settings"); icon.name: "view-grid"; onTriggered: Qt.callLater(navigation.browse, "all") }
             }
         }
     }

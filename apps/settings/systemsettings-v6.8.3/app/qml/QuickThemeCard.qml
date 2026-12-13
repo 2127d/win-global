@@ -20,6 +20,7 @@ S.ThemePreviewCard {
     Component { id: modelComponent; LookAndFeelModel { variant: card.variant } }
     S.PopupMenu {
         id: chooser
+        frosted: true
         objectName: card.objectName + "Menu"
         theme: card.theme; trigger: card.changeButton; backdropItem: card.backdropItem
         width: Math.min(340, card.backdropItem.width - 24)

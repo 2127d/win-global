@@ -26,6 +26,8 @@
 #include <KAboutData>
 #include <KActionCollection>
 #include <KCModuleLoader>
+#include <KQuickConfigModule>
+#include <KQuickConfigModuleLoader>
 #include <KConfigGroup>
 #include <KDescendantsProxyModel>
 #include <KLocalizedContext>
@@ -661,6 +663,23 @@ void SidebarMode::initWidget()
     connect(d->model, &QAbstractItemModel::dataChanged, d->navigation, &SettingsNavigation::refresh);
     d->engine->rootContext()->setContextProperty(QStringLiteral("navigation"), d->navigation);
     d->engine->rootContext()->setContextProperty(QStringLiteral("homeUpdates"), new HomeUpdates(this));
+    // Reuse the landing-page skeleton and its native save/notification behavior.
+    // Home applies each explicit choice immediately, so it never owns an unsaved draft.
+    KQuickConfigModule *homePreferences = nullptr;
+    if (auto landing = rootItem()->descendantForModule(QStringLiteral("kcm_landingpage"))) {
+        const auto result = KQuickConfigModuleLoader::loadModule(landing->metaData(), this, {}, d->engine);
+        homePreferences = result.plugin;
+        if (homePreferences) {
+            homePreferences->setObjectName(QStringLiteral("homePreferences"));
+            homePreferences->load();
+            connect(d->navigation, &SettingsNavigation::changed, homePreferences, [this, homePreferences] {
+                if (d->navigation->home() && !d->navigation->moduleOpen()) homePreferences->load();
+            });
+        } else {
+            qWarning() << "Home preferences could not load:" << result.errorString;
+        }
+    }
+    d->engine->rootContext()->setContextProperty(QStringLiteral("homePreferences"), homePreferences);
     d->quickWidget->rootContext()->setContextProperty(QStringLiteral("systemsettings"), this);
 
     d->quickWidget->rootContext()->setContextObject(new KLocalizedQmlContext(d->quickWidget));
@@ -715,7 +734,7 @@ void SidebarMode::initWidget()
     initPlaceHolderWidget();
     d->placeHolderWidget->show();
     if (qEnvironmentVariableIsSet("SEQUOIA_APPEARANCE_HUB") && !qEnvironmentVariableIsSet("SEQUOIA_SETTINGS_VERIFY") && startupModule().isEmpty()) {
-        d->navigation->browse(QStringLiteral("appearance"));
+        d->navigation->browse(QStringLiteral("home"));
     }
     if (!startupModule().isEmpty()) {
         MenuItem *item = rootItem()->descendantForModule(startupModule());

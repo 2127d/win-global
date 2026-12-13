@@ -6,6 +6,7 @@ import org.kde.kirigami as K
 Panel {
     id: pill
     property string mode: "light"
+    property string automaticToolTip: qsTr("Configure automatic light/dark themes in Global Theme")
     signal modeSelected(string mode)
     implicitWidth: 210
     implicitHeight: Tokens.controlHeight
@@ -46,7 +47,7 @@ Panel {
                 contentItem:C.Label { text:segment.text; color:pill.theme.textColor; horizontalAlignment:Text.AlignHCenter; verticalAlignment:Text.AlignVCenter; font.weight:pill.mode===segment.modelData.mode ? Font.DemiBold : Font.Normal }
                 onClicked:pill.modeSelected(modelData.mode)
                 C.ToolTip.visible:hovered && modelData.mode==="auto"
-                C.ToolTip.text:qsTr("Configure automatic light/dark themes in Global Theme")
+                C.ToolTip.text:pill.automaticToolTip
             }
         }
     }

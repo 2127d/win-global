@@ -47,8 +47,7 @@ SettingsNavigation::SettingsNavigation(MenuItem *root, SidebarMode *sidebar)
         for (const auto &module : m_catalog) {
             count += module.toMap().value(QStringLiteral("group")) == map.value(QStringLiteral("id"));
         }
-        const QHash<QString, QString> symbols{{"appearance", "palette"}, {"desktop", "workspace"}, {"devices", "keyboard"},
-            {"power", "battery"}, {"system", "settings"}, {"privacy", "shield"}};
+        static const QHash<QString, QString> symbols{{QStringLiteral("appearance"), QStringLiteral("palette")}, {QStringLiteral("desktop"), QStringLiteral("workspace")}, {QStringLiteral("devices"), QStringLiteral("keyboard")}, {QStringLiteral("power"), QStringLiteral("battery")}, {QStringLiteral("system"), QStringLiteral("settings-solid")}, {QStringLiteral("privacy"), QStringLiteral("shield")}};
         const QString id = map.value(QStringLiteral("id")).toString();
         map.insert(QStringLiteral("glyph"), symbols.value(id, id));
         map.insert(QStringLiteral("count"), count);
