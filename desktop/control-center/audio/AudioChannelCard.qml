@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import QtQuick
+import "VolumeIcon.js" as VolumeIcon
 import QtQuick.Layouts
 import org.kde.plasma.components as PC
 import org.kde.kirigami as Kirigami
@@ -36,7 +37,8 @@ Details.DetailSurface {
             Layout.alignment: Qt.AlignHCenter; flat: true
             text: card.record.muted ? qsTr("Unmute") : qsTr("Mute")
             checked: !!card.record.muted
-            icon.name: card.input ? (card.record.muted ? "microphone-sensitivity-muted-symbolic" : "audio-input-microphone-symbolic") : (card.record.muted ? "audio-volume-muted-symbolic" : "audio-volume-high-symbolic")
+            icon.name: card.input ? (card.record.muted ? "microphone-sensitivity-muted-symbolic" : "audio-input-microphone-symbolic") : VolumeIcon.forVolume(card.record.volume, card.record.muted)
+            iconTint: card.input ? Kirigami.Theme.textColor : VolumeIcon.color(card.record.volume, card.record.muted, Kirigami.Theme.textColor)
             Accessible.name: text + " " + card.record.name
             onClicked: card.controller.toggleMute(card.record.id)
         }

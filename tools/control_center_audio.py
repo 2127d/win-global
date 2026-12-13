@@ -20,6 +20,13 @@ def style_audio(destination, source, replace):
         if (!appletContextReady) Context.reconnectDaemon();
     }
 """)
+    text = text.replace('import QtQuick\n', 'import QtQuick\nimport "VolumeIcon.js" as VolumeIcon\n', 1)
+    text = text.replace('AudioIcon.forVolume(', 'VolumeIcon.forVolume(')
+    text = replace(text, '            source: plasmoid.icon', """            source: plasmoid.icon
+            isMask: true
+            color: PreferredDevice.sink && !isDummyOutput(PreferredDevice.sink)
+                ? VolumeIcon.color(volumePercent(PreferredDevice.sink.volume), PreferredDevice.sink.muted, Kirigami.Theme.textColor)
+                : Kirigami.Theme.textColor""")
     start = text.index('    fullRepresentation: Details.DetailRepresentation {')
     end = text.index('\n    KDEDProxy {', start)
     text = text[:start] + """    fullRepresentation: AudioFullRepresentation {

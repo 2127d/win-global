@@ -209,7 +209,7 @@ int main(int argc, char *argv[])
 #endif
 #endif
 
-    app.setStyle(new Gwenview::SequoiaWidgetStyle(app.style()->objectName()));
+    new Gwenview::SequoiaWidgetStyleManager(&app);
     new Gwenview::FloatingPopups(&app);
     new Gwenview::PolishedDialogs(&app);
 

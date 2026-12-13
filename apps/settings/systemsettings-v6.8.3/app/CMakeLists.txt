@@ -36,6 +36,8 @@ target_sources(systemsettings PRIVATE
     ../../../../desktop/glass-material/glassrim.h
     SettingsNavigation.cpp
     SettingsNavigation.h
+    HomeUpdates.cpp
+    HomeUpdates.h
     main.cpp
     SettingsBase.cpp
     SettingsBase.h
@@ -83,6 +85,8 @@ ecm_target_qml_sources(systemsettings SOURCES
     qml/AppearanceModePill.qml
     qml/AppearanceThemePill.qml
     qml/HubOverview.qml
+    qml/HubHome.qml
+    qml/HubMenuItem.qml
     qml/HubSidebar.qml
     qml/LegacyIntroPage.qml
     qml/LegacyMain.qml
@@ -96,6 +100,12 @@ ecm_target_qml_sources(systemsettings SOURCES
     RESOURCES
     images/plasma-logo.svg
     images/hub/home.svg
+    images/hub/palette.svg
+    images/hub/workspace.svg
+    images/hub/battery.svg
+    images/hub/shield.svg
+    images/hub/pin.svg
+    images/hub/image.svg
     images/hub/appearance.svg
     images/hub/display.svg
     images/hub/devices.svg

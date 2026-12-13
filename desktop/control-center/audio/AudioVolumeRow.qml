@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 import QtQuick
+import "VolumeIcon.js" as VolumeIcon
+import org.kde.kirigami as Kirigami
 import QtQuick.Layouts
 import org.kde.plasma.components as PC
 
@@ -14,7 +16,8 @@ RowLayout {
         flat: true
         text: row.record.muted ? qsTr("Unmute %1").arg(row.record.name) : qsTr("Mute %1").arg(row.record.name)
         icon.name: row.input ? (row.record.muted ? "microphone-sensitivity-muted-symbolic" : "audio-input-microphone-symbolic")
-            : (row.record.muted ? "audio-volume-muted-symbolic" : "audio-volume-high-symbolic")
+            : VolumeIcon.forVolume(row.record.volume, row.record.muted)
+        iconTint: row.input ? Kirigami.Theme.textColor : VolumeIcon.color(row.record.volume, row.record.muted, Kirigami.Theme.textColor)
         display: PC.AbstractButton.IconOnly
         checked: !!row.record.muted
         Accessible.name: text

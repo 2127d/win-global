@@ -14,8 +14,9 @@ Rectangle {
     readonly property bool isCategory: navigation.query.length === 0 && navigation.selectedGroup !== "home" && navigation.selectedGroup !== "all" && navigation.selectedGroup !== "appearance"
     readonly property bool isAppearance: navigation.selectedGroup === "appearance" && navigation.query.length === 0
     AppearanceHub { anchors.fill:parent; anchors.margins:16; visible:root.isAppearance }
+    HubHome { anchors.fill: parent; anchors.margins: 20; visible: navigation.home }
     C.ScrollView {
-        visible:!root.isAppearance
+        visible:!root.isAppearance && !navigation.home
         id: scroll
         anchors.fill: parent; anchors.margins: 24
         contentWidth: availableWidth
@@ -32,45 +33,7 @@ Rectangle {
                     C.Label { Layout.fillWidth: true; text: root.isAppearance ? i18n("A coordinated desktop, with every detail still in reach.") : navigation.description; wrapMode: Text.WordWrap; opacity: .75 }
                 }
             }
-            RowLayout {
-                visible: navigation.home; Layout.fillWidth: true; spacing: 20
-                ColumnLayout { Layout.fillWidth:true; spacing:10
-                    K.Heading { Layout.fillWidth:true; text:i18n("Make this desktop yours"); level:2; font.weight:Font.DemiBold; wrapMode:Text.WordWrap }
-                    C.Label { Layout.fillWidth:true; text:i18n("Personalize your look, set up your devices, and keep everything running the way you like."); wrapMode:Text.WordWrap; opacity:.78 }
-                }
-                DesktopPreview { visible: parent.width>500; Layout.preferredWidth:175; Layout.preferredHeight:110; miniature:true; material:appearancePreview.activeMaterial }
-            }
             Loader { active: root.isCategory; visible: active; Layout.fillWidth:true; sourceComponent: Component { CategoryOverview {} } }
-            GridLayout {
-                visible: navigation.home
-                Layout.fillWidth: true
-                columns: width >= 700 ? 4 : width >= 400 ? 2 : 1; columnSpacing: 14; rowSpacing: 14
-                Repeater {
-                    model: navigation.home ? navigation.groups : []
-                    C.AbstractButton {
-                        id: category
-                        objectName: "overviewCategory-" + modelData.id
-                        required property var modelData
-                        Layout.fillWidth: true; Layout.minimumWidth: 0
-                        implicitHeight: Math.max(142, contentItem.implicitHeight + 32)
-                        padding: 16; hoverEnabled: true
-                        Accessible.name: modelData.name
-                        onClicked: navigation.browse(modelData.id)
-                        background: HubPanel { emphasized: category.activeFocus; tint: category.hovered ? .60 : .30 }
-                        contentItem: ColumnLayout {
-                            spacing: 10
-                            RowLayout { Layout.fillWidth: true
-                                HubIcon { symbol: category.modelData.id; implicitWidth: 30; implicitHeight: 30 }
-                                Item { Layout.fillWidth: true }
-                                C.Label { text: category.modelData.count; opacity: .65 }
-                                K.Icon { source: "go-next"; implicitWidth: 16; implicitHeight: 16; opacity: .65 }
-                            }
-                            C.Label { Layout.fillWidth: true; text: category.modelData.name; font.weight: Font.DemiBold; wrapMode: Text.WordWrap }
-                            C.Label { Layout.fillWidth: true; text: category.modelData.description; wrapMode: Text.WordWrap; opacity: .72; font.pointSize: K.Theme.smallFont.pointSize }
-                        }
-                    }
-                }
-            }
             C.Label { visible: !navigation.home && !root.isAppearance && !root.isCategory; text: navigation.query.length ? i18n("%1 matching settings", navigation.entries.length) : i18n("All %1 settings in this section", navigation.entries.length); font.bold: true }
             GridLayout {
                 id: entries

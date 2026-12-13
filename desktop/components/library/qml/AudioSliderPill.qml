@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
+import "VolumeIcon.js" as VolumeIcon
 import QtQuick.Templates as T
 
 // Native slider interaction and accessibility; the host owns audio routing.
 T.Slider {
     id: control
     property Theme theme: Theme {}
+    property bool muted: false
     implicitWidth: 320
     implicitHeight: Tokens.controlHeight
     from: 0
@@ -40,8 +42,9 @@ T.Slider {
         x: control.mirrored ? control.width - width - 16 : 16
         y: (control.height - height) / 2
         width: 18; height: 18
-        name: control.position === 0 ? "audio-volume-muted" : control.position < .5 ? "audio-volume-low" : "audio-volume-high"
-        color: control.theme.textColor
+        objectName: "audioSliderIcon"
+        name: VolumeIcon.forVolume(control.value, control.muted)
+        color: VolumeIcon.color(control.value, control.muted, control.theme.textColor)
     }
     Item {
         id: track

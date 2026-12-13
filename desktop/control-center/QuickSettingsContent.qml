@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import QtQuick
+import "VolumeIcon.js" as VolumeIcon
 import "SequoiaPopup" as Popup
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
@@ -15,12 +16,13 @@ Loader {
 
     component IconButton: Popup.GlassToolButton {
         id: button
+        property color iconTint: Kirigami.Theme.textColor
         implicitWidth: 26; implicitHeight: 26; padding: 4
         display: PC.AbstractButton.IconOnly
         contentItem: Kirigami.Icon {
             source: button.icon.name
             implicitWidth: 18; implicitHeight: 18; isMask: true
-            color: button.enabled ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+            color: button.enabled ? button.iconTint : Kirigami.Theme.disabledTextColor
         }
         PC.ToolTip { text: parent.text }
     }
@@ -168,7 +170,8 @@ ControlGlassSurface {
                             IconButton {
                                 objectName: "muteButton"
                                 text: content.controller.backend.muted ? qsTr("Unmute speakers") : qsTr("Mute speakers")
-                                icon.name: content.controller.backend.muted ? "audio-volume-muted-symbolic" : "audio-volume-high-symbolic"
+                                icon.name: VolumeIcon.forVolume(content.controller.backend.volume, content.controller.backend.muted)
+                                iconTint: VolumeIcon.color(content.controller.backend.volume, content.controller.backend.muted, Kirigami.Theme.textColor)
                                 enabled: content.controller.backend.volumeAvailable
                                 onClicked: content.controller.backend.toggleMute()
                             }

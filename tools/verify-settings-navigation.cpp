@@ -87,6 +87,7 @@ static void open(QObject *nav, const QString &id)
     QTest::qWait(600);
 }
 #include "verify-appearance-panels.h"
+#include "test-support/home-updates-fixture.h"
 class HubWindowProbe : public QDBusVirtualObject {
 public:
     bool received=false;
@@ -173,6 +174,7 @@ static void startup()
             else require(window->grab().save(directory + QLatin1Char('/') + name + QStringLiteral(".png")), "Screenshot failed");
         };
         for (auto quick : window->findChildren<QQuickWidget *>()) require(quick->status() != QQuickWidget::Error && quick->rootObject(), "QML did not load");
+        #include "verify-settings-home.inc"
         if (qEnvironmentVariableIsSet("SEQUOIA_VERIFY_CORNERS")) {
             require(!window->windowFlags().testFlag(Qt::FramelessWindowHint), "Native decoration was removed");
             auto checkCorners = [&] {

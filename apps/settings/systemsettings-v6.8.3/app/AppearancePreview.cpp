@@ -138,7 +138,10 @@ AppearancePreview::~AppearancePreview() {
     if (m_accentProcess.state()!=QProcess::NotRunning) m_accentProcess.waitForFinished(16000);
 }
 bool AppearancePreview::enabled() const { return qEnvironmentVariableIsSet("SEQUOIA_APPEARANCE_HUB"); }
-bool AppearancePreview::shaderPreviews() const { return QQuickWindow::graphicsApi() != QSGRendererInterface::Software; }
+bool AppearancePreview::shaderPreviews() const {
+    return QQuickWindow::sceneGraphBackend() != QLatin1String("software")
+        && QQuickWindow::graphicsApi() != QSGRendererInterface::Software;
+}
 void AppearancePreview::trial(const QString &material) {
     startLook(material, QStringLiteral("current"), false);
 }

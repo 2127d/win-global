@@ -34,6 +34,8 @@ parser.add_argument('--colors-only', action='store_true', help='Exercise the red
 parser.add_argument('--plasma-only', action='store_true', help='Exercise the redesigned Plasma Style page')
 parser.add_argument('--style-only', action='store_true', help='Exercise the redesigned Application Style page')
 parser.add_argument('--global-only', action='store_true', help='Exercise the redesigned Global Theme page')
+parser.add_argument('--home-only', action='store_true', help='Check Home cards, pins, account, update status, and navigation.')
+parser.add_argument('--home-material', choices=('solid', 'transparent', 'glass'), default='solid')
 parser.add_argument('--quick-only', action='store_true', help='Exercise the redesigned native Quick Settings page')
 parser.add_argument('--popup-only', action='store_true', help='Focus on the appearance dropdown interactions.')
 parser.add_argument('--dark', action='store_true')
@@ -59,6 +61,7 @@ with tempfile.TemporaryDirectory(prefix='sequoia-settings-verification-') as tem
     if args.style_only: env['SEQUOIA_STYLE_ONLY'] = '1'
     if args.global_only: env['SEQUOIA_GLOBAL_ONLY'] = '1'
     if args.quick_only: env['SEQUOIA_QUICK_ONLY'] = '1'
+    if args.home_only: env['SEQUOIA_HOME_ONLY'] = '1'
     if args.popup_only: env['SEQUOIA_POPUP_ONLY'] = '1'
     if args.panels_only: env['SEQUOIA_PANELS_ONLY'] = '1'
     if args.hub: env['SEQUOIA_APPEARANCE_HUB'] = '1'
@@ -162,6 +165,18 @@ with tempfile.TemporaryDirectory(prefix='sequoia-settings-verification-') as tem
         weather_cache=Path.home()/'.cache/kweather/cache'
         if weather_cache.is_dir(): shutil.copytree(weather_cache,folder/'cache/kweather/cache')
 
+    if args.home_only:
+        helpers = folder / 'bin'; helpers.mkdir()
+        updater = helpers / 'plasma-discover'
+        updater.write_text('#!/usr/bin/python3\nimport os,sys,json\nfrom pathlib import Path\nPath(os.environ["SEQUOIA_HOME_UPDATER_LOG"]).write_text(json.dumps(sys.argv[1:]))\n')
+        updater.chmod(0o755)
+        env['PATH'] = str(helpers) + os.pathsep + env['PATH']
+        env['SEQUOIA_HOME_UPDATER_LOG'] = str(folder / 'updater-arguments.json')
+        variant = 'Solid' if args.home_material == 'solid' else 'Transparent'
+        (folder / 'config/kdeglobals').write_text((ROOT / f'themes/color-schemes/SequoiaEleven{mode.title()}{variant}.colors').read_text() + f'\n[Icons]\nTheme=SequoiaTahoe-{mode}\n')
+        with (folder / 'config/kwinrc').open('a') as config:
+            config.write('\n[Plugins]\nsequoia_liquid_glass_v6Enabled=' + ('true' if args.home_material == 'glass' else 'false') + '\nblurEnabled=' + ('true' if args.home_material == 'transparent' else 'false') + '\n')
+
     env.update(QT_QPA_PLATFORM='offscreen', QT_QUICK_BACKEND='software', QT_QPA_PLATFORMTHEME='kde',
                QT_QUICK_CONTROLS_STYLE='org.kde.desktop', QT_STYLE_OVERRIDE='SequoiaEleven', QT_PLUGIN_PATH=str(ROOT / '.staging/desktop/usr/lib64/qt6/plugins'),
                QT_SCALE_FACTOR=args.scale, LC_ALL='C.UTF-8')
@@ -201,6 +216,11 @@ with tempfile.TemporaryDirectory(prefix='sequoia-settings-verification-') as tem
     result = subprocess.CompletedProcess(command, process.returncode, (output / 'verification.log').read_text())
     print(result.stdout[-6000:])
     result.check_returncode()
+    if args.home_only:
+        assert 'PASS: Home overview' in result.stdout
+        home_log = '\n'.join(line for line in result.stdout.splitlines() if not line.startswith('qrc:/kcm/kcm_pulseaudio/main.qml:'))
+        assert not any(error in home_log for error in ('TypeError:', 'ReferenceError:', 'Error loading QML', 'Unable to assign', 'Binding loop', 'Cannot assign to non-existent')), 'Home emitted QML errors'
+        raise SystemExit(0)
     if args.canvas_only:
         assert 'PASS: appearance canvas' in result.stdout
         raise SystemExit(0)

@@ -2,6 +2,7 @@
 // Test-only startup hook: exercises the real GUI with isolated configuration.
 #include <QBitArray>
 #include <QSaveFile>
+#include <QProcess>
 #include <QStandardPaths>
 #include <QMenuBar>
 #include <QApplication>
@@ -2372,6 +2373,73 @@ static void startup() {
         require(!window->findChild<QWidget *>("mRecentFoldersView"), "no recent folders start grid");
         const auto output = qEnvironmentVariable("SEQUOIA_GWENVIEW_VERIFY");
         auto capture = [&](const char *name) { require(window->grab().save(output + '/' + name + ".png"), "screenshot"); };
+        if (mode == "theme-switch") {
+            auto control = qobject_cast<QToolButton *>(mainToolbar->widgetForAction(findAction(window, "toggle_operations_sidebar")));
+            require(control, "toolbar pill for theme switching");
+            const auto initialSize = control->sizeHint();
+            const QString baseStyle = qApp->style()->objectName();
+            const QPalette original = qApp->palette();
+            auto checkPill = [&] {
+                require(control->sizeHint() == initialSize, "theme switching preserves pill dimensions");
+                require(mainToolbar->style()->pixelMetric(QStyle::PM_ToolBarItemSpacing, nullptr, mainToolbar) == 6,
+                        "theme switching preserves pill spacing");
+                QImage panel(100, 36, QImage::Format_ARGB32_Premultiplied); panel.fill(Qt::transparent);
+                QStyleOptionToolButton option; option.initFrom(control); option.rect = panel.rect();
+                option.state = QStyle::State_Enabled | QStyle::State_AutoRaise;
+                QPainter painter(&panel);
+                control->style()->drawPrimitive(QStyle::PE_PanelButtonTool, &option, &painter, control);
+                painter.end();
+                require(panel.pixelColor(50, 18).alpha() == 255 && panel.pixelColor(2, 2).alpha() == 0,
+                        "toolbar still paints an opaque pill with rounded transparent corners");
+                require(panel.pixelColor(50, 18).rgb() == control->palette().color(QPalette::Button).rgb(),
+                        "pill uses current theme colors");
+            };
+            checkPill();
+            for (int i = 0; i < 4; ++i) {
+                const bool dark = i % 2 == 0;
+                QPalette palette = original;
+                for (auto role : {QPalette::Window, QPalette::Base, QPalette::Button})
+                    palette.setColor(role, dark ? QColor("#252832") : QColor("#f0f2f7"));
+                for (auto role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText})
+                    palette.setColor(role, dark ? QColor("#f5f6fa") : QColor("#20232a"));
+                // Appearance updates can replace the application style as well
+                // as the palette. Exercise both notification orders repeatedly.
+                if (dark) qApp->setPalette(palette);
+                require(QApplication::setStyle(baseStyle), "desktop replacement style available");
+                if (!dark) qApp->setPalette(palette);
+                QTest::qWait(180);
+                checkPill();
+                capture(dark ? "theme-switch-dark" : "theme-switch-light");
+            }
+            // Also exercise the real KDE notifications on this test's private
+            // D-Bus session, including a desktop base-style change.
+            for (bool dark : {true, false}) {
+                const QString variant = qEnvironmentVariable("SEQUOIA_GWENVIEW_MATERIAL") == "transparent" ? "Transparent" : "Solid";
+                QFile scheme(qEnvironmentVariable("SEQUOIA_GWENVIEW_THEMES")
+                    + (dark ? "/SequoiaElevenDark" : "/SequoiaElevenLight") + variant + ".colors");
+                require(scheme.open(QIODevice::ReadOnly), "theme-switch color scheme fixture");
+                const QString configPath = qEnvironmentVariable("XDG_CONFIG_HOME") + "/kdeglobals";
+                const QString styleName = dark ? "SequoiaElevenGlass" : "SequoiaEleven";
+                QSaveFile config(configPath);
+                require(config.open(QIODevice::WriteOnly), "private theme-switch config");
+                config.write(scheme.readAll());
+                config.write("\n[KDE]\nwidgetStyle=" + styleName.toUtf8() + '\n');
+                require(config.commit(), "save private color scheme");
+                for (const auto change : {"int32:0", "int32:2"})
+                    require(QProcess::execute("dbus-send", {"--session", "--type=signal", "/KGlobalSettings",
+                        "org.kde.KGlobalSettings.notifyChange", change, "int32:0"}) == 0, "private KDE theme notification");
+                QTest::qWait(350);
+                require(qApp->style()->objectName().compare(styleName, Qt::CaseInsensitive) == 0,
+                        "pill style follows the newly selected desktop base style");
+                require((control->palette().color(QPalette::Button).lightness() < 128) == dark,
+                        "KDE notification updates toolbar colors");
+                checkPill();
+                capture(dark ? "theme-notification-dark" : "theme-notification-light");
+            }
+            qApp->setPalette(original);
+            fprintf(stderr, "PASS: repeated light/dark style replacements and KDE notifications preserve toolbar pill painting, dimensions, spacing and colors\n");
+            require(window->close(), "clean close"); QCoreApplication::exit(0); return;
+        }
         if (mode == "thumbnail-selection") {
             QList<QUrl> images;
             for (const auto name : {"one", "two", "three", "four", "five", "six"})

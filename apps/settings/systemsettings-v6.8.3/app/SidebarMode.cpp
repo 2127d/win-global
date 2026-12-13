@@ -14,6 +14,7 @@
 #include "HubIslandRim.h"
 #include "../../../../desktop/glass-material/glassrim.h"
 #include "SettingsNavigation.h"
+#include "HomeUpdates.h"
 
 #include "MenuItem.h"
 #include "MenuModel.h"
@@ -659,6 +660,7 @@ void SidebarMode::initWidget()
     d->navigation = new SettingsNavigation(rootItem(), this);
     connect(d->model, &QAbstractItemModel::dataChanged, d->navigation, &SettingsNavigation::refresh);
     d->engine->rootContext()->setContextProperty(QStringLiteral("navigation"), d->navigation);
+    d->engine->rootContext()->setContextProperty(QStringLiteral("homeUpdates"), new HomeUpdates(this));
     d->quickWidget->rootContext()->setContextProperty(QStringLiteral("systemsettings"), this);
 
     d->quickWidget->rootContext()->setContextObject(new KLocalizedQmlContext(d->quickWidget));

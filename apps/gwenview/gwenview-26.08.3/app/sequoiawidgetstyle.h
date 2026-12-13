@@ -284,4 +284,39 @@ private:
         painter->setBrush(fill); painter->drawRoundedRect(rect, radius, radius); painter->restore();
     }
 };
+
+// KDE can replace QApplication's style when the desktop appearance changes.
+// Keep this observer outside the style's lifetime so the app's pill controls
+// survive that replacement while inheriting the newly selected desktop style.
+class SequoiaWidgetStyleManager : public QObject
+{
+public:
+    explicit SequoiaWidgetStyleManager(QApplication *app) : QObject(app)
+    {
+        app->installEventFilter(this);
+        ensureStyle();
+    }
+protected:
+    bool eventFilter(QObject *, QEvent *event) override
+    {
+        if ((event->type() == QEvent::StyleChange || event->type() == QEvent::ApplicationPaletteChange)
+            && !mPending && !dynamic_cast<SequoiaWidgetStyle *>(qApp->style())) {
+            mPending = true;
+            // Let Qt finish unpolishing/repolishing widgets before installing
+            // the proxy. A synchronous setStyle here would reenter that work.
+            QTimer::singleShot(0, this, [this] {
+                mPending = false;
+                ensureStyle();
+            });
+        }
+        return false;
+    }
+private:
+    void ensureStyle()
+    {
+        if (!dynamic_cast<SequoiaWidgetStyle *>(qApp->style()))
+            qApp->setStyle(new SequoiaWidgetStyle(qApp->style()->objectName()));
+    }
+    bool mPending = false;
+};
 }

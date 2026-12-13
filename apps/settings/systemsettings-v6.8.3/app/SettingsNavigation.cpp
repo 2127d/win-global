@@ -5,6 +5,9 @@
 #include <KCModuleData>
 #include <KLocalizedString>
 #include <KPluginMetaData>
+#include <KSharedConfig>
+#include <KConfigGroup>
+#include <KUser>
 #include <QRegularExpression>
 #include <algorithm>
 
@@ -18,14 +21,22 @@ SettingsNavigation::SettingsNavigation(MenuItem *root, SidebarMode *sidebar)
                                   {QStringLiteral("icon"), QString::fromLatin1(icon)}});
     };
     group("appearance", i18n("Appearance"), i18n("Wallpaper, colors, themes, and fonts"), "preferences-desktop-theme-global");
-    group("display", i18n("Displays & Sound"), i18n("Screens, scaling, speakers, and microphones"), "preferences-desktop-display");
-    group("devices", i18n("Connected Devices"), i18n("Keyboard, mouse, Bluetooth, and printers"), "preferences-devices");
+    group("desktop", i18n("Workspace"), i18n("Windows, shortcuts, notifications, and applications"), "preferences-desktop");
+    group("devices", i18n("Devices"), i18n("Displays, sound, input devices, and Bluetooth"), "preferences-devices");
     group("network", i18n("Internet & Network"), i18n("Connections, online accounts, and sharing"), "preferences-system-network");
-    group("desktop", i18n("Desktop & Apps"), i18n("Windows, shortcuts, notifications, and applications"), "preferences-desktop");
     group("power", i18n("Power & Battery"), i18n("Energy use, sleep, and power saving"), "preferences-system-power-management");
+    group("system", i18n("System"), i18n("Accounts, language, and system information"), "preferences-system");
     group("accessibility", i18n("Accessibility"), i18n("Tools for vision, hearing, and interaction"), "preferences-desktop-accessibility");
-    group("system", i18n("System & Accounts"), i18n("Users, privacy, language, and system information"), "preferences-system");
+    group("privacy", i18n("Privacy & Security"), i18n("Screen locking, permissions, and privacy"), "security-high");
     collect(root);
+    const auto home = KSharedConfig::openConfig()->group(QStringLiteral("Home"));
+    m_pins = home.readEntry("Pinned", QStringList{QStringLiteral("kcm_screenlocker"), QStringLiteral("kcm_kscreen"),
+        QStringLiteral("kcm_pulseaudio"), QStringLiteral("kcm_powerdevilprofilesconfig")});
+    m_pins.removeDuplicates();
+    m_rememberRecent = home.readEntry("RememberRecent", true);
+    if (m_rememberRecent) m_recent = home.readEntry("Recent", QStringList{});
+    m_recent.removeDuplicates();
+    m_recent = m_recent.mid(0, 4);
     std::sort(m_catalog.begin(), m_catalog.end(), [](const QVariant &a, const QVariant &b) {
         return QString::localeAwareCompare(a.toMap().value(QStringLiteral("name")).toString(),
                                           b.toMap().value(QStringLiteral("name")).toString()) < 0;
@@ -36,6 +47,10 @@ SettingsNavigation::SettingsNavigation(MenuItem *root, SidebarMode *sidebar)
         for (const auto &module : m_catalog) {
             count += module.toMap().value(QStringLiteral("group")) == map.value(QStringLiteral("id"));
         }
+        const QHash<QString, QString> symbols{{"appearance", "palette"}, {"desktop", "workspace"}, {"devices", "keyboard"},
+            {"power", "battery"}, {"system", "settings"}, {"privacy", "shield"}};
+        const QString id = map.value(QStringLiteral("id")).toString();
+        map.insert(QStringLiteral("glyph"), symbols.value(id, id));
         map.insert(QStringLiteral("count"), count);
         entry = map;
     }
@@ -44,9 +59,12 @@ SettingsNavigation::SettingsNavigation(MenuItem *root, SidebarMode *sidebar)
 QString SettingsNavigation::groupFor(MenuItem *item) const
 {
     const QString id = item->metaData().pluginId();
+    if (QStringList{QStringLiteral("kcm_screenlocker"), QStringLiteral("kcm_kwallet5"), QStringLiteral("kcm_app-permissions"),
+        QStringLiteral("kcm_recentFiles"), QStringLiteral("kcm_feedback"), QStringLiteral("kcm_firewall"),
+        QStringLiteral("kcm_kwinxwayland")}.contains(id)) return QStringLiteral("privacy");
     // Only a few cross-category destinations need explicit placement. Everything
     // else follows KDE's metadata, including modules added by distributions.
-    if (id == QLatin1String("kcm_pulseaudio") || id == QLatin1String("kcm_nighttime")) return QStringLiteral("display");
+    if (id == QLatin1String("kcm_pulseaudio") || id == QLatin1String("kcm_nighttime")) return QStringLiteral("devices");
     if (id == QLatin1String("kcm_keys") || id == QLatin1String("kcm_kwinscreenedges")
         || id == QLatin1String("kcm_kwintouchscreen") || id == QLatin1String("kcm_autostart")
         || id == QLatin1String("kcm_smserver")) return QStringLiteral("desktop");
@@ -60,8 +78,9 @@ QString SettingsNavigation::groupFor(MenuItem *item) const
     categories << item->metaData().value(QStringLiteral("X-KDE-System-Settings-Parent-Category"))
                << item->metaData().value(QStringLiteral("X-KDE-System-Settings-Parent-Category-V2"));
     const QString path = categories.join(QLatin1Char('/'));
+    if (path.contains(QLatin1String("privacy")) || path.contains(QLatin1String("security"))) return QStringLiteral("privacy");
     if (path.contains(QLatin1String("appearance"))) return QStringLiteral("appearance");
-    if (path.contains(QLatin1String("display")) || path.contains(QLatin1String("multimedia"))) return QStringLiteral("display");
+    if (path.contains(QLatin1String("display")) || path.contains(QLatin1String("multimedia"))) return QStringLiteral("devices");
     if (path.contains(QLatin1String("network"))) return QStringLiteral("network");
     if (path.contains(QLatin1String("input")) || path.contains(QLatin1String("keyboard"))
         || path.contains(QLatin1String("hardware"))) return QStringLiteral("devices");
@@ -140,6 +159,7 @@ QString SettingsNavigation::description() const
 
 bool SettingsNavigation::browse(const QString &group)
 {
+    if (group == QLatin1String("display")) return browse(QStringLiteral("devices"));
     bool valid = group == QLatin1String("home") || group == QLatin1String("all");
     for (const auto &entry : m_groups) valid |= entry.toMap().value(QStringLiteral("id")).toString() == group;
     if (!valid || !m_sidebar->showOverview()) return false;
@@ -180,6 +200,12 @@ void SettingsNavigation::open(const QString &id)
 
 void SettingsNavigation::moduleLoaded(const QString &id)
 {
+    if (m_rememberRecent && m_items.contains(id)) {
+        m_recent.removeAll(id);
+        m_recent.prepend(id);
+        m_recent = m_recent.mid(0, 4);
+        saveHome();
+    }
     m_currentModule = id;
     m_moduleOpen = true;
     if (home() && m_items.contains(id)) {
@@ -187,4 +213,52 @@ void SettingsNavigation::moduleLoaded(const QString &id)
         Q_EMIT entriesChanged();
     }
     Q_EMIT changed();
+}
+
+QString SettingsNavigation::userName() const
+{
+    const KUser user;
+    const QString name = user.property(KUser::FullName).toString().trimmed();
+    return name.isEmpty() ? user.loginName() : name;
+}
+
+QVariantList SettingsNavigation::homeEntries(const QStringList &ids) const
+{
+    QVariantList result;
+    for (const auto &id : ids) {
+        for (const auto &entry : m_catalog) {
+            if (entry.toMap().value(QStringLiteral("id")).toString() == id) { result.append(entry); break; }
+        }
+    }
+    return result;
+}
+
+QVariantList SettingsNavigation::pinnedEntries() const { return homeEntries(m_pins); }
+QVariantList SettingsNavigation::recentEntries() const { return homeEntries(m_recent); }
+
+void SettingsNavigation::saveHome()
+{
+    auto config = KSharedConfig::openConfig();
+    auto home = config->group(QStringLiteral("Home"));
+    home.writeEntry("Pinned", m_pins);
+    home.writeEntry("RememberRecent", m_rememberRecent);
+    home.writeEntry("Recent", m_rememberRecent ? m_recent : QStringList{});
+    config->sync();
+    Q_EMIT homeChanged();
+}
+
+void SettingsNavigation::setPinned(const QString &id, bool pinned)
+{
+    if (!m_items.contains(id) || m_pins.contains(id) == pinned) return;
+    if (pinned) m_pins.append(id); else m_pins.removeAll(id);
+    saveHome();
+}
+
+void SettingsNavigation::clearRecent() { m_recent.clear(); saveHome(); }
+void SettingsNavigation::setRememberRecent(bool remember)
+{
+    if (m_rememberRecent == remember) return;
+    m_rememberRecent = remember;
+    if (!remember) m_recent.clear();
+    saveHome();
 }

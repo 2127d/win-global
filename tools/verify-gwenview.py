@@ -18,6 +18,7 @@ parser.add_argument('--binary', type=Path, default=ROOT / '.staging/gwenview-bui
 parser.add_argument('--thumbnail-selection', action='store_true')
 parser.add_argument('--sidebar-preview', action='store_true')
 parser.add_argument('--welcome-preview', action='store_true')
+parser.add_argument('--theme-switch', action='store_true', help='Verify pill controls survive live application style replacements.')
 parser.add_argument('--browser-preview', action='store_true')
 parser.add_argument('--fullscreen-preview', action='store_true')
 parser.add_argument('--fullscreen-browser-preview', action='store_true')
@@ -36,6 +37,7 @@ parser.add_argument('--vertical-thumbnails', action='store_true')
 parser.add_argument('--debug', action='store_true')
 parser.add_argument('--wayland-socket', type=Path, help='Use an isolated Wayland compositor instead of offscreen Qt.')
 args = parser.parse_args()
+if args.theme_switch: args.welcome_preview = True
 if args.dialog_preview: args.popup_preview = True
 if args.global_menu: args.native_menus = True
 if args.native_menus: args.popup_lifecycle = True
@@ -131,7 +133,7 @@ with tempfile.TemporaryDirectory(prefix='gwenview-test-', dir=None if args.nativ
             draw = ImageDraw.Draw(picture)
             draw.ellipse((2000, 1200, 6000, 4800), fill='#f4eee2')
             picture.save(large / f'large-{number}.jpg', quality=90)
-    for mode in (('thumbnail-selection',) if args.thumbnail_selection else ('popups',) if args.popup_preview else ('panel-edges',) if args.panel_edges else ('image-slide',) if args.image_slide else ('thumbnail-scroll',) if args.thumbnail_scroll else ('fullscreen-browser',) if args.fullscreen_browser_preview else ('fullscreen',) if args.fullscreen_preview else ('browser', 'browser-restart') if args.browser_preview else ('welcome', 'welcome-restart', 'welcome-cleared') if args.welcome_preview else ('sidebar', 'bars-restart', 'bars-native-restart') if args.sidebar_preview else ('fresh', 'restart', 'disabled')):
+    for mode in (('theme-switch',) if args.theme_switch else ('thumbnail-selection',) if args.thumbnail_selection else ('popups',) if args.popup_preview else ('panel-edges',) if args.panel_edges else ('image-slide',) if args.image_slide else ('thumbnail-scroll',) if args.thumbnail_scroll else ('fullscreen-browser',) if args.fullscreen_browser_preview else ('fullscreen',) if args.fullscreen_preview else ('browser', 'browser-restart') if args.browser_preview else ('welcome', 'welcome-restart', 'welcome-cleared') if args.welcome_preview else ('sidebar', 'bars-restart', 'bars-native-restart') if args.sidebar_preview else ('fresh', 'restart', 'disabled')):
         env['SEQUOIA_GWENVIEW_MODE'] = 'dialogs' if args.dialog_preview else 'global-menu' if args.global_menu else 'popup-lifecycle' if args.popup_lifecycle else mode
         if mode == 'disabled':
             config = base / 'config/gwenviewrc'

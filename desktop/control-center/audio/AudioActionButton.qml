@@ -7,6 +7,7 @@ import "../details" as Details
 
 Details.DetailButton {
     id: button
+    property color iconTint: Kirigami.Theme.textColor
     implicitWidth: Math.max(32, implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(32, implicitContentHeight + topPadding + bottomPadding)
     topPadding: 7
@@ -31,7 +32,7 @@ Details.DetailButton {
             Layout.preferredHeight: 18
             source: button.icon.name
             isMask: true
-            color: button.enabled ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+            color: button.enabled ? button.iconTint : Kirigami.Theme.disabledTextColor
         }
         PC.Label {
             visible: button.display !== PC.AbstractButton.IconOnly
