@@ -8,6 +8,7 @@ Rectangle {
     id: menuGlass
     property bool pressed: false
     property bool focused: false
+    property bool glass: true
     property color accentColor: Kirigami.Theme.highlightColor
     readonly property bool dark: Kirigami.Theme.backgroundColor.hslLightness < 0.5
     radius: 13
@@ -17,6 +18,7 @@ Rectangle {
     border.color: focused ? accentColor : Qt.alpha(accentColor, dark ? 0.60 : 0.42)
 
     Rectangle {
+        visible: menuGlass.glass
         anchors.fill: parent
         anchors.margins: 1
         radius: Math.max(0, menuGlass.radius - 1)

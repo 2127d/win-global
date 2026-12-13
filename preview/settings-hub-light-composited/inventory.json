@@ -2,7 +2,7 @@
     {
         "description": "Information About This System",
         "group": "system",
-        "groupName": "System & Accounts",
+        "groupName": "System",
         "icon": "ktip",
         "id": "kcm_about-distro",
         "keywords": "About this System about info information distribution distro system kernel qt kde version winver",
@@ -20,7 +20,7 @@
     {
         "description": "Activities help you to focus on a specific task",
         "group": "desktop",
-        "groupName": "Desktop & Apps",
+        "groupName": "Workspace",
         "icon": "preferences-desktop-activities",
         "id": "kcm_activities",
         "keywords": "Activities activities activity workspaces alternate desktops activity privacy virtual desktops",
@@ -37,8 +37,8 @@
     },
     {
         "description": "Configure Application Permissions",
-        "group": "desktop",
-        "groupName": "Desktop & Apps",
+        "group": "privacy",
+        "groupName": "Privacy & Security",
         "icon": "preferences-security",
         "id": "kcm_app-permissions",
         "keywords": "Application Permissions Flatpak Flatseal permission permissions access sandbox sandboxed filesystem file files folder folders network networks networking bluetooth print printer printing audio sound login remote login ssh smart card kvm device session session bus system system bus environment environment variable",
@@ -56,7 +56,7 @@
     {
         "description": "Audiocd IO Worker Configuration",
         "group": "devices",
-        "groupName": "Connected Devices",
+        "groupName": "Devices",
         "icon": "media-optical-audio",
         "id": "kcm_audiocd",
         "keywords": "Audio CDs Audio CD CD Ogg Vorbis Encoding CDDA Bitrate",
@@ -65,7 +65,7 @@
     {
         "description": "Automatically Started Applications",
         "group": "desktop",
-        "groupName": "Desktop & Apps",
+        "groupName": "Workspace",
         "icon": "system-run",
         "id": "kcm_autostart",
         "keywords": "Autostart Autostart Manager system startup plasma start cron auto start start up boot load session startup launch login",
@@ -74,7 +74,7 @@
     {
         "description": "Configure background services",
         "group": "system",
-        "groupName": "System & Accounts",
+        "groupName": "System",
         "icon": "preferences-system-session-services",
         "id": "kcm_kded",
         "keywords": "Background Services KDED daemon services background ram",
@@ -83,7 +83,7 @@
     {
         "description": "Manage Bluetooth devices",
         "group": "devices",
-        "groupName": "Connected Devices",
+        "groupName": "Devices",
         "icon": "preferences-system-bluetooth",
         "id": "kcm_bluetooth",
         "keywords": "Bluetooth bluetooth hardware connection devices find devices connect disconnect send file receive file transfer wireless visible adapter pin trusted devices",
@@ -92,7 +92,7 @@
     {
         "description": "Configure the CDDB Retrieval",
         "group": "desktop",
-        "groupName": "Desktop & Apps",
+        "groupName": "Workspace",
         "icon": "media-optical-audio",
         "id": "kcm_cddb",
         "keywords": "CDDB Retrieval ",
@@ -119,7 +119,7 @@
     {
         "description": "Date and Time",
         "group": "system",
-        "groupName": "System & Accounts",
+        "groupName": "System",
         "icon": "preferences-system-time",
         "id": "kcm_clock",
         "keywords": "Date & Time clock date time time zone timezone ntp synchronize calendar local time region time watch location place country countries hours minutes seconds weeks months years utc",
@@ -127,8 +127,8 @@
     },
     {
         "description": "Configure the day-night cycle times",
-        "group": "display",
-        "groupName": "Displays & Sound",
+        "group": "devices",
+        "groupName": "Devices",
         "icon": "lighttable",
         "id": "kcm_nighttime",
         "keywords": "Day-Night Cycle dark light night day",
@@ -137,7 +137,7 @@
     {
         "description": "Choose default Applications",
         "group": "desktop",
-        "groupName": "Desktop & Apps",
+        "groupName": "Workspace",
         "icon": "preferences-desktop-default-applications",
         "id": "kcm_componentchooser",
         "keywords": "Default Applications default applications default apps components component chooser resources web browser browser internet file manager dolphin email e-mail email client terminal terminal emulator konsole defaults open with file association",
@@ -146,7 +146,7 @@
     {
         "description": "Configure compositor settings for desktop effects",
         "group": "desktop",
-        "groupName": "Desktop & Apps",
+        "groupName": "Workspace",
         "icon": "preferences-desktop-effects",
         "id": "kcm_kwin_effects",
         "keywords": "Desktop Effects kwin window manager effect 3D effects 2D effects graphical effects desktop effects animations various animations window management effects desktop animations rendering render snap helper effect track mouse effect blur effect fall apart effect highlight window effect mouse mark effect screenshot effect sheet effect thumbnail aside effect translucency translucency effect transparency window geometry effect wobbly windows effect startup feedback effect dialog parent effect dim inactive effect dim screen effect slide back effect eye candy candy cover switch effect desktop cube effect desktop cube animation effect desktop grid effect background contrast effect bling fading movement motion overview windows effect accessibility cursor pointer mouse hide cursor hide cursor effect hide pointer hide pointer effect hide mouse hide mouse effect",
@@ -155,7 +155,7 @@
     {
         "description": "Desktop Session Login and Logout",
         "group": "desktop",
-        "groupName": "Desktop & Apps",
+        "groupName": "Workspace",
         "icon": "system-log-out",
         "id": "kcm_smserver",
         "keywords": "Desktop Session ksmserver session login logout confirmation save restore efi uefi bios hibernate shutdown reboot save apps startup start-up start firmware",
@@ -164,7 +164,7 @@
     {
         "description": "Manage actions available to the user when connecting new devices",
         "group": "devices",
-        "groupName": "Connected Devices",
+        "groupName": "Devices",
         "icon": "system-run",
         "id": "kcm_solid_actions",
         "keywords": "Device Actions Solid Devices Actions device actions open with play download browse transfer",
@@ -173,7 +173,7 @@
     {
         "description": "Configure automatic mounting of disks and volumes",
         "group": "devices",
-        "groupName": "Connected Devices",
+        "groupName": "Devices",
         "icon": "drive-removable-media",
         "id": "kcm_device_automounter",
         "keywords": "Device Auto-Mount Automount Mount Disk Disks Removable Device Devices Automatic usb",
@@ -182,7 +182,7 @@
     {
         "description": "Configure Kamera",
         "group": "devices",
-        "groupName": "Connected Devices",
+        "groupName": "Devices",
         "icon": "camera-photo",
         "id": "kcm_kamera",
         "keywords": "Digital Camera gphoto camera digicam webcam kamera",
@@ -190,8 +190,8 @@
     },
     {
         "description": "Manage and configure monitors and displays",
-        "group": "display",
-        "groupName": "Displays & Sound",
+        "group": "devices",
+        "groupName": "Devices",
         "icon": "preferences-desktop-display-randr",
         "id": "kcm_kscreen",
         "keywords": "Display Configuration display monitor screen scale scaling resolution orientation rotate rotation output outputs refresh refresh rate desktop size hardware devices device fractional dpi graphics framerate frame rate fps hertz hz arrange monitors screen arrangement aspect ratio secondary screen secondary monitor secondary display vrr variable refresh rate hdr high dynamic range freesync g-sync quality hdmi display port displayport dp vga dvi type-c thunderbolt display external display external monitor external screen pixels 16:9 21:9 4:3 720p 1080p 1440p 4k 5k 8k 12k 16k display grid tablet mode rgb range washed out color profile color accuracy dim brightness screen tearing blurry latency fullscreen",
@@ -200,7 +200,7 @@
     {
         "description": "Configure drawing tablets and pens",
         "group": "devices",
-        "groupName": "Connected Devices",
+        "groupName": "Devices",
         "icon": "preferences-desktop-tablet",
         "id": "kcm_tablet",
         "keywords": "Drawing Tablet drawing tablet wacom pen stylus graphics tablet",
@@ -209,7 +209,7 @@
     {
         "description": "Configure file associations",
         "group": "desktop",
-        "groupName": "Desktop & Apps",
+        "groupName": "Workspace",
         "icon": "preferences-desktop-filetype-association",
         "id": "kcm_filetypes",
         "keywords": "File Associations Filetypes Mime Types File Patterns Files Pattern",
@@ -218,7 +218,7 @@
     {
         "description": "Configure File Search",
         "group": "desktop",
-        "groupName": "Desktop & Apps",
+        "groupName": "Workspace",
         "icon": "preferences-desktop-baloo",
         "id": "kcm_baloofile",
         "keywords": "File Search search find files archives documents filesystem hidden files file content folders directory directories baloo index indexing indexer",
@@ -245,7 +245,7 @@
     {
         "description": "Test and Configure Game Controllers",
         "group": "devices",
-        "groupName": "Connected Devices",
+        "groupName": "Devices",
         "icon": "preferences-desktop-gaming",
         "id": "kcm_gamecontroller",
         "keywords": "Game Controller joystick gamepad controller hardware games gaming pad devices joypad analog sticks calibrate calibration directional buttons axis videogames button buttons inputs",
@@ -254,7 +254,7 @@
     {
         "description": "Configure general workspace behavior",
         "group": "desktop",
-        "groupName": "Desktop & Apps",
+        "groupName": "Workspace",
         "icon": "preferences-desktop",
         "id": "kcm_workspace",
         "keywords": "General Behavior plasma workspace shell formfactor dashboard tooltips informational tips click single click double click middle click animation speed behavior open files select files scrollbar visual feedback status click to open click to select touch tablet touch mode tablet mode copy paste selected selection primary primary selection",
@@ -280,8 +280,8 @@
     },
     {
         "description": "KDE Wallet Configuration",
-        "group": "system",
-        "groupName": "System & Accounts",
+        "group": "privacy",
+        "groupName": "Privacy & Security",
         "icon": "kwalletmanager",
         "id": "kcm_kwallet5",
         "keywords": "KDE Wallet wallet form fill passwords form data secret service kwallet kdewallet kde wallet keepassxc keyring encryption decryption blowfish pgp access control confidential wallet manager",
@@ -290,7 +290,7 @@
     {
         "description": "Manage KWin scripts",
         "group": "desktop",
-        "groupName": "Desktop & Apps",
+        "groupName": "Workspace",
         "icon": "preferences-system-windows-actions",
         "id": "kcm_kwin_scripts",
         "keywords": "KWin Scripts kwin script plugins window manager",
@@ -299,7 +299,7 @@
     {
         "description": "Keyboard Hardware and Layout",
         "group": "devices",
-        "groupName": "Connected Devices",
+        "groupName": "Devices",
         "icon": "preferences-desktop-keyboard",
         "id": "kcm_keyboard",
         "keywords": "Keyboard keyboard keyboard repeat click volume input devices repeat volume numlock numpad number pad keyboard type keyboard model keyboard layout key layout language alternate keyboard keyboard switching ctrl key caps lock esperanto circumflex tilde cedilla diacritics accents function keys kill x server LED keyboard compose key hardware type typing shift meta alt alt gr fn space bar spacebar qwerty qwertz azerty dvorak",
@@ -307,8 +307,8 @@
     },
     {
         "description": "Select which keys will be globally available to legacy X11 apps",
-        "group": "desktop",
-        "groupName": "Desktop & Apps",
+        "group": "privacy",
+        "groupName": "Privacy & Security",
         "icon": "xorg",
         "id": "kcm_kwinxwayland",
         "keywords": "Legacy X11 App Support xwayland global keys forward",
@@ -317,7 +317,7 @@
     {
         "description": "Location for Personal Files",
         "group": "system",
-        "groupName": "System & Accounts",
+        "groupName": "System",
         "icon": "system-file-manager",
         "id": "kcm_desktoppaths",
         "keywords": "Locations konqueror dolphin files filemanager path paths desktop directory directories downloads music documents movies pictures locations file path default folders folders videos images photos songs home",
@@ -325,8 +325,8 @@
     },
     {
         "description": "Configure Login Manager",
-        "group": "system",
-        "groupName": "System & Accounts",
+        "group": "privacy",
+        "groupName": "Privacy & Security",
         "icon": "preferences-system-login",
         "id": "kcm_plasmalogin",
         "keywords": "Login Screen display manager themes login theme login screen login skin login visual login look authentication screen session default session default user user uid login as  authenticate as",
@@ -335,7 +335,7 @@
     {
         "description": "Mouse Controls",
         "group": "devices",
-        "groupName": "Connected Devices",
+        "groupName": "Devices",
         "icon": "preferences-desktop-mouse",
         "id": "kcm_mouse",
         "keywords": "Mouse mouse mouse acceleration mouse threshold mouse buttons selection cursor shape input devices button mapping click icons feedback pointers drag double click single click right click left click middle click left mapping right handed left handed pointer device mouse wheel mouse emulation mouse navigation mouse drag and drop mouse scrolling mouse sensitivity cursor sensitivity hardware cursor scrolling speed flat adaptive scroll wheel invert scroll direction reverse scroll reversed scrolling acceleration profile",
@@ -343,8 +343,8 @@
     },
     {
         "description": "Adjust screen color temperature based on time",
-        "group": "display",
-        "groupName": "Displays & Sound",
+        "group": "devices",
+        "groupName": "Devices",
         "icon": "redshift-status-on",
         "id": "kcm_nightlight",
         "keywords": "Night Light kwin window manager night colors redshift eyes night mode colour dark mode dark dim sleep eye strain red shift orange yellow warm screen tint temperature blue light",
@@ -353,7 +353,7 @@
     {
         "description": "Event Notifications and Actions",
         "group": "desktop",
-        "groupName": "Desktop & Apps",
+        "groupName": "Workspace",
         "icon": "preferences-desktop-notification-bell",
         "id": "kcm_notifications",
         "keywords": "Notifications System sounds Audio Sound Notify Alerts Notification popups disturb do not disturb quiet concentrate concentration alarm popup pop up progress badges alert sounds warning sounds dnd mute",
@@ -362,7 +362,7 @@
     {
         "description": "Configuration for Plasma Keyboard",
         "group": "devices",
-        "groupName": "Connected Devices",
+        "groupName": "Devices",
         "icon": "input-keyboard",
         "id": "kcm_plasmakeyboard",
         "keywords": "On-Screen Keyboard onscreen osk virtualkeyboard keyboard popup characters diacritics symbols alternate long press overlay",
@@ -380,7 +380,7 @@
     {
         "description": "",
         "group": "system",
-        "groupName": "System & Accounts",
+        "groupName": "System",
         "icon": "preferences-desktop-locale",
         "id": "kcm_qtquicksettings",
         "keywords": "Plasma Renderer ",
@@ -389,7 +389,7 @@
     {
         "description": "Configure search settings",
         "group": "desktop",
-        "groupName": "Desktop & Apps",
+        "groupName": "Workspace",
         "icon": "plasma-search",
         "id": "kcm_plasmasearch",
         "keywords": "Plasma Search search file baloo runners krunner launcher app launcher desktop search k runner find plugins computer search overview web search keywords",
@@ -425,7 +425,7 @@
     {
         "description": "Configure your printers",
         "group": "devices",
-        "groupName": "Connected Devices",
+        "groupName": "Devices",
         "icon": "preferences-devices-printer",
         "id": "kcm_printer_manager",
         "keywords": "Printers printers print paper cups ink printing impression remote printer internet printer network printer ipps hp jetdirect ldp ldr cups-brf cups brf virtual braille brf printer share printer add printer",
@@ -452,7 +452,7 @@
     {
         "description": "Landing page with some basic settings",
         "group": "system",
-        "groupName": "System & Accounts",
+        "groupName": "System",
         "icon": "preferences-desktop",
         "id": "kcm_landingpage",
         "keywords": "Quick Settings ",
@@ -460,8 +460,8 @@
     },
     {
         "description": "Manage your file activity history preferences",
-        "group": "system",
-        "groupName": "System & Accounts",
+        "group": "privacy",
+        "groupName": "Privacy & Security",
         "icon": "preferences-system-time",
         "id": "kcm_recentFiles",
         "keywords": "Recent Files history recentlyused activity privacy  privacy clear history wipe",
@@ -470,7 +470,7 @@
     {
         "description": "Language Setting, Numeric, Currency and Time Formats",
         "group": "system",
-        "groupName": "System & Accounts",
+        "groupName": "System",
         "icon": "preferences-desktop-locale",
         "id": "kcm_regionandlang",
         "keywords": "Region & Language language translation number format locale Country charsets character sets Decimal symbol Thousands separator symbol separator sign positive negative currency money fractional digits calendar time date formats week week start first paper size letter A4 measure metric English Imperial region measurement units collation sorting date format storage size data size size format data format binary dialect byte kilobyte megabyte gigabyte terabyte",
@@ -488,7 +488,7 @@
     {
         "description": "Configure active screen corners and edges",
         "group": "desktop",
-        "groupName": "Desktop & Apps",
+        "groupName": "Workspace",
         "icon": "preferences-desktop-gestures-screenedges",
         "id": "kcm_kwinscreenedges",
         "keywords": "Screen Edges kwin window manager effect corner edge border action switch desktop kwin screen edges desktop edges screen edges maximize windows tile windows side of screen screen behavior switch desktop virtual desktop screen corners borders screen borders desktop borders desktop corners corners sticky corners sticky edges edge barriers corner barriers",
@@ -496,8 +496,8 @@
     },
     {
         "description": "Configure screen locking",
-        "group": "system",
-        "groupName": "System & Accounts",
+        "group": "privacy",
+        "groupName": "Privacy & Security",
         "icon": "preferences-desktop-user-password",
         "id": "kcm_screenlocker",
         "keywords": "Screen Locking lock resume screensaver screenlock locking block blocking password sleep close lid lock automatically screen lock appearance screen lock theme screen lock wallpaper lockscreen lock screen",
@@ -506,7 +506,7 @@
     {
         "description": "Configure Keyboard Shortcuts",
         "group": "desktop",
-        "groupName": "Desktop & Apps",
+        "groupName": "Workspace",
         "icon": "preferences-desktop-keyboard-shortcut",
         "id": "kcm_keys",
         "keywords": "Shortcuts keys global key bindings key scheme key bindings shortcuts application shortcuts global shortcuts keyboard hotkeys macro keybind keybinds keybindings",
@@ -515,7 +515,7 @@
     {
         "description": "Configure software update behavior",
         "group": "system",
-        "groupName": "System & Accounts",
+        "groupName": "System",
         "icon": "system-software-update",
         "id": "kcm_updates",
         "keywords": "Software Update updates offline automatic",
@@ -523,8 +523,8 @@
     },
     {
         "description": "Configure audio devices and volume",
-        "group": "display",
-        "groupName": "Displays & Sound",
+        "group": "devices",
+        "groupName": "Devices",
         "icon": "preferences-desktop-sound",
         "id": "kcm_pulseaudio",
         "keywords": "Sound sound volume output input speakers microphone audio music hardware devices alsa pulseaudio pipewire jack hdmi recording playback streams sink balance audio balance mono stereo surround sound card right speaker left speaker center speaker notification sounds analog digital headphone headphones earbuds headset earpiece channel channels 2.0 2.1 5.1 6.1 7.1",
@@ -533,7 +533,7 @@
     {
         "description": "Spell Checker Dictionaries and Options",
         "group": "system",
-        "groupName": "System & Accounts",
+        "groupName": "System",
         "icon": "tools-check-spelling",
         "id": "kcm_spellchecking",
         "keywords": "Spell Check spell spellings grammar check grammatical check spell check autocorrect auto correct words phrases wrong words linguistics semantic alphabet correction sonnet",
@@ -560,7 +560,7 @@
     {
         "description": "Navigation Through Windows",
         "group": "desktop",
-        "groupName": "Desktop & Apps",
+        "groupName": "Workspace",
         "icon": "preferences-system-tabbox",
         "id": "kcm_kwintabbox",
         "keywords": "Task Switcher window windows switcher window switcher switching window switching alttab alt-tab alt+tab alt tab apps changer application changer app task switch task switcher",
@@ -578,7 +578,7 @@
     {
         "description": "Thunderbolt Device Management",
         "group": "devices",
-        "groupName": "Connected Devices",
+        "groupName": "Devices",
         "icon": "preferences-desktop-thunderbolt",
         "id": "kcm_bolt",
         "keywords": "Thunderbolt thunderbolt hardware device protocol thunderbolt protocol transfer usb usb-c pci-e external devices",
@@ -587,7 +587,7 @@
     {
         "description": "Touchpad settings",
         "group": "devices",
-        "groupName": "Connected Devices",
+        "groupName": "Devices",
         "icon": "preferences-desktop-touchpad",
         "id": "kcm_touchpad",
         "keywords": "Touchpad touchpad trackpad synaptics alps elantech elan cirque libinput hardware laptop touch devices click left click right click middle click click emulation tap tap to click tap-to-click fingers two fingers tap three fingers tap four fingers tap swipe gestures natural scrolling invert scroll inverted scrolling reverse scroll reversed scrolling acceleration palm rejection left-handed mode left handed mode right-handed mode right handed mode disable while typing",
@@ -596,7 +596,7 @@
     {
         "description": "",
         "group": "devices",
-        "groupName": "Connected Devices",
+        "groupName": "Devices",
         "icon": "preferences-desktop-touchscreen",
         "id": "kcm_touchscreen",
         "keywords": "Touchscreen touchscreen touch laptop screen display",
@@ -605,7 +605,7 @@
     {
         "description": "Configure touch screen swipe gestures",
         "group": "desktop",
-        "groupName": "Desktop & Apps",
+        "groupName": "Workspace",
         "icon": "preferences-desktop-gestures-touch",
         "id": "kcm_kwintouchscreen",
         "keywords": "Touchscreen Gestures kwin window manager effect edge border action switch desktop desktop edges screen edges side of screen screen behavior touch screen",
@@ -613,8 +613,8 @@
     },
     {
         "description": "Configure user feedback settings",
-        "group": "system",
-        "groupName": "System & Accounts",
+        "group": "privacy",
+        "groupName": "Privacy & Security",
         "icon": "preferences-desktop-feedback",
         "id": "kcm_feedback",
         "keywords": "User Feedback feedback report contact data collection statistics usage log logging telemetry",
@@ -623,7 +623,7 @@
     {
         "description": "Manage user accounts",
         "group": "system",
-        "groupName": "System & Accounts",
+        "groupName": "System",
         "icon": "preferences-system-users",
         "id": "kcm_users",
         "keywords": "Users users accounts profile picture profile photo avatar name password passwords email e-mail administrator root user standard user profile delete user delete account pfp fingerprint biometric",
@@ -632,7 +632,7 @@
     {
         "description": "Configure navigation, number and layout of virtual desktops",
         "group": "desktop",
-        "groupName": "Desktop & Apps",
+        "groupName": "Workspace",
         "icon": "preferences-desktop-virtual",
         "id": "kcm_kwin_virtualdesktops",
         "keywords": "Virtual Desktops desktop desktops number virtual desktop multiple desktops pager pager widget pager applet pager settings indicator navigation cube slide workspaces",
@@ -641,7 +641,7 @@
     {
         "description": "Select which virtual keyboard to use",
         "group": "devices",
-        "groupName": "Connected Devices",
+        "groupName": "Devices",
         "icon": "input-keyboard-virtual",
         "id": "kcm_virtualkeyboard",
         "keywords": "Virtual Keyboard software keyboard virtual keyboard touch keyboard on screen keyboard input methods",
@@ -677,7 +677,7 @@
     {
         "description": "Configure window actions and behavior",
         "group": "desktop",
-        "groupName": "Desktop & Apps",
+        "groupName": "Workspace",
         "icon": "preferences-system-windows-actions",
         "id": "kcm_kwinoptions",
         "keywords": "Window Behavior focus placement window behavior window actions animation raise auto raise windows frame titlebar doubleclick desktop snap movement activation activate pip picture in picture picture-in-picture",
@@ -695,7 +695,7 @@
     {
         "description": "Individual Window Behavior",
         "group": "desktop",
-        "groupName": "Desktop & Apps",
+        "groupName": "Workspace",
         "icon": "preferences-system-windows-actions",
         "id": "kcm_kwinrules",
         "keywords": "Window Rules size position state window behavior windows specific workarounds remember rules window rules apps applications",

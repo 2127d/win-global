@@ -18,7 +18,9 @@ KCM.SimpleKCM {
     title: ""; globalToolBarStyle: K.ApplicationHeaderStyle.None
     verticalScrollBarPolicy: C.ScrollBar.AlwaysOff
     implicitWidth: 820; implicitHeight: 680
-    leftPadding: 14; rightPadding: 14; topPadding: 12; bottomPadding: 12
+    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.childrenInherit: true
+    leftPadding: mirrored ? 14 : 0; rightPadding: mirrored ? 0 : 14; topPadding: 12; bottomPadding: 12
     property S.Theme theme: Hub.AppearanceLibraryTheme {}
     property var backend: kcm
     property var settings: kcm.styleSettings
@@ -53,7 +55,7 @@ KCM.SimpleKCM {
         implicitHeight: headerBody.implicitHeight + 24
         ColumnLayout {
             id: headerBody
-            anchors.left: parent.left; anchors.right: parent.right; anchors.margins: 14; y: 12; spacing: 12
+            anchors.left: parent.left; anchors.right: parent.right; anchors.margins: 14; anchors.leftMargin: 0; y: 12; spacing: 12
             RowLayout {
                 Layout.fillWidth: true; spacing: 12
                 S.CircleButton { objectName: "applicationStyleBack"; theme: root.theme; label: i18n("Back"); icon.name: "go-previous"; onClicked: root.goBack() }

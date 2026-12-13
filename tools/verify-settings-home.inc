@@ -40,8 +40,9 @@ if (qEnvironmentVariableIsSet("SEQUOIA_HOME_ONLY")) {
     capture(QStringLiteral("home-options-frosted"));
     click("homeRememberRecent"); require(!nav->property("rememberRecent").toBool(), "History switch toggles off");
     click("homeMore"); click("homeRememberRecent"); require(nav->property("rememberRecent").toBool(), "History switch toggles on");
-    if (qEnvironmentVariableIsSet("SEQUOIA_HUB_COMPOSITED")) {
-        click("homeMore");
+    auto verifyRenderedBlur = [&](QObject *popup, QQuickItem *effect) {
+        if (!qEnvironmentVariableIsSet("SEQUOIA_HUB_COMPOSITED")) return;
+        require(effect && effect->isVisible(), "Popup blur is visible");
         auto home = find("settingsHomePage");
         QQmlComponent patternComponent(qmlEngine(home));
         patternComponent.setData(R"(import QtQuick
@@ -52,7 +53,6 @@ Item { width: parent ? parent.width : 0; height: parent ? parent.height : 0; z: 
 })", QUrl());
         auto pattern = qobject_cast<QQuickItem *>(patternComponent.create(qmlContext(home)));
         require(pattern, "Blur pixel fixture created"); pattern->setParentItem(home);
-        auto effect = find("homeOptionsMenuGlass");
         QQuickWidget *host = nullptr;
         for (auto quick : window->findChildren<QQuickWidget *>()) if (quick->quickWindow() == effect->window()) host = quick;
         require(host, "Menu render host exists");
@@ -68,11 +68,16 @@ Item { width: parent ? parent.width : 0; height: parent ? parent.height : 0; z: 
             for (int x = left; x < right; ++x) energy += qAbs(qGray(image.pixel(x+1,y)) - qGray(image.pixel(x,y)));
             return energy / (right-left);
         };
-        homeMenu->setProperty("frostedBlurRadius", 0.); const double sharp = edgeEnergy();
-        homeMenu->setProperty("frostedBlurRadius", 10.); const double blurred = edgeEnergy();
-        fprintf(stderr, "HOME_MENU_BLUR sharp=%f frosted=%f\n", sharp, blurred);
+        popup->setProperty("frostedBlurRadius", 0.); const double sharp = edgeEnergy();
+        popup->setProperty("frostedBlurRadius", 10.); const double blurred = edgeEnergy();
+        fprintf(stderr, "POPUP_BLUR %s sharp=%f frosted=%f\n", qPrintable(popup->objectName()), sharp, blurred);
         require(sharp > 4 && blurred < sharp * .65, "Rendered menu blur suppresses background detail");
         delete pattern;
+        QTest::qWait(150); // Let the clean backdrop reach the framebuffer before screenshots.
+    };
+    if (qEnvironmentVariableIsSet("SEQUOIA_HUB_COMPOSITED")) {
+        click("homeMore");
+        verifyRenderedBlur(homeMenu, find("homeOptionsMenuGlass"));
         QTest::keyClick(find("homeMore")->window(), Qt::Key_Escape); QTest::qWait(100);
     }
     for (const auto &entry : QList<QPair<QString, QString>>{{"homeCustomize", "homeCustomizeMenu"}, {"homeUpdatesMore", "homeUpdatesMenu"}, {"settingsAccount", "settingsAccountMenu"}, {"settingsShowMenu", "settingsShowMenuPopup"}}) {
@@ -81,6 +86,15 @@ Item { width: parent ? parent.width : 0; height: parent ? parent.height : 0; z: 
         capture(QStringLiteral("frosted-") + entry.second);
         QTest::keyClick(find(entry.first)->window(), Qt::Key_Escape); QTest::qWait(100);
     }
+    auto verifyDialogFrost = [&](const QString &name) {
+        auto dialog = find("settingsHomePage")->findChild<QObject *>(name);
+        require(dialog && dialog->property("frosted").toBool() && dialog->property("visible").toBool(), "Home dialog opts into frost");
+        if (!qEnvironmentVariableIsSet("SEQUOIA_HUB_COMPOSITED")) return;
+        auto effect = find(name + "SurfaceBlur");
+        require(effect && effect->property("refraction").toReal() == 0
+            && effect->property("fragmentShader").toUrl().fileName() == "frosted.frag.qsb", "Dialog matches menu blur without refraction");
+        verifyRenderedBlur(dialog, effect);
+    };
     require(find("settingsHomePage") && find("homeAppearanceCard") && find("homeUpdatesCard"), "Home islands exist");
     require(!window->windowFlags().testFlag(Qt::FramelessWindowHint), "Home retains native title bar");
     require(!nav->property("userName").toString().isEmpty(), "Real account name loaded");
@@ -92,7 +106,6 @@ Item { width: parent ? parent.width : 0; height: parent ? parent.height : 0; z: 
     for (const auto &group : nav->property("groups").toList()) if (group.toMap().value("id").toString() == "system") require(group.toMap().value("glyph").toString() == "settings-solid", "System sidebar uses a smooth solid gear");
     require(actualGroups == expectedGroups, "Sidebar matches requested names and order");
     for (const auto &entry : nav->property("catalog").toList()) require(groupIds.contains(entry.toMap().value("group").toString()), "Every native module remains in a visible category");
-    require(find("settingsHeaderIcon")->property("symbol").toString() == "settings-solid", "Sidebar header is a solid glyph");
     require(find("homePinSymbol-kcm_screenlocker") && find("homePinSymbol-kcm_pulseaudio"), "Pinned settings use symbolic glyphs");
     require(call(nav, "browse", QStringLiteral("privacy")), "Privacy category opens");
     QStringList privacyIds; for (const auto &entry : nav->property("entries").toList()) privacyIds << entry.toMap().value("id").toString();
@@ -201,6 +214,7 @@ Item { width: parent ? parent.width : 0; height: parent ? parent.height : 0; z: 
     for (int y=30; y<homeImage.height()-30; y+=9) for(int x=320; x<homeImage.width()-40; x+=9) mainColors.insert(homeImage.pixel(x,y));
     require(mainColors.size() > 40, "Home content actually renders rather than a blank scroll surface");
     click("homeEditPins");
+    verifyDialogFrost("homePinsDialog");
     auto search = find("homePinSearch"); require(search, "Pin search exists");
     search->setProperty("text", QStringLiteral("sound")); QTest::qWait(150);
     click("homePinOption-kcm_pulseaudio");
@@ -214,6 +228,7 @@ Item { width: parent ? parent.width : 0; height: parent ? parent.height : 0; z: 
     click("homeCustomize"); capture(QStringLiteral("home-customize-menu"));
     QTest::keyClick(find("homeCustomize")->window(), Qt::Key_Escape); QTest::qWait(100);
     click("homeReviewUpdates");
+    verifyDialogFrost("homeUpdatesDialog");
     require(find("homeOpenDiscover") && find("homeOpenDiscover")->isVisible(), "Update details offer actual updater");
     capture(QStringLiteral("home-update-details"));
     click("homeOpenDiscover");
@@ -238,7 +253,15 @@ Item { width: parent ? parent.width : 0; height: parent ? parent.height : 0; z: 
     require(find("homeRecentPage-kcm_pulseaudio"), "Viewed native page appears in the Home history island");
     auto historyViewport = find("homeScroll")->property("contentItem").value<QQuickItem *>();
     historyViewport->setProperty("contentY", qMax(0., historyViewport->property("contentHeight").toReal() - historyViewport->height()));
-    QTest::qWait(150); capture(QStringLiteral("home-recent-pages"));
+    auto recentPage = find("homeRecentPage-kcm_pulseaudio");
+    auto recentHighlight = find("homeRecentHighlight-kcm_pulseaudio");
+    require(recentPage->width() < find("homeRecentPages")->width(), "Recent page button fits its content");
+    QTest::mouseMove(recentPage->window(), recentPage->mapToScene(QPointF(recentPage->width()/2, recentPage->height()/2)).toPoint());
+    QTest::qWait(150);
+    require(recentHighlight && recentHighlight->width() == recentPage->width() && recentHighlight->height() == recentPage->height()
+        && recentHighlight->property("radius").toReal() < recentPage->height()/2, "Recent highlight covers the entire rounded rectangle");
+    require(recentHighlight->property("color").value<QColor>().alphaF() > 0 && recentHighlight->property("color").value<QColor>().alphaF() < .3, "Recent highlight uses a translucent accent");
+    capture(QStringLiteral("home-recent-pages"));
     click("homeRecentPage-kcm_pulseaudio");
     require(nav->property("currentModule").toString() == "kcm_pulseaudio", "Recently viewed row reopens the native page");
     require(call(nav, "browse", QStringLiteral("home")), "Return after recent page");

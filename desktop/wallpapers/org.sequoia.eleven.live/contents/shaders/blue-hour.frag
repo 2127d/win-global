@@ -10,6 +10,9 @@ layout(std140, binding = 0) uniform buf {
     float phase;
     float intensity;
     float darkness;
+    float hueShift;
+    float hueSpread;
+    float saturationScale;
 };
 layout(binding = 1) uniform sampler2D titleMask;
 const float TAU = 6.28318530718;
@@ -53,6 +56,20 @@ vec3 atmosphere(vec2 uv) {
     color = mix(color, vec3(1.0), sheen*mix(0.11,0.035,darkness)*wall);
     return color;
 }
+vec3 paletteColor(vec3 rgb) {
+    // Keep the original Blue Hour render exact, including its glass highlights.
+    if (hueShift == 0.0 && hueSpread == 1.0 && saturationScale == 1.0) return rgb;
+    vec4 K = vec4(0.0, -1.0/3.0, 2.0/3.0, -1.0);
+    vec4 p = mix(vec4(rgb.bg, K.wz), vec4(rgb.gb, K.xy), step(rgb.b, rgb.g));
+    vec4 q = mix(vec4(p.xyw, rgb.r), vec4(rgb.r, p.yzx), step(p.x, rgb.r));
+    float d = q.x - min(q.w, q.y);
+    vec3 hsv = vec3(abs(q.z + (q.w - q.y) / (6.0*d + 1e-10)), d / (q.x + 1e-10), q.x);
+    float hueDistance = fract(hsv.x - .61 + 1.5) - .5;
+    hsv.x = fract(.61 + hueShift + hueDistance * hueSpread + 1.0);
+    hsv.y *= saturationScale;
+    vec3 channels = abs(fract(hsv.xxx + vec3(0.0, 2.0/3.0, 1.0/3.0))*6.0 - 3.0);
+    return hsv.z * mix(vec3(1.0), clamp(channels - 1.0, 0.0, 1.0), hsv.y);
+}
 void main() {
     vec2 uv = qt_TexCoord0;
     vec3 color = atmosphere(uv);
@@ -82,5 +99,5 @@ void main() {
         glass = mix(glass, vec3(0.11,0.28,0.54), shade*0.44);
         color = mix(color,glass,a);
     }
-    fragColor = vec4(color,1.0) * qt_Opacity;
+    fragColor = vec4(paletteColor(color),1.0) * qt_Opacity;
 }

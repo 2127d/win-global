@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
 import org.kde.kirigami as Kirigami
-Rectangle {
+Kirigami.ShadowedRectangle {
     id: panel
     property Theme theme: Theme {}
     property bool followMaterial: true
@@ -13,5 +13,8 @@ Rectangle {
     color: Qt.alpha(accent ? Qt.tint(panel.theme.windowColor, Qt.alpha(panel.theme.accentColor, .18)) : panel.theme.windowColor, surfaceOpacity)
     border.width: emphasized ? 1.5 : 1
     border.color: emphasized ? Qt.alpha(panel.theme.accentColor, 0.65) : Qt.alpha(panel.theme.textColor, .10)
-    NativeIslandRim { anchors.fill: parent; radius: panel.radius; thickness: panel.followMaterial ? 3 : 1 }
+    shadow.size: theme.glass ? 0 : height > 64 ? 10 : 4
+    shadow.yOffset: height > 64 ? 3 : 1
+    shadow.color: Qt.rgba(0, 0, 0, theme.dark ? .20 : .10)
+    NativeIslandRim { anchors.fill: parent; radius: panel.radius; thickness: panel.followMaterial ? 3 : 1; visible: panel.theme.glass }
 }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import QtQuick
+import "Palettes.js" as Palettes
 
 Item {
     id: scene
@@ -9,6 +10,16 @@ Item {
     property real intensity: 1
     property bool showTitle: true
     property bool darkMode: false
+    property string paletteId: "blue"
+    readonly property var palette: Palettes.find(paletteId)
+    readonly property color baseTone: darkMode ? "#080e20" : "#cde4ff"
+    readonly property color titleTone: darkMode ? "#a8ceff" : "#3974ce"
+    readonly property color accentTone: Qt.hsla((0.61 + palette.hue + 1) % 1, 0.85 * palette.saturation, darkMode ? .65 : .55, 1)
+    readonly property real hueSpread: palette.spread === undefined ? 1 : palette.spread
+    function tint(tone) {
+        const distance = (tone.hslHue - .61 + 1.5) % 1 - .5;
+        return Qt.hsla((.61 + palette.hue + distance * hueSpread + 1) % 1, tone.hslSaturation * palette.saturation, tone.hslLightness, 1);
+    }
     readonly property real titlePixelSize: Math.min(width * 0.082, height * 0.155)
     // Every oscillator is an integer harmonic of this 120-second cycle.
     // Pausing retains the current frame, and resuming never jumps backward.
@@ -33,7 +44,7 @@ Item {
         }
     }
 
-    Rectangle { anchors.fill: parent; color: scene.darkMode ? "#080e20" : "#cde4ff" }
+    Rectangle { anchors.fill: parent; color: scene.tint(scene.baseTone) }
     Item {
         id: lettering
         visible: scene.accelerated
@@ -68,6 +79,9 @@ Item {
         property real phase: scene.phase
         property real intensity: scene.intensity
         property real darkness: scene.darkMode ? 1 : 0
+        property real hueShift: scene.palette.hue
+        property real hueSpread: scene.hueSpread
+        property real saturationScale: scene.palette.saturation
         fragmentShader: Qt.resolvedUrl("../shaders/blue-hour.frag.qsb")
     }
     // Keep a legible, calm wallpaper on systems without the shader renderer.
@@ -75,7 +89,7 @@ Item {
         anchors.centerIn: parent
         visible: !scene.accelerated && scene.showTitle
         text: "Sequoia Eleven"
-        color: scene.darkMode ? "#a8ceff" : "#3974ce"
+        color: scene.tint(scene.titleTone)
         font.family: "Noto Sans"
         font.weight: Font.DemiBold
         font.pixelSize: scene.titlePixelSize

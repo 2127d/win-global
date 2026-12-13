@@ -13,12 +13,12 @@ Rectangle {
     LayoutMirroring.childrenInherit: true
     readonly property bool isCategory: navigation.query.length === 0 && navigation.selectedGroup !== "home" && navigation.selectedGroup !== "all" && navigation.selectedGroup !== "appearance"
     readonly property bool isAppearance: navigation.selectedGroup === "appearance" && navigation.query.length === 0
-    AppearanceHub { anchors.fill:parent; anchors.margins:16; visible:root.isAppearance }
-    HubHome { anchors.fill: parent; anchors.margins: 14; visible: navigation.home }
+    AppearanceHub { anchors.fill:parent; anchors.margins:16; anchors.leftMargin:moduleActions.pageLeadingInset; visible:root.isAppearance }
+    HubHome { anchors.fill: parent; anchors.margins: 14; anchors.leftMargin: moduleActions.pageLeadingInset; visible: navigation.home }
     C.ScrollView {
         visible:!root.isAppearance && !navigation.home
         id: scroll
-        anchors.fill: parent; anchors.margins: 24
+        anchors.fill: parent; anchors.margins: 24; anchors.leftMargin: moduleActions.pageLeadingInset
         contentWidth: availableWidth
         C.ScrollBar.horizontal.policy: C.ScrollBar.AlwaysOff
         ColumnLayout {

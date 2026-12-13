@@ -8,9 +8,11 @@ A native Plasma 6 live wallpaper made entirely from procedural gradients and liv
 
 No video, downloaded artwork, or background processes. One fragment shader paints the scene, using a cached glyph texture for the glass lettering. All motion shares a seamless two-minute cycle; the main blue bloom breathes every 15 seconds. A static fallback remains available with Qt's software renderer.
 
-Enable **Dark appearance** for a midnight navy background, electric blue breathing
-light, deeper violet edges, and cool glass lettering. Both palettes share the
-same animation and rendering budget. The light palette remains the default.
+Choose **Blue Hour, Violet, Rose, Amber, Emerald, Teal, or Graphite**, then select
+**Light** or **Dark** appearance. The settings preview shows the selected combination
+before Apply. All fourteen combinations share the same animation and rendering
+budget. Blue Hour in Light remains the default; existing color and motion settings
+are preserved when upgrading.
 
 Animation updates are capped at 30 per second, independently of the monitor's refresh rate, to leave more rendering headroom for desktop use and screen recording. Motion follows elapsed time, and pausing preserves the current frame. Screen recording can still add load when the recorder uses software video encoding.
 
@@ -22,7 +24,7 @@ From the repository root:
 kpackagetool6 --type Plasma/Wallpaper --install desktop/wallpapers/org.sequoia.eleven.live
 ```
 
-Use `--upgrade` for an existing installation. Right-click the desktop, choose **Desktop and Wallpaper**, then choose **Sequoia Eleven — Blue Hour** as the wallpaper type. The settings control dark appearance, animation, speed, blue intensity, and the title.
+Use `--upgrade` for an existing installation. Right-click the desktop, choose **Desktop and Wallpaper**, then choose **Sequoia Eleven — Blue Hour** as the wallpaper type. The settings control color palette, light/dark appearance, animation, speed, color intensity, and the title.
 
 After upgrading an active wallpaper, restart Plasma Shell once to load the new
 QML and configuration schema. Switching wallpaper types may retain cached code.
@@ -34,7 +36,7 @@ systemctl --user restart plasma-plasmashell.service
 ```
 
 The desktop and panels briefly reload; applications remain open. Subsequent
-changes to **Dark appearance** take effect with Apply, without another restart.
+changes to colors and appearance take effect with Apply, without another restart.
 
 To remove:
 

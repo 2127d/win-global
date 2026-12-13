@@ -18,7 +18,7 @@ def main():
                       QT_QPA_PLATFORMTHEME='generic', QT_STYLE_OVERRIDE='Fusion',
                       QT_NO_XDG_DESKTOP_PORTAL='1', QSG_RENDER_LOOP='basic',
                       QSG_RHI_BACKEND='opengl', QT_QUICK_BACKEND='rhi', LIBGL_ALWAYS_SOFTWARE='1')
-    from PySide6.QtCore import QUrl, QElapsedTimer, QEvent, QObject
+    from PySide6.QtCore import QUrl, QElapsedTimer, QEvent, QObject, QMetaObject, Q_ARG
     from PySide6.QtGui import QGuiApplication, QImage
     from PySide6.QtQml import QQmlComponent, QQmlPropertyMap
     from PySide6.QtQuick import QQuickView
@@ -88,6 +88,35 @@ def main():
     scene.setProperty('animate', False)
     print('PASS: rendered pulse, seamless loop, glass title, intensity, pause and continuous resume')
 
+    # Every palette must render distinct colors and retain a genuine dark variant.
+    palettes = ('blue', 'violet', 'rose', 'amber', 'emerald', 'teal', 'graphite')
+    palette_images = []
+    for palette_id in palettes:
+        scene.setProperty('paletteId', palette_id)
+        scene.setProperty('darkMode', False)
+        light = capture(.047)
+        for previous in palette_images:
+            assert difference(light, previous) > 4, f'{palette_id} is indistinguishable from another palette'
+        palette_images.append(light)
+        scene.setProperty('darkMode', True)
+        dark = capture(.047)
+        def brightness(image):
+            return sum(image.pixelColor(x, y).lightnessF() for y in range(0, image.height(), 24)
+                       for x in range(0, image.width(), 24))
+        assert brightness(dark) < brightness(light) * .65, f'{palette_id} dark variant is not darker'
+        assert difference(dark, capture(1.047)) < .1, f'{palette_id} loop has a seam'
+        destination = ROOT / 'preview/blue-hour-palettes'
+        destination.mkdir(exist_ok=True)
+        assert light.save(str(destination / f'{palette_id}-light.png'))
+        assert dark.save(str(destination / f'{palette_id}-dark.png'))
+    scene.setProperty('paletteId', 'unknown-old-setting')
+    scene.setProperty('darkMode', False)
+    assert difference(capture(.047), palette_images[0]) < .1, 'Unknown palette does not fall back to Blue Hour'
+    scene.setProperty('paletteId', 'blue')
+    scene.setProperty('darkMode', args.dark)
+    print('PASS: seven distinct palettes, fourteen light/dark renders, seamless loops and safe fallback')
+
+
     # Count actual phase changes and check real-time speed, including a late tick.
     scene.setProperty('phase', 0)
     changes = QSignalSpy(scene.phaseChanged)
@@ -146,10 +175,29 @@ def main():
     assert config.property('configDialog') == dialog
     assert config.property('wallpaperConfiguration') == wallpaper_config
     assert not warnings, warnings
-    view.engine().warnings.disconnect(collect_warnings)
-    for key, value in {'Animate': True, 'Speed': 100, 'Intensity': 100, 'ShowTitle': True, 'DarkMode': args.dark}.items():
+    for key, value in {'Animate': True, 'Speed': 100, 'Intensity': 100, 'ShowTitle': True, 'DarkMode': args.dark, 'ColorPalette': 'amber'}.items():
         assert config.setProperty('cfg_'+key, value)
         assert config.property('cfg_'+key) == value
+    palette_control = config.findChild(QObject, 'blueHourPalette')
+    appearance_control = config.findChild(QObject, 'blueHourAppearance')
+    preview = config.findChild(QObject, 'blueHourPalettePreview')
+    assert palette_control.property('count') == 7
+    for palette_id in palettes:
+        config.setProperty('cfg_ColorPalette', palette_id)
+        assert palette_control.property('currentValue') == palette_id
+        assert preview.property('paletteId') == palette_id
+        for dark_mode in (False, True):
+            config.setProperty('cfg_DarkMode', dark_mode)
+            assert appearance_control.property('currentIndex') == int(dark_mode)
+            assert preview.property('darkMode') == dark_mode
+    palette_control.setProperty('currentIndex', 2)
+    assert QMetaObject.invokeMethod(palette_control, 'activated', Q_ARG(int, 2))
+    assert config.property('cfg_ColorPalette') == 'rose', 'Palette picker does not save its selection'
+    appearance_control.setProperty('currentIndex', 0)
+    assert QMetaObject.invokeMethod(appearance_control, 'activated', Q_ARG(int, 0))
+    assert config.property('cfg_DarkMode') is False, 'Appearance picker does not save its selection'
+    assert not warnings, warnings
+    view.engine().warnings.disconnect(collect_warnings)
     config.deleteLater()
     print('PASS: native wallpaper settings load and round-trip values')
 

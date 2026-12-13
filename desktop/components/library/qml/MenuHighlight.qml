@@ -13,4 +13,5 @@ AccentGlass {
     implicitWidth: 240
     visible: enabled && (highlighted || hovered || pressed || focused)
     accentColor: theme.accentColor
+    glass: theme.glass
 }

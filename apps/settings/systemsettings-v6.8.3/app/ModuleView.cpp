@@ -298,7 +298,9 @@ void ModuleView::paintEvent(QPaintEvent *event)
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setPen(Qt::NoPen);
-    const QRectF surface = QRectF(rect()).adjusted(12, 12, -12, -12);
+    const int leadingInset = qEnvironmentVariableIntValue("SEQUOIA_APPEARANCE_HUB") == 1 ? pageLeadingInset() : 12;
+    const QRectF surface = QRectF(rect()).adjusted(isRightToLeft() ? 12 : leadingInset, 12,
+                                                 isRightToLeft() ? -leadingInset : -12, -12);
     const bool dark = palette().color(QPalette::WindowText).lightnessF() > 0.5;
     for (int spread = 4; spread > 0; --spread) {
         painter.setBrush(QColor(0, 0, 0, dark ? 7 : 3));
@@ -584,6 +586,13 @@ void ModuleView::activeModuleChanged(KPageWidgetItem *current, KPageWidgetItem *
     stateChanged();
 
     KCModule *activeModule = d->mPages.value(d->mPageWidget->currentPage());
+    if (qEnvironmentVariableIntValue("SEQUOIA_APPEARANCE_HUB") == 1) {
+        // Custom pages draw their own islands. Native pages keep 16px of
+        // internal padding inside the enclosing island at the same outer gap.
+        const int leading = pageLeadingInset() + (activeModule && activeModule->property("sequoiaCustomPresentation").toBool() ? 0 : 16);
+        layout()->setContentsMargins(isRightToLeft() ? 28 : leading, 24, isRightToLeft() ? leading : 28, 24);
+        update();
+    }
     if (!activeModule) {
         return;
     }

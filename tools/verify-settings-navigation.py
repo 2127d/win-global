@@ -17,6 +17,7 @@ parser.add_argument('--binary', type=Path, default=ROOT / '.staging/settings-bui
 parser.add_argument('--skip-install-check', action='store_true', help='Use when --binary is the installed launcher.')
 parser.add_argument('--startup', help='Exercise an existing module deep link on startup.')
 parser.add_argument('--capture-group', help='Open and capture every native page in a category; use all for every category.')
+parser.add_argument('--pages-only', action='store_true', help='Focus on native page loading and captures; requires --capture-group.')
 parser.add_argument('--third-party', action='store_true')
 parser.add_argument('--debug', action='store_true')
 parser.add_argument('--composited', action='store_true', help='Render the real compositor backdrop and cycle material providers in the isolated session.')
@@ -51,6 +52,9 @@ output.mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory(prefix='sequoia-settings-verification-') as temp:
     folder = Path(temp)
     env = dict(os.environ)
+    if args.pages_only:
+        assert args.capture_group, '--pages-only requires --capture-group'
+        env['SEQUOIA_PAGES_ONLY'] = '1'
     if args.layout_only: env['SEQUOIA_VERIFY_LAYOUT'] = '1'
     if args.corners_only:
         assert args.hub and args.composited, '--corners-only requires --hub --composited'
@@ -221,6 +225,9 @@ with tempfile.TemporaryDirectory(prefix='sequoia-settings-verification-') as tem
     result = subprocess.CompletedProcess(command, process.returncode, (output / 'verification.log').read_text())
     print(result.stdout[-6000:])
     result.check_returncode()
+    if args.pages_only:
+        assert 'PASS: opened and captured' in result.stdout
+        raise SystemExit(0)
     if args.home_only:
         assert 'PASS: Home overview' in result.stdout
         home_log = '\n'.join(line for line in result.stdout.splitlines() if not line.startswith('qrc:/kcm/kcm_pulseaudio/main.qml:'))
@@ -251,6 +258,9 @@ with tempfile.TemporaryDirectory(prefix='sequoia-settings-verification-') as tem
     if args.corners_only:
         assert 'PASS: square application top corners' in result.stdout
         raise SystemExit(0)
+    if args.pages_only:
+        assert args.capture_group, '--pages-only requires --capture-group'
+        env['SEQUOIA_PAGES_ONLY'] = '1'
     if args.layout_only:
         assert 'PASS: stable appearance geometry' in result.stdout
         raise SystemExit(0)

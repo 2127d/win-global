@@ -16,7 +16,9 @@ KCMUtils.SimpleKCM {
     globalToolBarStyle: K.ApplicationHeaderStyle.None
     verticalScrollBarPolicy: C.ScrollBar.AlwaysOff
     implicitWidth: 820; implicitHeight: 680
-    leftPadding: 14; rightPadding: 14; topPadding: 12; bottomPadding: 12
+    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.childrenInherit: true
+    leftPadding: mirrored ? 14 : 0; rightPadding: mirrored ? 0 : 14; topPadding: 12; bottomPadding: 12
     readonly property real themeCardMaximumWidth: 360
     readonly property real shortcutMaximumWidth: 280
     readonly property real choiceCardMaximumWidth: 400
@@ -44,7 +46,7 @@ KCMUtils.SimpleKCM {
     header: Item {
         implicitHeight: 70
         RowLayout {
-            anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: 12
+            anchors.fill: parent; anchors.leftMargin: 0; anchors.rightMargin: 14; spacing: 12
             S.CircleButton {
                 objectName: "quickSettingsBack"
                 theme: root.theme; label: i18n("Back"); icon.name: "go-previous"

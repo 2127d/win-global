@@ -46,7 +46,7 @@ system settings modules. Hover or keyboard-focus icon tiles to see their names.
 | `Theme` | Shared appearance context | `material`: solid/transparent/glass; `mode`: system/light/dark; `reducedMotion`, `shaderEnabled` |
 | `ActionPill` | Primary and secondary actions | Native button `text`, `icon.name`, `enabled`, `onClicked`; 42 px base height; `checkable` / `checked` for selected pills |
 | `CircleButton` | Back, overflow and compact actions | `label`, `icon.name`, `ellipsis`; 42 × 42 px implicit size |
-| `Panel` | Inset content island | `tint`, `accent`, `emphasized`, `radius`; the existing polished island rim |
+| `Panel` | Floating content island | `tint`, `accent`, `emphasized`, `radius`; flat surfaces with soft shadows in Solid/Transparent, optical rims only in Glass |
 | `MaterialSurface` | App canvas or surface over scenery | `backdropItem`, `radius`; real sampled blur/refraction with an opaque fallback |
 | `PopupMenu` | Content-sized action menu | `trigger`, `backdropItem`; right edge anchored; below-first placement with above fallback |
 | `MenuItem` | Menu action | Native `text`, `enabled`, `checkable`, `checked`, `onTriggered`; native icons, shortcuts, switch/radio indicators and inherited menu theme |

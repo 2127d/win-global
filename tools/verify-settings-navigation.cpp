@@ -175,6 +175,78 @@ static void startup()
             else require(window->grab().save(directory + QLatin1Char('/') + name + QStringLiteral(".png")), "Screenshot failed");
         };
         for (auto quick : window->findChildren<QQuickWidget *>()) require(quick->status() != QQuickWidget::Error && quick->rootObject(), "QML did not load");
+        auto capturePages = [&] {
+            const auto captureGroup = qEnvironmentVariable("SEQUOIA_SETTINGS_CAPTURE_GROUP");
+            if (!captureGroup.isEmpty()) {
+                require(call(nav, "browse", captureGroup), "Capture category missing");
+                const auto entries = nav->property("entries").toList();
+                require(!entries.isEmpty(), "Capture category is empty");
+                for (const auto &entry : entries) {
+                    const auto id = entry.toMap().value(QStringLiteral("id")).toString();
+                    fprintf(stderr, "Opening %s\n", qPrintable(id));
+                    fflush(stderr);
+                    open(nav, id);
+                    // KDE's external-app host has no KCModule metadata; the
+                    // navigation controller reports it as open with an empty ID.
+                    require(nav->property("moduleOpen").toBool(), "Category page did not open");
+                    if (id != QStringLiteral("sequoia-test-extra")) {
+                        require(nav->property("currentModule").toString() == id, "Wrong category page opened");
+                    }
+                    for (auto quick : window->findChildren<QQuickWidget *>()) {
+                        if (quick->isVisible()) require(quick->status() != QQuickWidget::Error && quick->rootObject(), "Category QML page failed to load");
+                    }
+                    capture(id);
+                    if (id == QStringLiteral("kcm_kwindecoration")) {
+                        bool clicked = false;
+                        for (auto quick : window->findChildren<QQuickWidget *>()) {
+                            if (!quick->isVisible() || !quick->rootObject()) continue;
+                            for (auto item : items(quick->rootObject())) {
+                                if (item->isVisible() && item->inherits("QQuickAbstractButton")
+                                    && item->property("text").toString().contains(QStringLiteral("Configure Titlebar Buttons"))) {
+                                    QTest::mouseClick(quick->quickWindow(), Qt::LeftButton, Qt::NoModifier,
+                                        item->mapToScene(QPointF(item->width()/2, item->height()/2)).toPoint());
+                                    clicked = true;
+                                    break;
+                                }
+                            }
+                            if (clicked) break;
+                        }
+                        require(clicked, "Cannot open titlebar button subpage");
+                        QTest::qWait(600);
+                        capture(QStringLiteral("appearance-titlebar-buttons"));
+                    }
+                    if (id == QStringLiteral("kcm_fonts")) {
+                        window->setMinimumSize(0, 0);
+                        window->resize(800, 600);
+                        QTest::qWait(200);
+                        capture(QStringLiteral("appearance-fonts-compact"));
+                        window->resize(1100, 790);
+                        QTest::qWait(200);
+                    }
+                    // Some native pages mark defaults dirty during initialization
+                    // in an empty profile (for example Spell Check). Discard those
+                    // changes through the real dialog; never apply them.
+                    QTimer::singleShot(100, qApp, [] {
+                        auto dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+                        if (!dialog) return;
+                        for (auto button : dialog->findChildren<QAbstractButton *>()) {
+                            if (button->text().remove(QLatin1Char('&')) == QStringLiteral("Discard")) {
+                                button->click();
+                                return;
+                            }
+                        }
+                        require(false, "Unexpected dialog while leaving captured page");
+                    });
+                    require(back(nav), "Cannot leave category page");
+                }
+                fprintf(stderr, "PASS: opened and captured %lld pages in %s\n", static_cast<long long>(entries.size()), qPrintable(captureGroup));
+            }
+        };
+        if (qEnvironmentVariableIsSet("SEQUOIA_PAGES_ONLY")) {
+            capturePages();
+            QCoreApplication::exit(0);
+            return;
+        }
         #include "verify-settings-home.inc"
         if (qEnvironmentVariableIsSet("SEQUOIA_VERIFY_CORNERS")) {
             require(!window->windowFlags().testFlag(Qt::FramelessWindowHint), "Native decoration was removed");
@@ -1284,71 +1356,7 @@ static void startup()
         require(nav->property("moduleOpen").toBool(), "Native QWidget keyboard module did not open");
         capture(QStringLiteral("keyboard"));
         require(back(nav), "Back from keyboard failed");
-        const auto captureGroup = qEnvironmentVariable("SEQUOIA_SETTINGS_CAPTURE_GROUP");
-        if (!captureGroup.isEmpty()) {
-            require(call(nav, "browse", captureGroup), "Capture category missing");
-            const auto entries = nav->property("entries").toList();
-            require(!entries.isEmpty(), "Capture category is empty");
-            for (const auto &entry : entries) {
-                const auto id = entry.toMap().value(QStringLiteral("id")).toString();
-                fprintf(stderr, "Opening %s\n", qPrintable(id));
-                fflush(stderr);
-                open(nav, id);
-                // KDE's external-app host has no KCModule metadata; the
-                // navigation controller reports it as open with an empty ID.
-                require(nav->property("moduleOpen").toBool(), "Category page did not open");
-                if (id != QStringLiteral("sequoia-test-extra")) {
-                    require(nav->property("currentModule").toString() == id, "Wrong category page opened");
-                }
-                for (auto quick : window->findChildren<QQuickWidget *>()) {
-                    if (quick->isVisible()) require(quick->status() != QQuickWidget::Error && quick->rootObject(), "Category QML page failed to load");
-                }
-                capture(id);
-                if (id == QStringLiteral("kcm_kwindecoration")) {
-                    bool clicked = false;
-                    for (auto quick : window->findChildren<QQuickWidget *>()) {
-                        if (!quick->isVisible() || !quick->rootObject()) continue;
-                        for (auto item : items(quick->rootObject())) {
-                            if (item->isVisible() && item->inherits("QQuickAbstractButton")
-                                && item->property("text").toString().contains(QStringLiteral("Configure Titlebar Buttons"))) {
-                                QTest::mouseClick(quick->quickWindow(), Qt::LeftButton, Qt::NoModifier,
-                                    item->mapToScene(QPointF(item->width()/2, item->height()/2)).toPoint());
-                                clicked = true;
-                                break;
-                            }
-                        }
-                        if (clicked) break;
-                    }
-                    require(clicked, "Cannot open titlebar button subpage");
-                    QTest::qWait(600);
-                    capture(QStringLiteral("appearance-titlebar-buttons"));
-                }
-                if (id == QStringLiteral("kcm_fonts")) {
-                    window->setMinimumSize(0, 0);
-                    window->resize(800, 600);
-                    QTest::qWait(200);
-                    capture(QStringLiteral("appearance-fonts-compact"));
-                    window->resize(1100, 790);
-                    QTest::qWait(200);
-                }
-                // Some native pages mark defaults dirty during initialization
-                // in an empty profile (for example Spell Check). Discard those
-                // changes through the real dialog; never apply them.
-                QTimer::singleShot(100, qApp, [] {
-                    auto dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
-                    if (!dialog) return;
-                    for (auto button : dialog->findChildren<QAbstractButton *>()) {
-                        if (button->text().remove(QLatin1Char('&')) == QStringLiteral("Discard")) {
-                            button->click();
-                            return;
-                        }
-                    }
-                    require(false, "Unexpected dialog while leaving captured page");
-                });
-                require(back(nav), "Cannot leave category page");
-            }
-            fprintf(stderr, "PASS: opened and captured %lld pages in %s\n", static_cast<long long>(entries.size()), qPrintable(captureGroup));
-        }
+        capturePages();
         require(call(nav, "browse", QStringLiteral("home")), "Home navigation failed");
         // Exercise the sidebar category (or legacy overview card) through its real delegate.
         QQuickWidget *overview = nullptr;

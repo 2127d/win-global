@@ -7,6 +7,8 @@ C.Dialog {
     property Theme theme: Theme {}
     required property Item backdropItem
     property bool fitContentWidth: false
+    property bool frosted: false
+    property real frostedBlurRadius: 10
     parent: C.Overlay.overlay
     anchors.centerIn: parent
     width: Math.min(fitContentWidth ? implicitWidth : 640, parent ? Math.max(0,parent.width-32) : Infinity)
@@ -19,6 +21,9 @@ C.Dialog {
     }
     background: MaterialSurface {
         id: surface
+        objectName: dialog.objectName + "Surface"
+        frosted: dialog.frosted
+        frostedBlurRadius: dialog.frostedBlurRadius
         theme: dialog.theme
         backdropItem: dialog.visible ? dialog.backdropItem : null
         radius: 24

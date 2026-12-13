@@ -199,41 +199,46 @@ Item {
                     K.Heading { text: i18n("Recently viewed settings pages"); level: 2; font.weight: Font.DemiBold; Layout.fillWidth: true; Layout.minimumWidth: 0; wrapMode: Text.WordWrap }
                     AppearanceActionPill { objectName: "homeClearViewed"; text: i18n("Clear history"); icon.name: "edit-clear-history"; enabled: navigation.recentEntries.length > 0; onClicked: navigation.clearRecent() }
                 }
-                HubPanel {
-                    Layout.fillWidth: true; implicitHeight: navigation.recentEntries.length ? recentPages.implicitHeight + 16 : emptyHistory.implicitHeight + 28
-                    C.Label {
-                        id: emptyHistory; objectName: "homeRecentEmpty"
-                        anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 14
-                        visible: navigation.recentEntries.length === 0
-                        height: visible ? implicitHeight : 0
-                        text: i18n("Pages you visit will appear here."); color: root.theme.mutedColor; wrapMode: Text.WordWrap
-                    }
-                    GridLayout {
-                        id: recentPages; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 8
-                        columns: width >= 570 ? 2 : 1; columnSpacing: 8; rowSpacing: 2; uniformCellWidths: true
-                        Repeater {
-                            model: navigation.recentEntries
-                            C.AbstractButton {
-                                id: recentPage; required property var modelData
-                                objectName: "homeRecentPage-" + modelData.id
-                                Layout.fillWidth: true; Layout.minimumWidth: 0; padding: 10; hoverEnabled: true
-                                implicitHeight: Math.max(60, contentItem.implicitHeight + 20)
-                                Accessible.name: modelData.name; Accessible.description: modelData.description
-                                onClicked: root.openModule(modelData.id)
-                                background: S.PillHighlight { theme: root.theme; hovered: recentPage.hovered; pressed: recentPage.down; focused: recentPage.visualFocus }
-                                contentItem: RowLayout {
-                                    spacing: 8
-                                    HubIcon { symbol: root.pinSymbol(recentPage.modelData); implicitWidth: 25; implicitHeight: 25; color: root.theme.mutedColor }
-                                    ColumnLayout {
-                                        Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 4
-                                        C.Label { text: recentPage.modelData.name; Layout.fillWidth: true; elide: Text.ElideRight; font.weight: Font.Medium }
-                                        C.Label { text: recentPage.modelData.description || recentPage.modelData.groupName; color: root.theme.mutedColor; Layout.fillWidth: true; elide: Text.ElideRight; font: K.Theme.smallFont }
-                                    }
-                                    K.Icon { source: root.LayoutMirroring.enabled ? "go-previous" : "go-next"; implicitWidth: 14; implicitHeight: 14; color: root.theme.mutedColor }
+                Flow {
+                    id: recentPages; objectName: "homeRecentPages"
+                    Layout.fillWidth: true; spacing: 8
+                    Repeater {
+                        model: navigation.recentEntries
+                        C.AbstractButton {
+                            id: recentPage; required property var modelData
+                            objectName: "homeRecentPage-" + modelData.id
+                            padding: 10; hoverEnabled: true
+                            implicitWidth: Math.min(recentPages.width, Math.max(pageName.implicitWidth, pageDescription.implicitWidth) + 75)
+                            implicitHeight: contentItem.implicitHeight + topPadding + bottomPadding
+                            Accessible.name: modelData.name; Accessible.description: modelData.description
+                            onClicked: root.openModule(modelData.id)
+                            background: Item {
+                                HubPanel { anchors.fill: parent; radius: 12 }
+                                Rectangle {
+                                    objectName: "homeRecentHighlight-" + recentPage.modelData.id
+                                    anchors.fill: parent; radius: 12
+                                    color: Qt.alpha(root.theme.accentColor, recentPage.down ? .25 : recentPage.visualFocus ? .20 : recentPage.hovered ? .14 : 0)
+                                    border.width: recentPage.visualFocus ? 1 : 0
+                                    border.color: Qt.alpha(root.theme.accentColor, .55)
                                 }
+                            }
+                            contentItem: RowLayout {
+                                spacing: 8
+                                HubIcon { symbol: root.pinSymbol(recentPage.modelData); implicitWidth: 25; implicitHeight: 25; color: root.theme.mutedColor }
+                                ColumnLayout {
+                                    Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 4
+                                    C.Label { id: pageName; text: recentPage.modelData.name; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.weight: Font.Medium }
+                                    C.Label { id: pageDescription; text: recentPage.modelData.description || recentPage.modelData.groupName; color: root.theme.mutedColor; Layout.fillWidth: true; wrapMode: Text.WordWrap; font: K.Theme.smallFont }
+                                }
+                                K.Icon { source: root.LayoutMirroring.enabled ? "go-previous" : "go-next"; implicitWidth: 14; implicitHeight: 14; color: root.theme.mutedColor }
                             }
                         }
                     }
+                }
+                C.Label {
+                    objectName: "homeRecentEmpty"; visible: navigation.recentEntries.length === 0
+                    Layout.fillWidth: true
+                    text: i18n("Pages you visit will appear here."); color: root.theme.mutedColor; wrapMode: Text.WordWrap
                 }
             }
         }
@@ -253,7 +258,7 @@ Item {
         }
     }
     S.SurfaceDialog {
-        id: pinsDialog; objectName: "homePinsDialog"; theme: root.theme; backdropItem: root
+        id: pinsDialog; objectName: "homePinsDialog"; frosted: true; theme: root.theme; backdropItem: root
         title: i18n("Choose your shortcuts"); width: Math.min(480, parent ? parent.width - 32 : 480)
         onOpened: pinSearch.forceActiveFocus()
         contentItem: ColumnLayout {
@@ -287,7 +292,7 @@ Item {
         footer: RowLayout { Item { Layout.fillWidth: true } AppearanceActionPill { objectName: "homePinsDone"; text: i18n("Done"); icon.name: "dialog-ok"; onClicked: pinsDialog.close(); Layout.margins: 16 } }
     }
     S.SurfaceDialog {
-        id: updatesDialog; objectName: "homeUpdatesDialog"; theme: root.theme; backdropItem: root
+        id: updatesDialog; objectName: "homeUpdatesDialog"; frosted: true; theme: root.theme; backdropItem: root
         title: i18n("Software updates"); width: Math.min(480, parent ? parent.width - 32 : 480)
         contentItem: ColumnLayout {
             spacing: 16

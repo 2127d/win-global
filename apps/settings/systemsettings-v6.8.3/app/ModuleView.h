@@ -40,8 +40,11 @@ class MenuItem;
 class ModuleView : public QWidget
 {
     Q_OBJECT
+    Q_PROPERTY(int pageLeadingInset READ pageLeadingInset CONSTANT)
 
 public:
+    // Shared by the overview canvas and every hosted settings page.
+    int pageLeadingInset() const { return 4; }
     /**
      * Constructs a ModuleView, with the parent specified.
      */

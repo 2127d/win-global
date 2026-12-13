@@ -40,19 +40,6 @@ HubPanel {
         spacing: 8
         RowLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: S.Tokens.controlHeight
-            HubIcon {
-                objectName: "settingsHeaderIcon"
-                symbol: "settings-solid"
-                Layout.preferredWidth: 28; Layout.preferredHeight: 28
-                Layout.alignment: Qt.AlignVCenter
-                Accessible.ignored: true
-            }
-            QQC2.Label { text: i18n("System Settings"); font.weight: Font.DemiBold; font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.05; Layout.fillWidth: true }
-
-        }
-        RowLayout {
-            Layout.fillWidth: true
             spacing: 8
             Kirigami.SearchField {
                 id: searchField
