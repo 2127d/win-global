@@ -26,6 +26,17 @@ if (qEnvironmentVariableIsSet("SEQUOIA_HOME_ONLY")) {
     require(!nav->property("userName").toString().isEmpty(), "Real account name loaded");
     require(find("settingsAccount")->property("text").toString() == nav->property("userName").toString(), "Account replaces sidebar All Settings");
     require(nav->property("pinnedEntries").toList().size() == 4, "Default Home pins");
+    const QStringList expectedGroups{"Appearance", "Workspace", "Devices", "Internet & Network", "Power & Battery", "System", "Accessibility", "Privacy & Security"};
+    QStringList actualGroups, groupIds;
+    for (const auto &group : nav->property("groups").toList()) { actualGroups << group.toMap().value("name").toString(); groupIds << group.toMap().value("id").toString(); }
+    require(actualGroups == expectedGroups, "Sidebar matches requested names and order");
+    for (const auto &entry : nav->property("catalog").toList()) require(groupIds.contains(entry.toMap().value("group").toString()), "Every native module remains in a visible category");
+    require(find("settingsHeaderIcon")->property("symbol").toString() == "settings", "Sidebar header is a symbolic glyph");
+    require(find("homePinSymbol-kcm_screenlocker") && find("homePinSymbol-kcm_pulseaudio"), "Pinned settings use symbolic glyphs");
+    require(call(nav, "browse", QStringLiteral("privacy")), "Privacy category opens");
+    QStringList privacyIds; for (const auto &entry : nav->property("entries").toList()) privacyIds << entry.toMap().value("id").toString();
+    require(privacyIds.contains("kcm_screenlocker") && privacyIds.contains("kcm_app-permissions"), "Privacy contains screen locking and permissions");
+    require(call(nav, "browse", QStringLiteral("home")), "Home after privacy check");
     if (qEnvironmentVariableIsSet("SEQUOIA_VERIFY_DESKTOP")) {
         auto preview = find("homeDesktopPreview");
         require(preview, "Home desktop preview");

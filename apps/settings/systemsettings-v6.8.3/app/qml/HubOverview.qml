@@ -26,7 +26,7 @@ Rectangle {
             spacing: 18
             RowLayout {
                 Layout.fillWidth: true; spacing: 16
-                HubIcon { symbol: navigation.query.length ? "search" : navigation.selectedGroup === "all" ? "all" : navigation.selectedGroup; implicitWidth: 42; implicitHeight: 42 }
+                HubIcon { symbol: navigation.query.length ? "search" : navigation.selectedGroup === "all" ? "all" : (navigation.groups.find(g => g.id === navigation.selectedGroup)?.glyph || "home"); implicitWidth: 42; implicitHeight: 42 }
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 6
                     K.Heading { Layout.fillWidth: true; text: navigation.home ? i18n("Home") : navigation.title; level: 1; font.weight: Font.DemiBold; font.pointSize: K.Theme.defaultFont.pointSize * 1.9; wrapMode: Text.WordWrap }

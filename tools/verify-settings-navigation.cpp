@@ -655,7 +655,7 @@ static void startup()
                 if(item->objectName()=="settingsHeaderIcon")headerIcon=item;
                 if(item->objectName()=="settingsCategoryScroll")sidebarScroll=item;
             }
-            require(headerIcon && headerIcon->property("source").toString()=="preferences-system" && !headerIcon->property("isMask").toBool(),"Sidebar header must use the full-color System Settings icon");
+            require(headerIcon && headerIcon->property("symbol").toString()=="settings","Sidebar header must use the symbolic settings glyph");
             require(sidebarScroll,"Sidebar scroll region missing");
             auto sidebarFade=sidebarScroll->property("edgeFade").value<QObject*>();
             auto sidebarViewport=sidebarScroll->property("contentItem").value<QQuickItem*>();
