@@ -18,61 +18,29 @@
 
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls
-import org.kde.plasma.plasmoid
-import org.kde.plasma.core as PlasmaCore
-import org.kde.plasma.components 3.0 as PlasmaComponents3
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.components as PlasmaComponents3
 
-Item {
-    id: item
-
-    signal clicked
-
-    property Item highlight
-    property alias text: label.text
-
+PlasmaComponents3.ItemDelegate {
+    id: control
+    property string shortcutText: ""
     Layout.fillWidth: true
-    height: row.height
-
-    MouseArea {
-        id: area
-        anchors.fill: parent
-        hoverEnabled: true
-        onClicked: item.clicked()
-        // detect the mouse on the item
-        onContainsMouseChanged: {
-            
-            if (!highlight) {
-                return
-            }
-            
-            if (area.containsMouse) {
-                highlight.parent = item
-                highlight.width = item.width
-                highlight.height = item.height
-            }
-            // if the mouse is in the area, the condition will return a bool "true" to >> highlight.visible
-            highlight.visible = area.containsMouse
+    implicitHeight: Math.max(28, implicitContentHeight + topPadding + bottomPadding)
+    leftPadding: Kirigami.Units.gridUnit
+    rightPadding: Kirigami.Units.gridUnit
+    hoverEnabled: true
+    contentItem: RowLayout {
+        spacing: Kirigami.Units.largeSpacing
+        PlasmaComponents3.Label {
+            Layout.fillWidth: true
+            text: control.text
+            font: control.font
+            elide: Text.ElideRight
         }
-    }
-
-    RowLayout {
-        id: row
-
-        // set space before the text item with a empty icon
-        Item {
-            id: emptySpace
-            Layout.minimumWidth: 1 * units.gridUnit
-            Layout.maximumWidth: 1 * units.gridUnit
-        }
-
-        Item {
-            height: 24
-            Label {
-                id: label
-                anchors.fill: parent
-            }
+        PlasmaComponents3.Label {
+            visible: text.length > 0
+            text: control.shortcutText
+            font: control.font
         }
     }
 }
- 

@@ -141,7 +141,7 @@ def packages_for(distro, components, apps=()):
     selected = set(resolve_components(components))
     apps = set(apps)
     packages = []
-    if selected & NATIVE or selected & {'login', 'widgets', 'modal-dimming', 'capture-fix'} or apps:
+    if selected & NATIVE or selected & {'login', 'widgets', 'modal-dimming', 'capture-fix', 'quick-style'} or apps:
         packages += BUILD[distro] + ['gettext']
     if 'capture-fix' in selected:
         packages += {
@@ -186,12 +186,12 @@ def packages_for(distro, components, apps=()):
     if 'quick-style' in selected or 'lockscreen' in selected:
         packages += GUI_PACKAGES[distro] + ['plasma-workspace']
     if 'quick-style' in selected:
-        packages += {'fedora': ['kf6-qqc2-desktop-style', 'kf6-kirigami', 'kf6-kcmutils', 'plasma-systemmonitor', 'qt6-qtsvg'],
-                     'arch': ['qqc2-desktop-style', 'kirigami', 'kcmutils', 'plasma-systemmonitor', 'qt6-svg'],
+        packages += {'fedora': ['kf6-qqc2-desktop-style', 'kf6-kirigami', 'kf6-kcmutils', 'plasma-systemmonitor', 'qt6-qtsvg', 'qt6-qtshadertools'],
+                     'arch': ['qqc2-desktop-style', 'kirigami', 'kcmutils', 'plasma-systemmonitor', 'qt6-svg', 'qt6-shadertools'],
                      'ubuntu': ['qml6-module-org-kde-desktop', 'qml6-module-org-kde-kirigami',
-                                'qml6-module-org-kde-kcmutils', 'plasma-systemmonitor'],
+                                'qml6-module-org-kde-kcmutils', 'plasma-systemmonitor', 'qt6-shader-baker'],
                      'debian': ['qml6-module-org-kde-desktop', 'qml6-module-org-kde-kirigami',
-                                'qml6-module-org-kde-kcmutils', 'plasma-systemmonitor']}[distro]
+                                'qml6-module-org-kde-kcmutils', 'plasma-systemmonitor', 'qt6-shader-baker']}[distro]
     if apps:
         packages += {'fedora': ['qt6-qttools-devel'], 'arch': ['qt6-tools'],
                      'ubuntu': ['qt6-tools-dev', 'qt6-tools-dev-tools'],

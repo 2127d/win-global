@@ -4,6 +4,7 @@ import argparse
 import importlib.util
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -77,10 +78,24 @@ print(JSON.stringify(panels().map(function (p) {
 
 
 def dbus(method, *args):
-    result = subprocess.run(['qdbus-qt6', 'org.kde.plasmashell', '/PlasmaShell',
+    result = subprocess.run([shutil.which('qdbus6') or 'qdbus-qt6', 'org.kde.plasmashell', '/PlasmaShell',
                              'org.kde.PlasmaShell.' + method, *args],
                             capture_output=True, text=True, timeout=15, check=True)
     return result.stdout.strip()
+
+
+def installed_launchers(candidates):
+    registry = json.loads(dbus('evaluateScript', '''print(JSON.stringify(%s.map(function (url) {
+        var id = url.indexOf('preferred://') === 0 ? defaultApplication(url.substring(12), true)
+            : url.replace(/^applications:/, '');
+        return {id: id, installed: typeof id === 'string' && id.length > 0 && applicationExists(id)};
+    })));''' % json.dumps(candidates)))
+    result, seen = [], set()
+    for candidate, app in zip(candidates, registry):
+        if app['installed'] and app['id'] not in seen:
+            result.append(candidate)
+            seen.add(app['id'])
+    return result
 
 
 def stop(process):
@@ -142,6 +157,8 @@ def native(base):
                     for key in ('launchers', 'folderUrl', 'iconSpacing', 'hiddenItems', 'showAllItems'):
                         value = entry['config'].get('/General', {}).get(key)
                         if value is not None:
+                            if key == 'launchers':
+                                value = installed_launchers(value)
                             observed = widget['general'][key]
                             if isinstance(value, list) and isinstance(observed, str):
                                 observed = observed.split(',') if observed else []

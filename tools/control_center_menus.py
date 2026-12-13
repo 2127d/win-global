@@ -5,6 +5,8 @@ import re
 import shlex
 import subprocess
 import tempfile
+from pathlib import Path
+from PySide6.QtCore import QLibraryInfo
 
 
 def build_menu_helper(details):
@@ -12,7 +14,8 @@ def build_menu_helper(details):
     flags = shlex.split(subprocess.check_output(["pkg-config", "--cflags", "--libs",
         "Qt6Quick", "Qt6Qml", "Qt6Widgets"], text=True))
     with tempfile.TemporaryDirectory(prefix="sequoia-menu-build-") as temporary:
-        subprocess.run(["/usr/lib64/qt6/libexec/moc", *[f for f in flags if f.startswith(("-I", "-D"))], str(directory / "plugin.cpp"),
+        moc = Path(QLibraryInfo.path(QLibraryInfo.LibraryExecutablesPath)) / 'moc'
+        subprocess.run([str(moc), *[f for f in flags if f.startswith(("-I", "-D"))], str(directory / "plugin.cpp"),
             "-o", temporary + "/plugin.moc"], check=True)
         subprocess.run(["c++", "-std=c++17", "-shared", "-fPIC",
             str(directory / "plugin.cpp"), "-I" + temporary, "-o",

@@ -20,7 +20,12 @@ widgets. Copies already installed by the user are kept and remain outside the
 theme's uninstall receipt. Bundled copies installed by the theme are tracked and
 removed with it. Stock KDE applets come from the destination's Plasma installation.
 Optional tray integrations and pinned applications must be installed separately;
-the layout does not install applications. Native Sequoia tray/task-manager styling
+the layout does not install applications. When applying the layout, the dock and
+Start Menu favorites include only applications registered on the destination.
+Preferred browser/file-manager links follow the user's defaults, and duplicate
+pins for the same application are omitted. Installing or updating the theme
+does not rewrite existing pins; reapply its desktop layout to regenerate them.
+Native Sequoia tray/task-manager styling
 still requires the separate widget/overlay installation.
 
 Downloads uses the destination account's XDG Downloads directory. The desktop
@@ -36,6 +41,7 @@ not a continuously updated copy of the source user's desktop.
 python3 tools/build-desktop-layout.py
 python3 tools/build-desktop-layout.py --check
 python3 tools/verify-desktop-layout.py
+python3 tools/verify-layout-launchers.py
 python3 tools/verify-desktop-layout.py --native
 ```
 

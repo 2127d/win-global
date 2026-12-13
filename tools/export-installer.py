@@ -17,7 +17,7 @@ PAYLOAD = (
     'README.md', 'LICENSE', 'docs', 'desktop', 'widgets', 'tools',
     'themes/application-style', 'themes/color-schemes', 'themes/fonts',
     'themes/icons', 'themes/lockscreen', 'themes/login-screen',
-    'themes/plasma', 'themes/wallpapers',
+    'themes/plasma', 'themes/wallpapers', 'themes/union',
     'apps/settings', 'apps/gwenview', 'apps/kcalc', 'apps/kweather', 'apps/qrca', 'apps/merkuro',
 )
 EXCLUDED = {'.git', '.staging', '__pycache__', 'CMakeFiles', 'CMakeCache.txt'}

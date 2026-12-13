@@ -5,6 +5,9 @@ import shutil
 
 def style_dwell(destination, source, plugin_dir, extract, replace):
     plugin = plugin_dir / 'org.kde.plasma.dwellclicker.so'
+    if not plugin.is_file():
+        print('Skipping optional Dwell Click applet: not supplied by this Plasma installation.', flush=True)
+        return []
     directory = destination / 'dwellclicker'
     extract(plugin, ':/qt/qml/plasma/applet/org/kde/plasma/dwellclicker/', directory)
     path = directory / 'main.qml'

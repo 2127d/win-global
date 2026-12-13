@@ -36,7 +36,7 @@ Item {
         id: executable
         engine: "executable"
         connectedSources: []
-        onNewData: {
+        onNewData: (sourceName, data) => {
             var exitCode = data["exit code"]
             var exitStatus = data["exit status"]
             var stdout = data["stdout"]
@@ -56,7 +56,7 @@ Item {
 
     Connections {
         target: executable
-        onExited: {
+        function onExited(cmd, exitCode, exitStatus, stdout, stderr) {
             if (!proceExe) {
                 if (stdout.trim() !== "") {
                     values.push(stdout.trim());
@@ -106,13 +106,11 @@ Item {
             let entry = commandMap[key];
             var name = entry.name
             var value = values[key]
-            console.log(value)
             mainModel.append({
                 name: name,
                 value: name === "RAM" ? value + " GB" : value
             });
             if ( key === "3") {
-                console.log("este si esta iniciando")
                 readySimpleModel()
             }
 
@@ -154,7 +152,7 @@ Item {
                     value: plasmaV
                 });
             } else {
-                retrys = +1
+                retrys += 1
                 if (retrys < 5) {
                     retry.start()
                 }
@@ -168,9 +166,7 @@ Item {
         enabled: true
 
         onDataChanged: {
-            console.log("esto si se esta ejecutando?")
             const value = data(index(0, 0), Sensors.SensorDataModel.Value);
-            console.log("esto si se esta ejecutando?", value)
             if (value !== undefined && value !== null) {
                 plasmaV = value
                 plasmaExe = true

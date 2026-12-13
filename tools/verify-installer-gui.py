@@ -387,6 +387,9 @@ class PlatformTests(unittest.TestCase):
             preset = platform.packages_for(distro, ['global-theme'])
             self.assertTrue(set(widgets) <= set(preset))
             quick = platform.packages_for(distro, ['quick-style'])
+            self.assertIn('cmake', quick)
+            self.assertIn({'fedora': 'qt6-qtshadertools', 'arch': 'qt6-shadertools',
+                           'ubuntu': 'qt6-shader-baker', 'debian': 'qt6-shader-baker'}[distro], quick)
             self.assertTrue(any('kcmutils' in p for p in quick))
             self.assertTrue(any('kirigami' in p for p in quick))
 

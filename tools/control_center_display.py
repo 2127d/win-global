@@ -15,6 +15,20 @@ def style_display(destination, source, replace):
                    'Plasmoid.title: i18n("Display")')
     text = replace(text, 'Layout.preferredWidth: Kirigami.Units.gridUnit * 20',
                    'Layout.preferredWidth: 418')
+    if '        screenBrightnessControl: screenBrightnessControl' not in text:
+        # Plasma 6.7 exposes the controllers through the outer QML context.
+        # Pass explicit inputs to our representation without shadowing those ids.
+        text = replace(text, '    id: brightnessAndColorControl\n',
+                       '    id: brightnessAndColorControl\n'
+                       '    readonly property var sequoiaScreenBrightness: screenBrightnessControl\n'
+                       '    readonly property var sequoiaKeyboardBrightness: keyboardBrightnessControl\n')
+        text = replace(text, '        readonly property var appletInterface: brightnessAndColorControl',
+                       '        screenBrightnessControl: brightnessAndColorControl.sequoiaScreenBrightness\n'
+                       '        keyboardBrightnessControl: brightnessAndColorControl.sequoiaKeyboardBrightness')
+        popup = directory / 'PopupDialog.qml'
+        popup.write_text(replace(popup.read_text(),
+                                'required property NightLightItem.NightLightControl nightLightControl',
+                                'required property DBus.Properties nightLightControl'))
     path.write_text(text)
 
     config = directory / 'main.xml'

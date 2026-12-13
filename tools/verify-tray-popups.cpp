@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Runs only in a private plasmashell: exercise real panel clicks and popup ownership.
 #include <QApplication>
+#include <QDBusConnection>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QQmlContext>
@@ -30,6 +31,10 @@ static int popups() {
 }
 static void start() {
     if (!qEnvironmentVariableIsSet("SEQUOIA_TRAY_POPUP_TEST")) return;
+    // The isolated bus has no hardware daemons. Own their activation names so
+    // native applets can load and display their unavailable-hardware state.
+    QDBusConnection::sessionBus().registerService("org.kde.Solid.PowerManagement");
+    QDBusConnection::sessionBus().registerService("org.bluez");
     QTimer::singleShot(5000, qApp, [] {
         QQuickItem *tray=nullptr;
         for (auto w : QGuiApplication::allWindows()) {
@@ -44,7 +49,9 @@ static void start() {
         auto panel=tray->window();
         if (!state || !panel) fail("missing tray state or panel window");
         for (int round=0; round<3; ++round) {
-            for (const auto name: {"org.sequoia.volume","org.sequoia.notifications","org.sequoia.clipboard"}) {
+            for (const auto &entry: qEnvironmentVariable("SEQUOIA_TEST_APPLETS").split(',')) {
+                const auto bytes = entry.toLatin1();
+                const auto name = bytes.constData();
                 QQuickItem *icon=nullptr;
                 for (auto item: items(tray)) {
                     if (item->property("itemId").toString()==QString::fromLatin1(name)

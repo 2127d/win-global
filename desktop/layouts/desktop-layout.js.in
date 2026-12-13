@@ -5,11 +5,27 @@
 (function () {
     var panelSpecs = @PANELS@;
 
+    // Resolve on the destination desktop, including exported Flatpak/Snap apps.
+    // Keep preferred:// links dynamic, but use their desktop id for deduplication.
+    function installedLaunchers(launchers) {
+        var seen = {};
+        return launchers.filter(function (launcher) {
+            var id = launcher.indexOf('preferred://') === 0
+                ? defaultApplication(launcher.substring(12), true)
+                : launcher.replace(/^applications:/, '');
+            if (typeof id !== 'string' || !id || !applicationExists(id) || seen[id]) return false;
+            seen[id] = true;
+            return true;
+        });
+    }
+
     function configure(applet, groups) {
         Object.keys(groups).forEach(function (path) {
             applet.currentConfigGroup = path.split('/').filter(function (part) { return part.length > 0; });
             Object.keys(groups[path]).forEach(function (key) {
-                applet.writeConfig(key, groups[path][key]);
+                var value = groups[path][key];
+                if (key === 'launchers' || key === 'favorites') value = installedLaunchers(value);
+                applet.writeConfig(key, value);
             });
         });
         applet.currentConfigGroup = [];

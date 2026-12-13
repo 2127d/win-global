@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import QtQuick.Controls
 import QtQuick.Layouts 1.1
 import org.kde.kcmutils // KCMLauncher
@@ -7,30 +8,30 @@ import org.kde.kirigami as Kirigami
 
 PlasmaCore.Dialog {
     id: dialog
-    visible: true
+    visible: false
     width: 280
     height: 400
     //parent: root
     //visible: false
     location: PlasmaCore.Types.Floating
 
-    property var screen: root.screenGeometry;
+    readonly property rect availableGeometry: Qt.rect(Screen.virtualX, Screen.virtualY, Screen.width, Screen.height)
     hideOnWindowDeactivate: true
 
-    x: (screen.width - width)/2
-    y: (screen.height - height)/2
+    x: availableGeometry.x + (availableGeometry.width - width)/2
+    y: availableGeometry.y + (availableGeometry.height - height)/2
 
-    MainModel {
-        id: mainModel
-    }
-
-    FocusScope {
+    mainItem: FocusScope {
         id: rootItem
+        width: 280
+        height: 450
         Layout.minimumWidth:  280
         Layout.maximumWidth:  280
         Layout.minimumHeight: 450
         Layout.maximumHeight: 450
         focus: true
+
+        MainModel { id: mainModel }
 
         Kirigami.Icon{
             id: logo
@@ -44,7 +45,7 @@ PlasmaCore.Dialog {
         Text {
             id: hei
             text: "prueba"
-            font.pixelSize: Kirigami.Theme.defaultFontSize
+            font: Kirigami.Theme.defaultFont
             visible: false
         }
         ListView {
@@ -56,7 +57,7 @@ PlasmaCore.Dialog {
             anchors.topMargin: Kirigami.Units.gridUnit
             delegate: Item {
                 id: item
-                width: parent.width
+                width: list.width
                 height: valueModel.implicitHeight + Kirigami.Units.gridUnit/3
                 Row {
                     id: texts
@@ -65,14 +66,14 @@ PlasmaCore.Dialog {
                         width: parent.width/2
                         text: model.name + ": "
                         color: Kirigami.Theme.textColor
-                        font.pixelSize: Kirigami.Theme.defaultFontSize
+                        font: Kirigami.Theme.defaultFont
                         horizontalAlignment: Text.AlignRight
                     }
                     Text {
                         id: valueModel
                         width: parent.width/2
                         text: model.value
-                        font.pixelSize: Kirigami.Theme.defaultFontSize
+                        font: Kirigami.Theme.defaultFont
                         color: Kirigami.Theme.textColor
                         wrapMode: Text.Wrap // Permite el salto de línea automático
                         elide: Text.ElideNone

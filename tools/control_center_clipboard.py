@@ -42,7 +42,13 @@ def style_clipboard(destination, source, replace):
     text = replace(text, '        id: menuListView\n', '        id: menuListView\n        objectName: "clipboardList"\n        spacing: 10\n        clip: true\n')
     text = replace(text, 'leftMargin: Kirigami.Units.largeSpacing', 'leftMargin: 0')
     text = replace(text, 'rightMargin: Kirigami.Units.largeSpacing', 'rightMargin: 0')
-    text = replace(text, 'header: Item { implicitHeight: Kirigami.Units.largeSpacing }', 'header: Item { implicitHeight: 6 }')
+    if 'header: Item { implicitHeight: Kirigami.Units.largeSpacing }' in text:
+        text = replace(text, 'header: Item { implicitHeight: Kirigami.Units.largeSpacing }', 'header: Item { implicitHeight: 6 }')
+    else:
+        # Plasma 6.7 uses margins and already declares list spacing.
+        text = replace(text, '        topMargin: Kirigami.Units.largeSpacing', '        topMargin: 6')
+        text = replace(text, '        bottomMargin: Kirigami.Units.largeSpacing', '        bottomMargin: 6')
+        text = replace(text, '\n        spacing: Kirigami.Units.smallSpacing\n', '\n')
     text = replace(text, '''            anchors.centerIn: parent
             width: parent.width - (Kirigami.Units.gridUnit * 4)''', '''            anchors.top: parent.top
             anchors.left: parent.left
