@@ -9,6 +9,7 @@ K.OverlayDrawer {
     id: drawer
     objectName: "sequoiaCalendarSidebar"
     required property var mode
+    property var pageStack: app?.pageStack
     property alias toolbar: heading
     property int collapsedWidth: 80
     property int expandedWidth: 250
@@ -58,7 +59,7 @@ K.OverlayDrawer {
                 text: drawer.collapsed ? "" : modelData.title
                 description: modelData.title
                 icon.name: modelData.icon
-                highlighted: modelData.action === "today" ? drawer.app?.pageStack.currentItem?.sequoiaToday === true : drawer.app?.pageStack.currentItem?.sequoiaToday !== true && modelData.modes.includes(drawer.mode)
+                highlighted: modelData.action === "today" ? drawer.pageStack?.currentItem?.sequoiaToday === true : drawer.pageStack?.currentItem?.sequoiaToday !== true && modelData.modes.includes(drawer.mode)
                 onClicked: {
                     if (modelData.action === "today") drawer.app.showSequoiaToday()
                     else Calendar.CalendarApplication.action(modelData.action).trigger()

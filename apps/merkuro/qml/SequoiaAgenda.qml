@@ -8,7 +8,7 @@ import org.sequoia.components as S
 S.Panel {
     id: card
     objectName: "sequoiaAgendaCard"
-    property date date: { const selected = Calendar.DateTimeState.selectedDate; return new Date(selected.getFullYear(), selected.getMonth(), selected.getDate()); }
+    property date date: { const selected = Calendar.SequoiaDates.display(Calendar.DateTimeState.selectedDate); return new Date(selected.getFullYear(), selected.getMonth(), selected.getDate()); }
     property int days: 1
     property int eventCount: 0
     property string heading: days === 1 ? Qt.formatDate(date, "dddd, d MMMM") : qsTr("Coming up")
@@ -45,7 +45,7 @@ S.Panel {
                 active: card.visible
                 model: Calendar.IncidenceOccurrenceModel {
                     id: occurrences
-                    start: card.date
+                    start: Calendar.SequoiaDates.nativeDate(card.date)
                     length: card.days
                     calendar: Calendar.CalendarManager.calendar
                     filter: Calendar.Filter
@@ -59,7 +59,7 @@ S.Panel {
                 spacing: 8
                 C.Label {
                     visible: card.days > 1 && day.incidences.length > 0
-                    text: Qt.formatDate(day.periodStartDate, "ddd, d MMM")
+                    text: Qt.formatDate(Calendar.SequoiaDates.display(day.periodStartDate), "ddd, d MMM")
                     font.weight: Font.DemiBold
                     color: card.theme.mutedColor
                 }
@@ -85,8 +85,8 @@ S.Panel {
                                 calendarColor: modelData.color
                                 detail: isTask
                                     ? (modelData.todoCompleted ? qsTr("Completed task") : qsTr("Task"))
-                                        + (modelData.allDay ? "" : " · " + qsTr("Due %1").arg(Qt.formatTime(modelData.endTime, Qt.locale().timeFormat(Locale.ShortFormat))))
-                                    : modelData.allDay ? qsTr("All day") : Qt.formatTime(modelData.startTime, Qt.locale().timeFormat(Locale.ShortFormat)) + " – " + Qt.formatTime(modelData.endTime, Qt.locale().timeFormat(Locale.ShortFormat))
+                                        + (modelData.allDay ? "" : " · " + qsTr("Due %1").arg(Qt.formatTime(Calendar.SequoiaDates.display(modelData.endTime), Qt.locale().timeFormat(Locale.ShortFormat))))
+                                    : modelData.allDay ? qsTr("All day") : Qt.formatTime(Calendar.SequoiaDates.display(modelData.startTime), Qt.locale().timeFormat(Locale.ShortFormat)) + " – " + Qt.formatTime(Calendar.SequoiaDates.display(modelData.endTime), Qt.locale().timeFormat(Locale.ShortFormat))
                                 onClicked: Calendar.CalendarUiUtils.setUpView(modelData, this)
                             }
                         }
@@ -96,11 +96,11 @@ S.Panel {
         }
         S.ActionPill {
             text: qsTr("New event"); icon.name: "list-add"
-            onClicked: Calendar.IncidenceEditorManager.openNewIncidenceEditorDialog(card.C.ApplicationWindow.window, Calendar.IncidenceWrapper.TypeEvent, card.date)
+            onClicked: Calendar.IncidenceEditorManager.openNewIncidenceEditorDialog(card.C.ApplicationWindow.window, Calendar.IncidenceWrapper.TypeEvent, Calendar.SequoiaDates.nativeDate(card.date))
         }
         S.ActionPill {
             text: qsTr("Add task"); icon.name: "list-add"
-            onClicked: Calendar.IncidenceEditorManager.openNewIncidenceEditorDialog(card.C.ApplicationWindow.window, Calendar.IncidenceWrapper.TypeTodo, card.date)
+            onClicked: Calendar.IncidenceEditorManager.openNewIncidenceEditorDialog(card.C.ApplicationWindow.window, Calendar.IncidenceWrapper.TypeTodo, Calendar.SequoiaDates.nativeDate(card.date))
         }
     }
 }

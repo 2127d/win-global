@@ -15,8 +15,13 @@ Rectangle {
     readonly property bool isAppearance: navigation.selectedGroup === "appearance" && navigation.query.length === 0
     AppearanceHub { anchors.fill:parent; anchors.margins:16; anchors.leftMargin:moduleActions.pageLeadingInset; visible:root.isAppearance }
     HubHome { anchors.fill: parent; anchors.margins: 14; anchors.leftMargin: moduleActions.pageLeadingInset; visible: navigation.home }
+    Loader {
+        anchors.fill: parent; anchors.margins: 16; anchors.leftMargin: moduleActions.pageLeadingInset
+        active: root.isCategory; visible: active
+        sourceComponent: Component { CategoryOverview {} }
+    }
     C.ScrollView {
-        visible:!root.isAppearance && !navigation.home
+        visible:!root.isAppearance && !navigation.home && !root.isCategory
         id: scroll
         anchors.fill: parent; anchors.margins: 24; anchors.leftMargin: moduleActions.pageLeadingInset
         contentWidth: availableWidth
@@ -33,7 +38,6 @@ Rectangle {
                     C.Label { Layout.fillWidth: true; text: root.isAppearance ? i18n("A coordinated desktop, with every detail still in reach.") : navigation.description; wrapMode: Text.WordWrap; opacity: .75 }
                 }
             }
-            Loader { active: root.isCategory; visible: active; Layout.fillWidth:true; sourceComponent: Component { CategoryOverview {} } }
             C.Label { visible: !navigation.home && !root.isAppearance && !root.isCategory; text: navigation.query.length ? i18n("%1 matching settings", navigation.entries.length) : i18n("All %1 settings in this section", navigation.entries.length); font.bold: true }
             GridLayout {
                 id: entries

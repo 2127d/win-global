@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 
-set(PROJECT_VERSION "6.8.3")
+set(SEQUOIA_SETTINGS_VERSION "6.8.3" CACHE STRING "Matching System Settings patch release")
+set(PROJECT_VERSION "${SEQUOIA_SETTINGS_VERSION}")
 
 project(systemsettings VERSION ${PROJECT_VERSION})
 set(PROJECT_DEP_VERSION "6.8.0")

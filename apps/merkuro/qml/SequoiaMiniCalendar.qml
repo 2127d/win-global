@@ -13,9 +13,9 @@ S.Panel {
     color: Qt.alpha(K.Theme.backgroundColor, 1)
     followMaterial: false; tint: 1
     implicitHeight: 280
-    property date displayedMonth: Calendar.DateTimeState.selectedDate
+    property date displayedMonth: Calendar.SequoiaDates.display(Calendar.DateTimeState.selectedDate)
     function moveMonth(offset) { displayedMonth = new Date(displayedMonth.getFullYear(), displayedMonth.getMonth() + offset, 1); }
-    Connections { target: Calendar.DateTimeState; function onSelectedDateChanged() { card.displayedMonth = Calendar.DateTimeState.selectedDate; } }
+    Connections { target: Calendar.DateTimeState; function onSelectedDateChanged() { card.displayedMonth = Calendar.SequoiaDates.display(Calendar.DateTimeState.selectedDate); } }
     ColumnLayout {
         anchors.fill: parent; anchors.margins: 16; spacing: 8
         RowLayout {
@@ -33,14 +33,14 @@ S.Panel {
             locale: Qt.locale()
             delegate: C.Label {
                 required property var model
-                readonly property bool selected: Qt.formatDate(model.date, "yyyy-MM-dd") === Qt.formatDate(Calendar.DateTimeState.selectedDate, "yyyy-MM-dd")
+                readonly property bool selected: Qt.formatDate(model.date, "yyyy-MM-dd") === Qt.formatDate(Calendar.SequoiaDates.display(Calendar.DateTimeState.selectedDate), "yyyy-MM-dd")
                 text: model.day
                 horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                 color: selected ? "white" : card.theme.textColor
                 opacity: model.month === grid.month ? 1 : .35
                 background: Rectangle { anchors.centerIn: parent; width: Math.min(parent.width, parent.height); height: width; radius: width/2; color: parent.selected ? card.theme.accentColor : "transparent" }
             }
-            onClicked: function(date) { Calendar.DateTimeState.selectedDate = date; }
+            onClicked: function(date) { Calendar.DateTimeState.selectedDate = Calendar.SequoiaDates.nativeDate(date); }
         }
     }
 }

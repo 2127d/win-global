@@ -51,10 +51,31 @@ def build(root, destination, fingerprints, replace, background):
     from merkuro_settings import build as build_settings
     build_settings(module, fingerprints, replace)
 
+    modern = (module / 'qml/MainViews/SchedulePage.qml').is_file()
+    schedule_name = 'SchedulePage' if modern else 'ScheduleView'
+    # Sequoia keeps JS dates for formatting and month arithmetic. Merkuro
+    # 26.12 requires KDateTime at its model, selection and editor boundaries.
+    dates = """// SPDX-License-Identifier: GPL-3.0-or-later
+pragma Singleton
+import QtQuick
+import org.kde.merkuro.components as Components
+QtObject {
+    function display(value) { return value?.dateTime ?? value; }
+    function nativeDate(value) { return Components.KDateTimeFactory.fromDateTime(value); }
+}
+"""
+    if not modern:
+        dates = dates.replace('Components.KDateTimeFactory.fromDateTime(value)', 'value')
+    (module / 'qml/SequoiaDates.qml').write_text(dates)
+    with qmldir.open('a') as stream:
+        stream.write('singleton SequoiaDates 1.0 qml/SequoiaDates.qml\n')
+
     # The app-specific layout lives with the other system app makeovers.
     package = root / 'apps/merkuro'
     import shutil
     for source in (package / 'qml').glob('*.qml'):
+        if not modern and source.stem == 'SequoiaScheduleColumn':
+            continue
         shutil.copy2(source, module / 'qml' / source.name)
         with qmldir.open('a') as stream:
             stream.write(f'{source.stem} 1.0 qml/{source.name}\n')
@@ -72,7 +93,7 @@ def build(root, destination, fingerprints, replace, background):
         raise RuntimeError('Unbalanced Merkuro page title delegate')
 
     island_import = 'import org.sequoia.components as S\n'
-    for name in ('MonthView', 'HourlyView', 'ScheduleView', 'TodoView'):
+    for name in ('MonthView', 'HourlyView', schedule_name, 'TodoView'):
         def page(t):
             if 'import QtQuick.Layouts' not in t:
                 t = t.replace('import QtQuick\n', 'import QtQuick\nimport QtQuick.Layouts\n')
@@ -83,10 +104,14 @@ def build(root, destination, fingerprints, replace, background):
             return background(t, '    background: Item {}')
         patch(f'MainViews/{name}.qml', page)
 
-    def wrap_native(t, extra, before=''):
+    def wrap_native(t, extra, before='', *, schedule_column=None):
         # Preserve both upstream rendering modes and every native drag/drop handler.
-        index = t.index('    Loader {\n        id: swipeableViewLoader')
-        native = t[index:t.rfind('}')]
+        if schedule_column:
+            index = t.index('    function moveToDate(')
+            native = schedule_column
+        else:
+            index = t.index('    Loader {\n        id: swipeableViewLoader')
+            native = t[index:t.rfind('}')]
         return t[:index] + before + """
     RowLayout {
         anchors.fill: parent
@@ -166,7 +191,7 @@ def build(root, destination, fingerprints, replace, background):
         : Math.min(sequoiaRequestedMonths, height >= 650 ? 4 : 2)
     readonly property bool sequoiaExtended: sequoiaVisibleMonths > 1
     property date sequoiaMonthStart: new Date(new Date().getFullYear(), new Date().getMonth(), 1)
-    Component.onCompleted: sequoiaMonthStart = Calendar.DateTimeState.firstDayOfMonth
+    Component.onCompleted: sequoiaMonthStart = Calendar.SequoiaDates.display(Calendar.DateTimeState.firstDayOfMonth)
     function sequoiaChooseMonths(count) {
         count = Math.max(1, Math.min(4, Math.round(count)));
         if (count > 1) monthPreferences.viewCount = count;
@@ -177,12 +202,12 @@ def build(root, destination, fingerprints, replace, background):
     }
     function sequoiaMoveMonth(offset) {
         sequoiaMonthStart = new Date(sequoiaMonthStart.getFullYear(), sequoiaMonthStart.getMonth() + offset, 1);
-        Calendar.DateTimeState.selectedDate = sequoiaMonthStart;
+        Calendar.DateTimeState.selectedDate = Calendar.SequoiaDates.nativeDate(sequoiaMonthStart);
     }
     Connections {
         target: Calendar.DateTimeState
         function onSelectedDateChanged() {
-            const selected = Calendar.DateTimeState.selectedDate;
+            const selected = Calendar.SequoiaDates.display(Calendar.DateTimeState.selectedDate);
             const end = new Date(root.sequoiaMonthStart.getFullYear(), root.sequoiaMonthStart.getMonth() + root.sequoiaVisibleMonths, 1);
             if (!root.sequoiaExtended || selected < root.sequoiaMonthStart || selected >= end)
                 root.sequoiaMonthStart = new Date(selected.getFullYear(), selected.getMonth(), 1);
@@ -193,9 +218,26 @@ def build(root, destination, fingerprints, replace, background):
         t = t.replace('active: Calendar.Config.monthGridMode ===', 'active: !root.sequoiaExtended && Calendar.Config.monthGridMode ===')
         t = replace(t, 'onTriggered: Calendar.DateTimeState.selectPreviousMonth()', 'onTriggered: root.sequoiaMoveMonth(-1)')
         t = replace(t, 'onTriggered: Calendar.DateTimeState.selectNextMonth()', 'onTriggered: root.sequoiaMoveMonth(1)')
-        t = replace(t, 'onTriggered: Calendar.DateTimeState.resetTime();', 'onTriggered: { Calendar.DateTimeState.resetTime(); root.sequoiaMonthStart = Calendar.DateTimeState.firstDayOfMonth; }')
+        t = replace(t, 'onTriggered: Calendar.DateTimeState.resetTime();', 'onTriggered: { Calendar.DateTimeState.resetTime(); root.sequoiaMonthStart = Calendar.SequoiaDates.display(Calendar.DateTimeState.firstDayOfMonth); }')
         return t
     patch('MainViews/MonthView.qml', month)
+    if modern:
+        # A queued call can outlive the pager when changing views. A child
+        # timer is cancelled when the loader discards its page.
+        def date_pager(t):
+            t = replace(t, 'cacheBuffer: width', 'cacheBuffer: Math.max(0, width)')
+            return replace(t, '    onScaleChanged: Qt.callLater(moveToSelectedDate)', """
+    Timer {
+        id: reposition
+        interval: 0
+        onTriggered: root.moveToSelectedDate()
+    }
+    onScaleChanged: if (initialized) reposition.restart()""")
+        patch('MainViews/DatePager.qml', date_pager)
+        patch('MainViews/MonthView.qml', lambda t: replace(t,
+            'firstDayOfMonth: monthCard.month\n                                startDate: Calendar.DateUtils.getFirstDayOfWeek(firstDayOfMonth)',
+            'firstDayOfMonth: Calendar.SequoiaDates.nativeDate(monthCard.month)\n                                dragOverlay: root.dragOverlay'))
+        patch('SequoiaToday.qml', lambda t: replace(t, 'daysToShow: 1', 'daysToShow: 1\n                    dragOverlay: dashboard.page.dragOverlay'))
     def hourly(t):
         t = replace(t, 'import QtQuick\n', 'import QtQuick\nimport QtCore\n')
         t = wrap_native(t, """
@@ -262,8 +304,52 @@ def build(root, destination, fingerprints, replace, background):
 }
 """
     patch('MainViews/HourlyView.qml', hourly)
+    if modern:
+        patch('MainViews/HourlyView.qml', lambda t: replace(replace(t,
+            'startDate: Calendar.Utils.addDaysToDate(root.sequoiaWeekStart, 7)',
+            'startDate: root.sequoiaWeekStart.addDays(7)\n                    dragOverlay: root.dragOverlay'),
+            'property date sequoiaWeekStart:', 'property var sequoiaWeekStart:'))
     def schedule(t):
         t = replace(t, 'import QtQuick\n', 'import QtQuick\nimport QtCore\n')
+        primary = None
+        if modern:
+            # Keep SchedulePage as the owner of the native actions, drag
+            # overlay and event handlers. Render a bounded model per month.
+            a = t.index('    readonly property alias visibleDate:')
+            b = t.index('    readonly property Kirigami.Action previousAction:', a)
+            t = t[:a] + '    readonly property var visibleDate: Calendar.DateTimeState.selectedDate\n' + t[b:]
+            primary = """
+                Loader {
+                    id: basicViewLoader
+                    anchors.fill: parent
+                    sourceComponent: Calendar.SequoiaScheduleColumn {
+                        schedulePage: root
+                        startDate: root.sequoiaScheduleMonth
+                    }
+                }
+"""
+            extra_column = '''                        sourceComponent: Calendar.SequoiaScheduleColumn {
+                            schedulePage: root
+                            startDate: extraMonth.month
+                        }'''
+            month_binding = '    readonly property date sequoiaScheduleMonth: root.visibleDate.startOfMonth().dateTime'
+        else:
+            extra_column = '''                        sourceComponent: BasicMonthListView {
+                            anchors.fill: parent
+                            startDate: extraMonth.month
+                            openOccurrence: root.openOccurrence
+                            dragDropEnabled: root.dragDropEnabled
+                            isCurrentItem: root.sequoiaExtended
+                            onStartDateChanged: {
+                                savedYScrollPos = 0;
+                                Qt.callLater(moveToSelected);
+                            }
+                        }'''
+            month_binding = '''    readonly property date sequoiaScheduleMonth: {
+        const date = swipeableViewLoader.active && swipeableViewLoader.item?.currentItem
+            ? swipeableViewLoader.item.currentItem.firstDayOfMonth : Calendar.DateTimeState.currentDate;
+        return new Date(date.getFullYear(), date.getMonth(), 1);
+    }'''
         t = wrap_native(t, '''
         Repeater {
             model: root.sequoiaVisibleMonths - 1
@@ -289,17 +375,7 @@ def build(root, destination, fingerprints, replace, background):
                         objectName: extraMonth.index === 0 ? "sequoiaNextScheduleLoader" : "sequoiaExtraScheduleLoader" + (extraMonth.index + 1)
                         Layout.fillWidth: true; Layout.fillHeight: true
                         active: root.sequoiaExtended
-                        sourceComponent: BasicMonthListView {
-                            anchors.fill: parent
-                            startDate: extraMonth.month
-                            openOccurrence: root.openOccurrence
-                            dragDropEnabled: root.dragDropEnabled
-                            isCurrentItem: root.sequoiaExtended
-                            onStartDateChanged: {
-                                savedYScrollPos = 0;
-                                Qt.callLater(moveToSelected);
-                            }
-                        }
+''' + extra_column + '''
                     }
                 }
             }
@@ -335,15 +411,12 @@ def build(root, destination, fingerprints, replace, background):
         schedulePreferences.setValue("extended", schedulePreferences.extended);
         schedulePreferences.sync();
     }
-    readonly property date sequoiaScheduleMonth: {
-        const date = swipeableViewLoader.active && swipeableViewLoader.item?.currentItem
-            ? swipeableViewLoader.item.currentItem.firstDayOfMonth : Calendar.DateTimeState.currentDate;
-        return new Date(date.getFullYear(), date.getMonth(), 1);
-    }
-''')
+''' + month_binding + '''
+''', schedule_column=primary)
+        if not modern:
+            t = replace(t, 'startDate: Calendar.DateTimeState.currentDate', 'startDate: root.sequoiaScheduleMonth')
         t = replace(t, '    RowLayout {', '    GridLayout {\n        columns: root.width >= 820 ? (root.sequoiaVisibleMonths + 1) : 1')
         t = replace(t, '        spacing: 16', '        rowSpacing: 16; columnSpacing: 16')
-        t = replace(t, 'startDate: Calendar.DateTimeState.currentDate', 'startDate: root.sequoiaScheduleMonth')
         t = replace(t, '        id: basicViewLoader',
                     '        id: basicViewLoader\n        objectName: "sequoiaPrimaryScheduleLoader"')
         t = replace(t, '            objectName: "sequoiaMerkuroCalendar"',
@@ -361,10 +434,10 @@ def build(root, destination, fingerprints, replace, background):
                 anchors.topMargin: root.sequoiaExtended ? sequoiaCurrentScheduleHeading.height + 24 : 12
                 clip: true''')
         return t
-    patch('MainViews/ScheduleView.qml', schedule)
+    patch(f'MainViews/{schedule_name}.qml', schedule)
     def schedule_days(t):
         t = replace(t, 'import QtQuick\n', 'import QtQuick\nimport org.sequoia.components as S\n')
-        start = t.index('    function moveToSelected() {')
+        start = t.index('    function moveToSelected() {') if not modern else t.index('\n    ListView {')
         end = t.index('\n    ListView {', start)
         t = t[:start] + """    function moveToSelected() { scheduleScrollMemory.requestRestore(); }
     property Calendar.SequoiaListScrollMemory sequoiaScrollMemory: Calendar.SequoiaListScrollMemory {
@@ -374,7 +447,7 @@ def build(root, destination, fingerprints, replace, background):
         positionKey: "month/" + Qt.formatDate(scrollView.startDate, "yyyy-MM")
         active: scrollView.isCurrentItem && scrollView.visible
         defaultIndex: function() {
-            const today = Calendar.DateTimeState.currentDate;
+            const today = Calendar.SequoiaDates.display(Calendar.DateTimeState.currentDate);
             return today.getMonth() === scrollView.startDate.getMonth() && today.getFullYear() === scrollView.startDate.getFullYear()
                 ? today.getDate() - 1 : 0;
         }
@@ -388,12 +461,13 @@ def build(root, destination, fingerprints, replace, background):
         y: scrollView.topPadding
         height: scrollView.availableHeight
     }''')
-        t = replace(t, '            id: backgroundRectangle',
-                    '            id: backgroundRectangle\n            radius: S.Tokens.panelRadius')
-        t = replace(t, '                    id: dayGrid',
-                    '                    id: dayGrid\n                    Layout.fillWidth: true\n                    Layout.minimumWidth: 0')
-        t = replace(t, '                        id: cardsColumn',
-                    '                        id: cardsColumn\n                        Layout.minimumWidth: 0')
+        if not modern:
+            t = replace(t, '            id: backgroundRectangle',
+                        '            id: backgroundRectangle\n            radius: S.Tokens.panelRadius')
+            t = replace(t, '                    id: dayGrid',
+                        '                    id: dayGrid\n                    Layout.fillWidth: true\n                    Layout.minimumWidth: 0')
+            t = replace(t, '                        id: cardsColumn',
+                        '                        id: cardsColumn\n                        Layout.minimumWidth: 0')
         t = replace(t, '        id: scheduleListView',
                     '''        id: scheduleListView
         objectName: "sequoiaNativeScheduleDays"
@@ -424,13 +498,25 @@ def build(root, destination, fingerprints, replace, background):
             }
             Behavior on opacity { NumberAnimation { duration: scheduleFadeTheme.duration } }
         }''')
-        return replace(t, 'width: Math.min(parent.width, maxWidth)', 'width: parent.width')
-    patch('MainViews/BasicMonthListView.qml', schedule_days)
+        return t if modern else replace(t, 'width: Math.min(parent.width, maxWidth)', 'width: parent.width')
+    patch('SequoiaScheduleColumn.qml' if modern else 'MainViews/BasicMonthListView.qml', schedule_days)
     def schedule_event(t):
         t = replace(t, 'import QtQuick\n', 'import QtQuick\nimport org.sequoia.components as S\n')
         t = replace(t, '    id: incidenceCard',
                     '    id: incidenceCard\n    objectName: "sequoiaScheduleEventCard"\n    Layout.minimumWidth: 0')
-        t = replace(t, '\n    Layout.fillWidth: true\n', '''
+        if modern:
+            t = replace(t, '    topPadding: paddingSize', '''    leftPadding: 18
+    rightPadding: 14
+    topPadding: paddingSize''')
+            # The per-month occurrence model can omit the agenda model's
+            # precomputed day numbers. Use Merkuro's inclusive date arithmetic.
+            t = replace(t, 'multiday: modelData.dayCount > 1', 'multiday: incidenceDays > 1')
+            t = replace(t, 'incidenceDays: modelData.dayCount',
+                        'incidenceDays: modelData.dayCount ?? Calendar.Utils.fullDaysBetweenDates(modelData.startTime, modelData.endTime)')
+            t = replace(t, 'dayOfMultidayIncidence: modelData.dayNumber',
+                        'dayOfMultidayIncidence: modelData.dayNumber ?? Calendar.Utils.fullDaysBetweenDates(modelData.startTime, periodStartDate)')
+        else:
+            t = replace(t, '\n    Layout.fillWidth: true\n', '''
     Layout.fillWidth: false
     Layout.alignment: Qt.AlignLeft | Qt.AlignTop
     readonly property real availableCardWidth: Math.max(0, scrollView.availableWidth - Kirigami.Units.gridUnit * 4 - Kirigami.Units.largeSpacing * 2 - Kirigami.Units.smallSpacing)
@@ -439,17 +525,18 @@ def build(root, destination, fingerprints, replace, background):
     leftPadding: 18
     rightPadding: 14
 ''')
-        t = replace(t, '''    background: Calendar.IncidenceDelegateBackground {
-        id: incidenceDelegateBackground
-        isOpenOccurrence: incidenceCard.isOpenOccurrence
-        isDark: scrollView.isDark
-    }''', '''    background: Calendar.SequoiaScheduleEventSurface {
+        dark = 'incidenceCard.isDark' if modern else 'scrollView.isDark'
+        background_id = '' if modern else '        id: incidenceDelegateBackground\n'
+        t = replace(t, f'''    background: Calendar.IncidenceDelegateBackground {{
+{background_id}        isOpenOccurrence: incidenceCard.isOpenOccurrence
+        isDark: {dark}
+    }}''', '''    background: Calendar.SequoiaScheduleEventSurface {
         calendarColor: modelData.color
         selected: incidenceCard.isOpenOccurrence
         hovered: incidenceMouseArea.containsMouse
         pressed: incidenceMouseArea.pressed
     }''')
-        t = replace(t, 'property color textColor: Calendar.LabelUtils.getIncidenceLabelColor(incidenceCard.modelData.color, scrollView.isDark)',
+        t = replace(t, f'property color textColor: Calendar.LabelUtils.getIncidenceLabelColor(incidenceCard.modelData.color, {dark})',
                     'property color textColor: Kirigami.Theme.textColor')
         t = re.sub(r'color: incidenceCard.isOpenOccurrence \?\s*\(Calendar.LabelUtils.isDarkColor\(incidenceCard.modelData.color\) \? "white" : "black"\)\s*:\s*cardContents.textColor',
                    'color: cardContents.textColor', t)
@@ -460,8 +547,8 @@ def build(root, destination, fingerprints, replace, background):
         t = t.replace('            QQC2.Label {\n                Layout.fillWidth: true',
                       '            QQC2.Label {\n                Layout.fillWidth: true\n                Layout.minimumWidth: 0\n                wrapMode: Text.Wrap')
         t = t.replace('                elide: Text.ElideRight', '                elide: Text.ElideNone')
-        t = replace(t, '                maximumLineCount: 3', '                Layout.minimumWidth: 0')
-        t = replace(t, '                wrapMode: Text.WordWrap', '                wrapMode: Text.Wrap')
+        t = replace(t, '                maximumLineCount: 3', '')
+        t = replace(t, '                wrapMode: Text.WordWrap', '')
         return t
     patch('Delegates/MonthListViewIncidenceDelegate.qml', schedule_event)
     def tasks(t):
@@ -580,10 +667,14 @@ def build(root, destination, fingerprints, replace, background):
         t = t.replace('viewColumn.scrollbarWidth = hourlyView.QQC2.ScrollBar.vertical.width', 'viewColumn.scrollbarWidth = viewColumn.sequoiaCompactHeader ? 0 : hourlyView.QQC2.ScrollBar.vertical.width')
         t = replace(t, '        z: -2\n        QQC2.ScrollBar.horizontal.policy: QQC2.ScrollBar.AlwaysOff',
                     '        z: -2\n        QQC2.ScrollBar.horizontal.policy: QQC2.ScrollBar.AlwaysOff\n        QQC2.ScrollBar.vertical.policy: viewColumn.sequoiaCompactHeader ? QQC2.ScrollBar.AlwaysOff : QQC2.ScrollBar.AsNeeded')
-        t = replace(t, '            setPosition(Math.max(0, (new Date()).getHours() - 1) / 23);',
-                    '            setPosition(viewColumn.sequoiaCompactHeader ? (8 * (hourlyView.hourHeight + viewColumn.gridLineWidth) - 10) / hourlyView.dayHeight : Math.max(0, (new Date()).getHours() - 1) / 23);')
-        t = replace(t, '        readonly property Item vScrollBar: QQC2.ScrollBar.vertical',
-                    '        readonly property Item vScrollBar: QQC2.ScrollBar.vertical\n        onActualHeightChanged: if (viewColumn.sequoiaCompactHeader) Qt.callLater(setToCurrentTime)')
+        if modern:
+            t = replace(t, '        readonly property Flickable flickable:',
+                        '        onActualHeightChanged: if (viewColumn.sequoiaCompactHeader) Qt.callLater(setToCurrentTime)\n        readonly property Flickable flickable:')
+        else:
+            t = replace(t, '            setPosition(Math.max(0, (new Date()).getHours() - 1) / 23);',
+                        '            setPosition(viewColumn.sequoiaCompactHeader ? (8 * (hourlyView.hourHeight + viewColumn.gridLineWidth) - 10) / hourlyView.dayHeight : Math.max(0, (new Date()).getHours() - 1) / 23);')
+            t = replace(t, '        readonly property Item vScrollBar: QQC2.ScrollBar.vertical',
+                        '        readonly property Item vScrollBar: QQC2.ScrollBar.vertical\n        onActualHeightChanged: if (viewColumn.sequoiaCompactHeader) Qt.callLater(setToCurrentTime)')
         t = replace(t, '                    active: currentTimeMarkerLoader.active', '                    active: !viewColumn.sequoiaCompactHeader && currentTimeMarkerLoader.active')
         t = replace(t, '                        text: modelData\n                        color: Kirigami.Theme.disabledTextColor',
                     '                        text: viewColumn.sequoiaCompactHeader ? String(index + 1).padStart(2, "0") + ":00" : modelData\n                        font.pixelSize: viewColumn.sequoiaCompactHeader ? 12 : Kirigami.Theme.defaultFont.pixelSize\n                        color: Kirigami.Theme.disabledTextColor')
@@ -596,8 +687,12 @@ def build(root, destination, fingerprints, replace, background):
                 id: innerWeekView''')
         t = replace(t, '                Kirigami.Separator {\n                    anchors.fill: parent\n                }',
                     '                Rectangle {\n                    objectName: "sequoiaHourlyLineGrid"\n                    anchors.fill: parent\n                    color: Qt.alpha(Kirigami.Theme.textColor, viewColumn.sequoiaCompactHeader ? .12 : .22)\n                }')
-        t = replace(t, '                                        required property int index\n                                        readonly property color bgColor: {',
-                    '                                        required property int index\n                                        readonly property color bgColor: {\n                                            if (viewColumn.sequoiaCompactHeader) return Qt.alpha(Kirigami.Theme.backgroundColor, 1);')
+        if modern:
+            t = replace(t, '                                    color: {\n                                        if (Calendar.Config.showHolidaysInCalendarViews',
+                        '                                    color: {\n                                        if (viewColumn.sequoiaCompactHeader) return Qt.alpha(Kirigami.Theme.backgroundColor, 1);\n                                        if (Calendar.Config.showHolidaysInCalendarViews')
+        else:
+            t = replace(t, '                                        required property int index\n                                        readonly property color bgColor: {',
+                        '                                        required property int index\n                                        readonly property color bgColor: {\n                                            if (viewColumn.sequoiaCompactHeader) return Qt.alpha(Kirigami.Theme.backgroundColor, 1);')
         t = t.replace('return Kirigami.Theme.activeBackgroundColor', 'return Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, Kirigami.Theme.highlightColor, 0.055)')
         # Today all-day rows use the same event skin, with enough height for
         # title, All day, and the calendar label. Month/Week keep native sizing.
@@ -645,8 +740,8 @@ def build(root, destination, fingerprints, replace, background):
                                             anchors.fill: parent
                                             visible: viewColumn.sequoiaCompactHeader
                                             title: modelData.text
-                                            startTime: modelData.startTime
-                                            endTime: modelData.endTime
+                                            startTime: Calendar.SequoiaDates.display(modelData.startTime)
+                                            endTime: Calendar.SequoiaDates.display(modelData.endTime)
                                             calendarColor: modelData.color
                                             calendarName: modelData.collectionId > 0 ? (Calendar.CalendarManager.getCollectionDetails(modelData.collectionId)?.displayName ?? "") : ""
                                             selected: parent.isOpenOccurrence
@@ -664,7 +759,7 @@ def build(root, destination, fingerprints, replace, background):
                             visible: viewColumn.sequoiaCompactHeader
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
-                            text: Qt.formatTime(viewColumn.currentDate, "HH:mm")
+                            text: Qt.formatTime(Calendar.SequoiaDates.display(viewColumn.currentDate), "HH:mm")
                             color: "white"; font.pixelSize: 11; font.weight: Font.DemiBold
                             leftPadding: 7; rightPadding: 7; topPadding: 2; bottomPadding: 2
                             background: Rectangle { radius: height / 2; color: "#246bff" }
@@ -676,8 +771,12 @@ def build(root, destination, fingerprints, replace, background):
     def hourly_scrollbars(t):
         t = today_timeline(t)
         t = replace(t, '        function setToCurrentTime(): void {', '        function setToCurrentTime(): void {\n            if (viewColumn.sequoiaScrollManaged) return;')
-        t = replace(t, '        function setPosition(position: real): void {', '        function setPosition(position: real): void {\n            if (viewColumn.sequoiaScrollManaged) return;')
-        t = replace(t, '        function currentPosition(): real {', '        function sequoiaStopScrollAnimation() { scrollAnimation.stop(); }\n        function currentPosition(): real {')
+        if modern:
+            t = replace(t, '        function scrollToMinute(minute: real): void {',
+                        '        function scrollToMinute(minute: real): void {\n            if (viewColumn.sequoiaScrollManaged) return;')
+        else:
+            t = replace(t, '        function setPosition(position: real): void {', '        function setPosition(position: real): void {\n            if (viewColumn.sequoiaScrollManaged) return;')
+            t = replace(t, '        function currentPosition(): real {', '        function sequoiaStopScrollAnimation() { scrollAnimation.stop(); }\n        function currentPosition(): real {')
         t = replace(t, '    property bool sequoiaCompactHeader: false', """    property bool sequoiaCompactHeader: false
     property bool sequoiaSynchronized: false
     property bool sequoiaScrollManaged: false
@@ -706,15 +805,18 @@ def build(root, destination, fingerprints, replace, background):
     patch('MainViews/BasicInternalHourlyView.qml', hourly_scrollbars)
     def today_all_day(t):
         t = replace(t, '    property int month: 0', '    property bool sequoiaTodayEvent: false\n    property int month: 0')
-        t = replace(t, '        id: incidenceDelegateBackground', '        id: incidenceDelegateBackground\n        visible: !incidenceDelegate.sequoiaTodayEvent')
+        if modern:
+            t = replace(t, 'active: incidenceDelegate.backgroundShown', 'active: !incidenceDelegate.sequoiaTodayEvent && incidenceDelegate.backgroundShown')
+        else:
+            t = replace(t, '        id: incidenceDelegateBackground', '        id: incidenceDelegateBackground\n        visible: !incidenceDelegate.sequoiaTodayEvent')
         t = replace(t, '        id: incidenceContents', '        id: incidenceContents\n        visible: !incidenceDelegate.sequoiaTodayEvent')
         t = replace(t, '    Calendar.IncidenceMouseArea {', '''    Loader {
         anchors.fill: parent
         active: incidenceDelegate.sequoiaTodayEvent
         sourceComponent: Calendar.SequoiaTimelineEvent {
             title: modelData.text
-            startTime: incidenceDelegate.occurrenceDate
-            endTime: incidenceDelegate.occurrenceEndDate
+            startTime: Calendar.SequoiaDates.display(incidenceDelegate.occurrenceDate)
+            endTime: Calendar.SequoiaDates.display(incidenceDelegate.occurrenceEndDate)
             allDay: incidenceDelegate.allDay
             calendarColor: modelData.color
             calendarName: modelData.collectionId > 0 ? (Calendar.CalendarManager.getCollectionDetails(modelData.collectionId)?.displayName ?? "") : ""
@@ -930,3 +1032,7 @@ def build(root, destination, fingerprints, replace, background):
                                         border.color: Kirigami.Theme.highlightColor
                                         visible: Calendar.DateUtils.sameDay(gridItem.date, Calendar.DateTimeState.selectedDate)
                                     }'''))
+    if modern:
+        patch('MainViews/DayGridViewBackground.qml', lambda t: replace(t,
+            'Calendar.DateUtils.sameDay(gridItem.date, Calendar.DateTimeState.selectedDate)',
+            'gridItem.date.sameDay(Calendar.DateTimeState.selectedDate)'))

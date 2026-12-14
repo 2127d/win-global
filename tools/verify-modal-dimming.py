@@ -72,8 +72,12 @@ def main():
         (base / 'config/kwinrc').write_text('[Plugins]\nsequoia_modal_dimmingEnabled=true\ndimparentEnabled=false\ndialogparentEnabled=false\ndiminactiveEnabled=false\nblurEnabled=false\ncontrastEnabled=false\nscaleEnabled=false\nfadingpopupsEnabled=false\n\n[org.kde.kdecoration2]\nlibrary=' + args.decoration + '\n')
         if args.native_parent:
             with (base / 'config/kwinrc').open('a') as stream: stream.write('[Plugins]\ndialogparentEnabled=true\n')
+        # The probe checks a 30-level decrease in red. A dark system default
+        # can never reach that threshold at 30% dimming.
+        palette = (ROOT / 'themes/color-schemes/SequoiaElevenLightSolid.colors').read_text()
         if args.reduced_motion:
-            (base / 'config/kdeglobals').write_text('[KDE]\nAnimationDurationFactor=0\n')
+            palette += '\n[KDE]\nAnimationDurationFactor=0\n'
+        (base / 'config/kdeglobals').write_text(palette)
         env.update(QT_FORCE_STDERR_LOGGING='1', QT_QPA_PLATFORM='offscreen', QT_QPA_PLATFORMTHEME='generic', QT_STYLE_OVERRIDE='Fusion',
                    QT_PLUGIN_PATH=str(args.build_dir / 'lib') + (':' + str(args.decoration_plugins) if args.decoration_plugins else ''), XDG_DATA_DIRS='/usr/local/share:/usr/share',
                    LIBGL_ALWAYS_SOFTWARE='1', KWIN_COMPOSE='O2', KWIN_SCREENSHOT_NO_PERMISSION_CHECKS='1')

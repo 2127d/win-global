@@ -114,12 +114,17 @@ def _build(destination):
     # path presents a translucent clear color too brightly on Wayland, although
     # grabWindow() reports the expected RGBA. A Rectangle composites correctly
     # with the native titlebar, and nested pages still leave this one tint clear.
-    patch(base + 'controls/AbstractApplicationWindow.qml', lambda t:
-          replace(t, '    color: Platform.Theme.backgroundColor', '''    color: Platform.Theme.backgroundColor.a < 1 ? "transparent" : Platform.Theme.backgroundColor
+    def window_tint(t):
+        # Kirigami 6.33 delegates both properties to the style.
+        anchor = "    // Don't set color or background here; have the style decide them"
+        if anchor not in t:
+            anchor = '    color: Platform.Theme.backgroundColor'
+        return replace(t, anchor, '''    color: Platform.Theme.backgroundColor.a < 1 ? "transparent" : Platform.Theme.backgroundColor
     background: Rectangle {
         objectName: "sequoiaWindowTint"
         color: Platform.Theme.backgroundColor
-    }'''))
+    }''')
+    patch(base + 'controls/AbstractApplicationWindow.qml', window_tint)
     # Embedded ApplicationItems use their native QWidget host's tint instead.
     patch(base + 'controls/Page.qml', lambda t:
           background(t.replace('import QtQuick\n', 'import QtQuick\n' + import_island),

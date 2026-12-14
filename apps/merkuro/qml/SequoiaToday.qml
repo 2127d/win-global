@@ -38,7 +38,7 @@ C.ScrollView {
                 }
                 Calendar.BasicInternalHourlyView {
                     Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 0
-                    startDate: { const date = Calendar.DateTimeState.selectedDate; return new Date(date.getFullYear(), date.getMonth(), date.getDate()); }
+                    startDate: Calendar.SequoiaDates.nativeDate(todayEvents.date)
                     daysToShow: 1
                     sequoiaCompactHeader: true
                     dragDropEnabled: dashboard.page.dragDropEnabled

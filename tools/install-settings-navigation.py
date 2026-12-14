@@ -46,8 +46,8 @@ def main():
         print('Removed the custom settings navigation and restored the previous launcher.')
         return
     version = settings_build.installed_version()
-    if version != settings_build.VERSION:
-        raise RuntimeError(f'Installed KDE version {version} differs from the fork version {settings_build.VERSION}.')
+    if version not in settings_build.SETTINGS_VERSIONS:
+        raise RuntimeError(f'Installed KDE version {version} is not supported by this fork.')
     binary = args.binary.resolve() if args.binary else settings_build.build(ROOT / '.staging/settings-build', args.sdk)
     env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QPA_PLATFORMTHEME='generic', QT_STYLE_OVERRIDE='Fusion')
     env.pop('LD_PRELOAD', None)

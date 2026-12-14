@@ -4,7 +4,11 @@ This application's sources and launcher live in `apps/settings/`. Run the
 commands below from the repository root; shared build and installation tools
 remain in `tools/`.
 
-This is a presentation fork of KDE System Settings 6.8.3. It replaces the long
+The fork supports KDE System Settings 6.8.3 and 6.8.4. These releases share
+the same application code. The build selects the installed patch version and
+the launcher checks the distribution binary on every start.
+
+The fork replaces the long
 navigation tree with eight category cards, a stable sidebar, focused category
 overviews, global search, and an alphabetical **All Settings** view. Existing
 KDE settings modules, their controls, authorization, Apply/Reset/Defaults/Help,

@@ -32,8 +32,8 @@ around the list and task-entry field. The entry field fits its placeholder and
 grows with typed text up to the card width, shrinking again when cleared. Task rows use the Today Tasks card's muted
 hover treatment, rounded square accent checkboxes, and palette-aware text while
 retaining native sorting, hierarchy, task details, and completion behavior.
-Schedule keeps the native agenda on the left, with rounder day/event cards and
-a weather column on the right (stacked below on narrow windows). One forecast
+Schedule shows the agenda on the left and a weather column on the right.
+On narrow windows, the weather column moves below the agenda. One forecast
 card appears per event day in the displayed month, including each day of a
 multi-day event. Calendar selection and filters also apply to these cards.
 The location picker reads saved Weather locations and temperature units, defaults
@@ -156,7 +156,12 @@ it opens all three native pages and checks navigation, holiday multi-selection,
 task visibility and an availability field in a private profile.
 
 `tools/merkuro_islands.py` extracts the installed application's resources and
-applies these layouts. `tools/install-quick-islands.py` builds and installs the
+applies these layouts. On Merkuro 26.12, `SequoiaDates` converts between
+JavaScript dates for display and KDE's `KDateTime` for selection, calendar
+models, and editors. Each Schedule column uses a separate month of occurrences
+with Merkuro's event delegate. Earlier releases keep their native month lists.
+
+`tools/install-quick-islands.py` builds and installs the
 version-checked QML overlay and launcher. Qt or Merkuro updates require refreshing
 that installation; a stale overlay falls back to the stock application.
 

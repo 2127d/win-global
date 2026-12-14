@@ -4,7 +4,7 @@ import argparse
 import os
 from pathlib import Path
 import subprocess
-from installer_platform import build_jobs
+from installer_platform import SETTINGS_VERSIONS, build_jobs
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = '6.8.3'
@@ -20,11 +20,12 @@ def installed_version():
 def build(build_dir, sdk=None):
     jobs = build_jobs()
     print(f'Building System Settings with {jobs} parallel jobs.', flush=True)
-    if installed_version() != VERSION:
-        raise RuntimeError(f'This source matches KDE System Settings {VERSION}; update the fork before building for another version.')
+    version = installed_version()
+    if version not in SETTINGS_VERSIONS:
+        raise RuntimeError(f'System Settings {version} is unsupported. Expected {" or ".join(SETTINGS_VERSIONS)}.')
     # Rediscover dependencies: an earlier --sdk may point into expired /tmp data.
     command = ['cmake', '--fresh', '-S', str(ROOT / f'apps/settings/systemsettings-v{VERSION}'), '-B', str(build_dir),
-               '-G', 'Ninja', '-DBUILD_TESTING=OFF', '-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_INSTALL_PREFIX=/usr']
+               f'-DSEQUOIA_SETTINGS_VERSION={version}', '-G', 'Ninja', '-DBUILD_TESTING=OFF', '-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_INSTALL_PREFIX=/usr']
     if sdk:
         command.append('-DCMAKE_PREFIX_PATH=' + str(sdk))
     subprocess.run(command, check=True)

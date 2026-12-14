@@ -11,7 +11,8 @@ AccentGlass {
     focused: emphasized
     implicitHeight: Tokens.controlHeight
     implicitWidth: 240
-    visible: enabled && (highlighted || hovered || pressed || focused)
-    accentColor: theme.accentColor
-    glass: theme.glass
+    // Delegates can outlive the theme supplied by a closing menu.
+    visible: theme !== null && enabled && (highlighted || hovered || pressed || focused)
+    accentColor: theme?.accentColor ?? "transparent"
+    glass: theme?.glass ?? false
 }

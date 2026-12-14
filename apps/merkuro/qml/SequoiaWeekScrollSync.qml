@@ -61,8 +61,8 @@ QtObject {
     }
     function restore() {
         if (!active || !first || first.height <= 0 || first.contentHeight <= 0) return;
-        firstView.hourScrollView.sequoiaStopScrollAnimation();
-        if (second) secondView.hourScrollView.sequoiaStopScrollAnimation();
+        firstView.hourScrollView.sequoiaStopScrollAnimation?.();
+        if (second) secondView.hourScrollView.sequoiaStopScrollAnimation?.();
         applyOffset(rememberedMinute * pixelsPerMinute);
         ready = true;
     }

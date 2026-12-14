@@ -247,6 +247,7 @@ static void startup()
             QCoreApplication::exit(0);
             return;
         }
+        #include "verify-settings-categories.inc"
         #include "verify-settings-home.inc"
         if (qEnvironmentVariableIsSet("SEQUOIA_VERIFY_CORNERS")) {
             require(!window->windowFlags().testFlag(Qt::FramelessWindowHint), "Native decoration was removed");

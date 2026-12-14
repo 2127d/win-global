@@ -35,8 +35,9 @@ parser.add_argument('--colors-only', action='store_true', help='Exercise the red
 parser.add_argument('--plasma-only', action='store_true', help='Exercise the redesigned Plasma Style page')
 parser.add_argument('--style-only', action='store_true', help='Exercise the redesigned Application Style page')
 parser.add_argument('--global-only', action='store_true', help='Exercise the redesigned Global Theme page')
+parser.add_argument('--categories-only', action='store_true', help='Verify category layouts, complete entry coverage, and back navigation.')
 parser.add_argument('--home-only', action='store_true', help='Check Home cards, pins, account, update status, and navigation.')
-parser.add_argument('--home-material', choices=('solid', 'transparent', 'glass'), default='solid')
+parser.add_argument('--home-material', '--hub-material', choices=('solid', 'transparent', 'glass'), default='solid')
 parser.add_argument('--quick-only', action='store_true', help='Exercise the redesigned native Quick Settings page')
 parser.add_argument('--popup-only', action='store_true', help='Focus on the appearance dropdown interactions.')
 parser.add_argument('--dark', action='store_true')
@@ -66,6 +67,7 @@ with tempfile.TemporaryDirectory(prefix='sequoia-settings-verification-') as tem
     if args.global_only: env['SEQUOIA_GLOBAL_ONLY'] = '1'
     if args.quick_only: env['SEQUOIA_QUICK_ONLY'] = '1'
     if args.home_only: env['SEQUOIA_HOME_ONLY'] = '1'
+    if args.categories_only: env['SEQUOIA_CATEGORIES_ONLY'] = '1'
     if args.popup_only: env['SEQUOIA_POPUP_ONLY'] = '1'
     if args.panels_only: env['SEQUOIA_PANELS_ONLY'] = '1'
     if args.hub: env['SEQUOIA_APPEARANCE_HUB'] = '1'
@@ -181,6 +183,7 @@ with tempfile.TemporaryDirectory(prefix='sequoia-settings-verification-') as tem
         env['SEQUOIA_HOME_THEME_LOG'] = str(folder / 'theme-arguments.json')
         env['PATH'] = str(helpers) + os.pathsep + env['PATH']
         env['SEQUOIA_HOME_UPDATER_LOG'] = str(folder / 'updater-arguments.json')
+    if args.home_only or args.categories_only:
         variant = 'Solid' if args.home_material == 'solid' else 'Transparent'
         (folder / 'config/kdeglobals').write_text((ROOT / f'themes/color-schemes/SequoiaEleven{mode.title()}{variant}.colors').read_text() + f'\n[Icons]\nTheme=SequoiaTahoe-{mode}\n')
         with (folder / 'config/kwinrc').open('a') as config:
@@ -225,6 +228,10 @@ with tempfile.TemporaryDirectory(prefix='sequoia-settings-verification-') as tem
     result = subprocess.CompletedProcess(command, process.returncode, (output / 'verification.log').read_text())
     print(result.stdout[-6000:])
     result.check_returncode()
+    if args.categories_only:
+        assert 'PASS: category layouts' in result.stdout
+        assert not any(error in result.stdout for error in ('TypeError:', 'ReferenceError:', 'Error loading QML', 'Unable to assign', 'Cannot assign to non-existent')), 'Categories emitted QML errors'
+        raise SystemExit(0)
     if args.pages_only:
         assert 'PASS: opened and captured' in result.stdout
         raise SystemExit(0)

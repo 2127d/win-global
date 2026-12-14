@@ -72,7 +72,7 @@ class BackgroundTests(unittest.TestCase):
             relative = Path('org/kde/kirigami/controls/Page.qml')
             page = sources / relative
             original = page.read_text()
-            inherited = background(original, '')
+            inherited = background(original, '', inherited_root='QQC2.Page')
             page.unlink()  # Replace the test symlink; never edit system QML.
             page.write_text(inherited)
             output = base / 'overlay'

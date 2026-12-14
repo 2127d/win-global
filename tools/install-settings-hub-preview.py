@@ -29,6 +29,13 @@ if args.remove:
     print('Removed Appearance Hub Preview. Existing System Settings was untouched.')
     raise SystemExit(0)
 if not args.binary.is_file(): raise SystemExit('Build the preview first.')
+from installer_platform import SETTINGS_VERSIONS, application_version
+version = application_version('systemsettings')
+env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QPA_PLATFORMTHEME='generic', QT_STYLE_OVERRIDE='Fusion')
+env.pop('LD_PRELOAD', None)
+built = subprocess.check_output([str(args.binary), '--version'], env=env, text=True, timeout=15).strip().split()[-1]
+if version not in SETTINGS_VERSIONS or built != version:
+    raise SystemExit(f'Preview {built} does not match a supported System Settings installation ({version}).')
 module=args.binary.parent/'qml/org/sequoia/components'
 if not (module/'qmldir').is_file() or not (module/'libsequoiacomponentsplugin.so').is_file():
     raise SystemExit('Build the shared component library with the preview first.')
@@ -55,7 +62,7 @@ for source in glass_module.iterdir():
 # Generate from fingerprint-checked system controls and the canonical Sequoia materials.
 from settings_popup_style import build as build_popups
 build_popups(target/'qml/org/kde/desktop')
-manifest = {'upstream_sha256':hashlib.sha256(Path('/usr/bin/systemsettings').read_bytes()).hexdigest(),'version':'6.8.3'}
+manifest = {'upstream_sha256':hashlib.sha256(Path('/usr/bin/systemsettings').read_bytes()).hexdigest(),'version':version}
 (target/'build.json').write_text(json.dumps(manifest,indent=2)+'\n')
 launcher.write_text('''#!/usr/bin/env python3
 import hashlib,json,os,subprocess,sys

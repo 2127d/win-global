@@ -12,7 +12,7 @@ S.Panel {
     color: Qt.alpha(K.Theme.backgroundColor, 1); followMaterial: false; tint: 1
     Calendar.SequoiaEventFeed {
         id: feed
-        date: { const d = Calendar.DateTimeState.selectedDate; return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1); }
+        date: { const d = Calendar.SequoiaDates.display(Calendar.DateTimeState.selectedDate); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1); }
         days: 30
     }
     ColumnLayout {
@@ -29,7 +29,7 @@ S.Panel {
                 width: list.width
                 title: modelData.text
                 calendarColor: modelData.color
-                detail: Qt.formatDate(modelData.startTime, "ddd, d MMM") + " · " + (modelData.allDay ? qsTr("All day") : Qt.formatTime(modelData.startTime, Qt.locale().timeFormat(Locale.ShortFormat)))
+                detail: Qt.formatDate(Calendar.SequoiaDates.display(modelData.startTime), "ddd, d MMM") + " · " + (modelData.allDay ? qsTr("All day") : Qt.formatTime(Calendar.SequoiaDates.display(modelData.startTime), Qt.locale().timeFormat(Locale.ShortFormat)))
                 onClicked: Calendar.CalendarUiUtils.setUpView(modelData, this)
             }
             C.Label {

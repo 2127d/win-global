@@ -103,7 +103,7 @@ Window {
         other->hide(); pane->show(); QTest::qWait(500); capture("all-effects");
         for (const QString &name : {id, QString("sequoia_liquid_glass_v6"), QString("sequoia_modal_dimming")})
             if (!effect("isEffectLoaded", name).toBool()) qFatal("Effect disappeared");
-        puts("PASS: all three effects coexist in KWin 6.8.3");
+        puts("PASS: all three effects coexist in KWin");
     }
     printf("PASS: %ld blurred pixels, opaque content unchanged, exact unload/reload, fullscreen and unrelated-app exclusion\n",changed);
     delete other; delete pane; delete backdrop;

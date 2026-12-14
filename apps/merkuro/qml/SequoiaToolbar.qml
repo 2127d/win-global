@@ -38,7 +38,7 @@ C.Control {
             K.Heading {
                 Layout.fillWidth: true; Layout.minimumWidth: 50
                 level: 2; font.pixelSize: 20; font.weight: Font.DemiBold; elide: Text.ElideRight
-                text: bar.tasks ? qsTr("Tasks") : bar.monthView && bar.page.sequoiaExtended ? Qt.formatDate(bar.page.sequoiaMonthStart, "MMMM yyyy") : bar.todayView ? Qt.formatDate(Calendar.DateTimeState.selectedDate, "dddd, d MMMM") : Qt.formatDate(Calendar.DateTimeState.selectedDate, "MMMM yyyy")
+                text: bar.tasks ? qsTr("Tasks") : bar.monthView && bar.page.sequoiaExtended ? Qt.formatDate(bar.page.sequoiaMonthStart, "MMMM yyyy") : bar.todayView ? Qt.formatDate(Calendar.SequoiaDates.display(Calendar.DateTimeState.selectedDate), "dddd, d MMMM") : Qt.formatDate(Calendar.SequoiaDates.display(Calendar.DateTimeState.selectedDate), "MMMM yyyy")
             }
             RowLayout {
                 visible: bar.schedule || bar.monthView
@@ -153,7 +153,7 @@ C.Control {
         target: Calendar.CalendarApplication
         function onOpenDateChanger() {
             if (bar.visible) {
-                Calendar.DatePopupSingleton.value = Calendar.DateTimeState.selectedDate
+                Calendar.DatePopupSingleton.value = Calendar.SequoiaDates.display(Calendar.DateTimeState.selectedDate)
                 Calendar.DatePopupSingleton.popupParent = bar
                 Calendar.DatePopupSingleton.open()
             }
@@ -161,6 +161,6 @@ C.Control {
     }
     Connections {
         target: Calendar.DatePopupSingleton
-        function onAccepted() { if (bar.visible) Calendar.DateTimeState.selectedDate = Calendar.DatePopupSingleton.value; }
+        function onAccepted() { if (bar.visible) Calendar.DateTimeState.selectedDate = Calendar.SequoiaDates.nativeDate(Calendar.DatePopupSingleton.value); }
     }
 }

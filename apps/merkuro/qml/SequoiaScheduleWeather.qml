@@ -19,7 +19,7 @@ S.Panel {
     followMaterial: false
     tint: 1
     HoverHandler { id: panelHover }
-    property date month: Calendar.DateTimeState.currentDate
+    property date month: Calendar.SequoiaDates.display(Calendar.DateTimeState.currentDate)
     property int monthCount: 1
     readonly property bool splitView: monthCount > 1
     Settings {
@@ -66,12 +66,12 @@ S.Panel {
             const titles = [];
             for (const row of period.incidences) {
                 for (const event of row) {
-                    const key = String(event.incidenceId) + ":" + event.startTime.getTime();
+                    const key = String(event.incidenceId) + ":" + Calendar.SequoiaDates.display(event.startTime).getTime();
                     if (!seen.has(key)) { seen.add(key); titles.push(event.text); }
                 }
             }
-            if (titles.length) days.push({date: period.periodStartDate,
-                key: Qt.formatDate(period.periodStartDate, "yyyy-MM-dd"), titles: titles});
+            if (titles.length) days.push({date: Calendar.SequoiaDates.display(period.periodStartDate),
+                key: Qt.formatDate(Calendar.SequoiaDates.display(period.periodStartDate), "yyyy-MM-dd"), titles: titles});
         }
         days.sort((a, b) => a.date.getTime() - b.date.getTime());
         eventDays = days;
@@ -83,7 +83,7 @@ S.Panel {
             periodLength: 1; showTodos: false; showSubTodos: false
             active: panel.visible
             model: Calendar.IncidenceOccurrenceModel {
-                start: panel.monthStart; length: panel.monthLength
+                start: Calendar.SequoiaDates.nativeDate(panel.monthStart); length: panel.monthLength
                 calendar: Calendar.CalendarManager.calendar
                 filter: Calendar.Filter
             }

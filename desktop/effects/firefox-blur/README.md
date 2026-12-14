@@ -1,6 +1,6 @@
 # Sequoia Firefox blur
 
-Native Firefox-only blur and rounded corners, built for KWin 6.8.2 or 6.8.3.
+Native Firefox-only blur and rounded corners, built for KWin 6.8.2 through 6.8.4.
 This preserves the v2 implementation previously maintained in the November 1
 Firefox upgrade workspace. Original KDE GPL-2.0-or-later notices and shaders
 are retained. Firefox supplies transparency; this effect does not alter browser
@@ -21,18 +21,18 @@ so the guard stays paired with the compiled plugin. Install the binary in Qt's
 autostart entry. The system plugin installation requires administrator access.
 Unload the effect before replacing it, and replace the file atomically.
 
-Verification on KWin 6.8.3:
+Verification on KWin 6.8.4:
 
 ```sh
 python3 tools/verify-firefox-blur.py \
-  --build-dir .staging/kwin-6.8.3/firefox-blur \
-  --effects-build-root .staging/kwin-6.8.3 \
-  --output .staging/kwin-6.8.3/firefox-check
+  --build-dir .staging/kwin-6.8.4/firefox-blur \
+  --effects-build-root .staging/kwin-6.8.4 \
+  --output .staging/kwin-6.8.4/firefox-check
 ```
 
 The fixture uses synthetic Firefox-class windows in a private compositor,
 not a real browser profile. It verifies visible backdrop blur, unchanged opaque
 content, exact restoration of pixels and corners on unload/reload, fullscreen
 exclusion, unrelated-application exclusion, and loading all three effects together.
-No rendering changes were required for 6.8.3; both blur effects compile against
+No rendering changes were required for 6.8.4; both blur effects compile against
 the matching headers and publish the matching KWin factory version.

@@ -41,6 +41,15 @@ def build(module, fingerprints, replace):
         copy(forms + 'private/SpinButton.qml', 'SequoiaSettingsSpinButton')
 
     def card(text):
+        if 'T.FormCard {' in text:
+            # Kirigami Addons moved the layout and padding into the template.
+            text = replace(text, 'import "private" as Private', shared.strip())
+            text = replace(text, '_cornerRadius: cardWidthRestricted ? Kirigami.Units.cornerRadius : 0',
+                           'padding: 6\n    _cornerRadius: S.Tokens.panelRadius')
+            return replace(text, '''_background: Private.FormCardBackground {
+        rounded: root.cardWidthRestricted''', '''_background: S.Panel {
+        objectName: "sequoiaSettingsCard"
+        color: Qt.alpha(theme.windowColor, theme.glass ? .48 : theme.translucent ? .76 : 1)''')
         text = text.replace('import "private" as Private', 'import org.kde.kirigamiaddons.formcard')
         text = replace(text, 'property real padding: 0', 'property real padding: 6')
         if 'Kirigami.ShadowedRectangle {' in text:
@@ -102,6 +111,12 @@ def build(module, fingerprints, replace):
     copy('org/kde/kirigamiaddons/settings/ConfigurationView.qml', 'SequoiaSettingsView', configuration)
 
     def window(text):
+        if 'ConfigurationSearch {' in text:
+            # S.SearchField emits accepted on Enter and has no autoAccept flag.
+            text = text.replace('                    autoAccept: false\n', '')
+            text = replace(text, 'import org.kde.kirigamiaddons.settings\n',
+                           'import org.kde.kirigamiaddons.settings\nimport org.kde.kirigamiaddons.settings.private as SettingsPrivate\n')
+            text = replace(text, '    ConfigurationSearch {', '    SettingsPrivate.ConfigurationSearch {')
         text = text.replace('import QtQuick\n', 'import QtQuick\nimport org.kde.config as WindowConfig\n', 1)
         text = replace(text, '    id: root', '''    id: root
     objectName: "sequoiaMerkuroSettingsWindow"
@@ -110,7 +125,10 @@ def build(module, fingerprints, replace):
     // A stable, app-specific caption lets KWin remember this dialog on Wayland.
     Component.onCompleted: title = "Merkuro Settings"
 ''')
-        text = replace(text, '    function pageForModule(module: ConfigurationModule): var {', '''    function pageForModule(module: ConfigurationModule): var {
+        signature = '    function pageForModule(module: ConfigurationModule, parent = root.contentItem): var {'
+        if signature not in text:
+            signature = '    function pageForModule(module: ConfigurationModule): var {'
+        text = replace(text, signature, signature + '''
         statePreferences.setValue("lastModule", module.moduleId);
         statePreferences.sync();''')
         text = replace(text, '        id: drawer', '        id: drawer\n        objectName: "sequoiaMerkuroSettingsSidebar"\n        background: S.Panel { anchors.fill: parent; anchors.margins: 12; color: Qt.alpha(theme.windowColor, theme.glass ? .48 : 1) }')
@@ -188,9 +206,10 @@ def build(module, fingerprints, replace):
                 QQC2.DialogButtonBox.buttonRole: QQC2.DialogButtonBox.RejectRole
                 onClicked: dialog.reject()
             }''')
+            translate = '_tr.i18nc(' if '_tr.i18nc(' in text else 'i18ndc("libakonadi6", '
             for label in ('Modify', 'Delete'):
-                text = replace(text, '            S.ActionPill {\n                text: i18ndc("libakonadi6", "@action:button", "' + label + '")',
-                               '            S.ActionPill {\n                objectName: "sequoiaAccount' + label + '"\n                theme: dialog.theme\n                text: i18ndc("libakonadi6", "@action:button", "' + label + '")')
+                title = f'                text: {translate}"@action:button", "{label}")'
+                text = replace(text, title, f'                objectName: "sequoiaAccount{label}"\n                theme: dialog.theme\n' + title)
         if '            id: overlay' in text:
             text = replace(text, '            id: overlay', '''            id: overlay
             property SequoiaSettingsScrollEdges scrollEdges: SequoiaSettingsScrollEdges { page: overlay }''')
@@ -200,14 +219,25 @@ def build(module, fingerprints, replace):
 
     path = qml / 'Settings/ConfigurationsView.qml'
     text = path.read_text().replace('import QtQuick\n', 'import QtQuick\nimport org.kde.merkuro.calendar as Calendar\n')
-    text = replace(text, 'icon.name: "preferences-desktop-theme-global"', 'icon.name: "draw-brush"')
+    if 'icon.name: "preferences-desktop-theme-global"' in text:
+        text = replace(text, 'icon.name: "preferences-desktop-theme-global"', 'icon.name: "draw-brush"')
     text = replace(text, 'icon.name: "preferences-system-users"', 'icon.name: "user-identity"')
     path.write_text(replace(text, 'KirigamiSettings.ConfigurationView {', 'Calendar.SequoiaSettingsView {'))
-    for name in ('ViewSettingsPage', 'SourceSettingsPage', 'FreeBusySettingsPage'):
+    pages = {'ViewSettingsPage': 'appearance', 'SourceSettingsPage': 'users', 'FreeBusySettingsPage': 'freebusy'}
+    for name, key in [('TaskSettingsPage', 'tasks'), ('LocationSettingsPage', 'locations')]:
+        if (qml / 'Settings' / (name + '.qml')).is_file():
+            pages[name] = key
+    for name, key in pages.items():
         path = qml / 'Settings' / (name + '.qml')
         text = path.read_text().replace('import QtQuick\n', 'import QtQuick\nimport QtQuick as Quick\n' + shared + 'import org.kde.merkuro.calendar as GlassSettings\n')
         if 'import QtQuick.Controls as QQC2' not in text:
             text = text.replace('import QtQuick\n', 'import QtQuick\nimport QtQuick.Controls as QQC2\n', 1)
+        if 'import org.kde.kirigami as Kirigami' not in text:
+            text = text.replace('import QtQuick\n', 'import QtQuick\nimport org.kde.kirigami as Kirigami\n', 1)
+        # Newer Calendar pages no longer declare the id used by the custom header.
+        page_id = 'freeBusySettingsPage' if name == 'FreeBusySettingsPage' else 'root'
+        if f'    id: {page_id}\n' not in text:
+            text = replace(text, 'FormCard.FormCardPage {', 'FormCard.FormCardPage {\n    id: ' + page_id)
         # All native models, bindings, ranges and save/action handlers remain.
         text = replace(text, 'FormCard.FormCardPage {', '''FormCard.FormCardPage {
     objectName: "sequoiaSettingsPage-''' + name + '''"
@@ -241,9 +271,9 @@ def build(module, fingerprints, replace):
             elide: Text.ElideRight
             verticalAlignment: Text.AlignVCenter
         }
-    }'''.replace('__SEQUOIA_SETTINGS_TITLE__', 'freeBusySettingsPage.title' if name == 'FreeBusySettingsPage' else 'root.title')
-           .replace('__SEQUOIA_SETTINGS_PAGE__', 'freeBusySettingsPage' if name == 'FreeBusySettingsPage' else 'root'))
-        text = text.replace('__SEQUOIA_SETTINGS_KEY__', {'ViewSettingsPage': 'appearance', 'SourceSettingsPage': 'users', 'FreeBusySettingsPage': 'freebusy'}[name])
+    }'''.replace('__SEQUOIA_SETTINGS_TITLE__', page_id + '.title')
+           .replace('__SEQUOIA_SETTINGS_PAGE__', page_id))
+        text = text.replace('__SEQUOIA_SETTINGS_KEY__', key)
         for old, new in (('FormCard.FormCard', 'GlassSettings.SequoiaSettingsCard'),
                          ('FormCard.FormComboBoxDelegate', 'GlassSettings.SequoiaSettingsCombo'),
                          ('FormCard.FormSpinBoxDelegate', 'GlassSettings.SequoiaSettingsSpin'),
@@ -254,7 +284,7 @@ def build(module, fingerprints, replace):
                          ('QQC2.Button', 'S.ActionPill'), ('QQC2.SpinBox', 'S.SpinPill'),
                          ('QQC2.Slider', 'S.SliderPill'), ('QQC2.TextField', 'S.TextFieldPill')):
             text = text.replace(old + ' {', new + ' {')
-        if name == 'ViewSettingsPage':
+        if name == 'ViewSettingsPage' and 'checkState: delegate.checkState' in text:
             # RoundedItemDelegate is checkable, but has no CheckDelegate-only
             # tristate/checkState properties. Keep the native toggle handler.
             text = replace(text, 'checkState: delegate.checkState', 'checkState: delegate.checked ? Qt.Checked : Qt.Unchecked')

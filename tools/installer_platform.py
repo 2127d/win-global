@@ -29,7 +29,9 @@ COMPONENTS = {
     'modal-dimming': ('Modal dimming', 'Optional KWin effect for coordinated dialog and title-bar dimming. Requires Plasma 6.7 or newer; embedded popups need app integration.'),
 }
 OPTIONAL_COMPONENTS = {'modal-dimming'}
-APPS = {'settings': ('Settings makeover', 'Requires System Settings 6.8.3.'),
+# These two patch releases have identical System Settings application sources.
+SETTINGS_VERSIONS = ('6.8.3', '6.8.4')
+APPS = {'settings': ('Settings makeover', 'Requires System Settings 6.8.3 or 6.8.4.'),
         'gwenview': ('Gwenview makeover', 'Requires Gwenview 26.08.3.'),
         'kcalc': ('KCalc makeover', 'Modern keys and mode-aware resizing. Requires KCalc 26.08.3.'),
         'qrca': ('QRCA makeover', 'Sequoia scanner, creator and QR export. Requires Qrca 26.08.3.'),
@@ -326,10 +328,11 @@ def app_problem(app):
         return ('Weather makeover requires KWeather installed through Flatpak (org.kde.kweather), '
                 'with its executable and desktop entry available. Install or repair the Flatpak, '
                 'or deselect Weather makeover; its version does not need to match the bundled sources.')
-    executable, required = {'settings': ('systemsettings', '6.8.3'), 'gwenview': ('gwenview', '26.08.3'), 'kcalc': ('kcalc', '26.08.3'), 'qrca': ('qrca', '26.08.3')}[app]
+    executable = 'systemsettings' if app == 'settings' else app
+    required = SETTINGS_VERSIONS if app == 'settings' else ('26.08.3',)
     version = application_version(executable)
-    if version != required:
-        return f'{APPS[app][0]} requires {executable} {required}; found {version or "not installed"}.'
+    if version not in required:
+        return f'{APPS[app][0]} requires {executable} {" or ".join(required)}; found {version or "not installed"}.'
     return ''
 
 def gwenview_library():

@@ -1,6 +1,6 @@
 # Sequoia Liquid Glass — experimental
 
-A native KWin **6.8.2 / 6.8.3** effect (rebuild for the installed version). This is a working compositor shader, not a tint or
+A native KWin **6.8.2 through 6.8.4** effect (rebuild for the installed version). This is a working compositor shader, not a tint or
 wallpaper simulation. It captures the actual scene behind blur-requesting windows,
 uses KWin's Dual Kawase blur, and refracts that texture before the application is
 composed. Opaque controls, screenshots and text therefore remain sharp.
@@ -152,12 +152,11 @@ stock Blur so loading/unloading the experiment does not replace upstream files.
 `shaders/glass.glsl` and the final-pass uniform setup implement the new material.
 The build rejects other KWin versions pending an API and rendering review.
 
-### KWin 6.8.3 rebuild
+### KWin 6.8.4 rebuild
 
-Upstream `src/plugins/blur/blur.cpp` and `blur.h` are identical between v6.8.2
-and v6.8.3. No renderer changes were required, but native plugins must be rebuilt
-to publish `org.kde.kwin.EffectPluginFactory6.8.3`. Only these two reviewed
-releases are accepted by the build guard.
+Upstream `src/plugins/blur/blur.cpp` and `blur.h` are unchanged across 6.8.2,
+6.8.3 and 6.8.4. Rebuild native plugins after every KWin update so the factory
+identifier matches the installed release, such as `org.kde.kwin.EffectPluginFactory6.8.4`.
 
 `python3 tools/rebuild-kwin-effects.py` rebuilds Liquid Glass, modal dimming,
 and Firefox blur with the installed SDK. Outputs are under

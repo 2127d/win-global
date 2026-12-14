@@ -14,7 +14,7 @@ def main():
     if args.jobs < 1:
         parser.error('--jobs must be positive')
     version = subprocess.check_output(['kwin_wayland', '--version'], text=True).strip().removeprefix('kwin ')
-    if version not in ('6.8.2', '6.8.3'):
+    if version not in ('6.8.2', '6.8.3', '6.8.4'):
         parser.error(f'KWin {version} has not been reviewed for these blur effects')
     build = ROOT / '.staging' / ('kwin-' + version)
     for component in ('liquid-glass', 'modal-dimming', 'firefox-blur'):

@@ -110,7 +110,10 @@ static bool scheduleScrollCheck(QQuickWindow *w,bool restarted) {
         }
         if(!click(w,"sequoiaScheduleWeatherNext") || !weatherFixture()) {fail("Weather scroll fixture failed");return false;}
         auto weatherList=find(w,"sequoiaScheduleForecastDays");
-        weatherList->setProperty("contentY",weatherList->property("originY").toReal()+420);
+        // Scroll inside a card regardless of font metrics and row spacing.
+        QQmlExpression scroll(qmlContext(weatherList),weatherList,"positionViewAtIndex(4,ListView.Beginning); contentY += 12");
+        scroll.evaluate();
+        if(scroll.hasError()) {fail(scroll.error().toString());return false;}
         QTest::qWait(200);
         for(int i=0;i<4;++i) {
             auto memory=scheduleMemory(w,"month/"+month.addMonths(i).toString("yyyy-MM"));
@@ -135,6 +138,11 @@ static bool scheduleScrollCheck(QQuickWindow *w,bool restarted) {
     qInfo("MAKEOVER: Schedule months and weather retain independent scroll positions%s",restarted?" after restart":" across view changes");
     return true;
 }
+static QDate calendarDate(QObject *view, const QString &property) {
+    QQmlExpression date(qmlContext(view), view, property + ".dateTime ?? " + property);
+    return date.evaluate().toDateTime().date();
+}
+
 static void step(int phase) {
     auto w=window(); if(!w) { fail("No application window"); return; }
     const QStringList pages{"month","today","week","schedule","tasks","compact"};
@@ -300,15 +308,15 @@ static void step(int phase) {
             QTest::qWait(250);
             auto first=find(w,"sequoiaExtendedMonthGrid0");
             if(!first) {fail("Extended month grid missing");return;}
-            const auto base=first->property("firstDayOfMonth").toDateTime().date();
+            const auto base=calendarDate(first, "firstDayOfMonth");
             for(int index=0;index<count;++index) {
                 auto grid=find(w,QString("sequoiaExtendedMonthGrid%1").arg(index));
-                if(!grid || grid->property("firstDayOfMonth").toDateTime().date()!=base.addMonths(index) || grid->width()<300 || grid->height()<190) {fail("Month grid has wrong dates or insufficient space");return;}
+                if(!grid || calendarDate(grid, "firstDayOfMonth")!=base.addMonths(index) || grid->width()<300 || grid->height()<190) {fail("Month grid has wrong dates or insufficient space");return;}
                 if(index%2==1 && grid->mapToScene(QPointF()).x()<=first->mapToScene(QPointF(first->width(),0)).x()) {fail("Month calendars are not in two columns");return;}
                 if(index>=2 && grid->mapToScene(QPointF()).y()<=first->mapToScene(QPointF(0,first->height())).y()) {fail("Month calendars are not in two rows");return;}
             }
         }
-        QQmlExpression selectVisible(qmlContext(extend),extend,R"JS((function(){ const first=new Date(bar.page.sequoiaMonthStart); Calendar.DateTimeState.selectedDate=new Date(first.getFullYear(),first.getMonth()+1,12); return bar.page.sequoiaMonthStart.getTime()===first.getTime(); })())JS");
+        QQmlExpression selectVisible(qmlContext(extend),extend,R"JS((function(){ const first=new Date(bar.page.sequoiaMonthStart); Calendar.DateTimeState.selectedDate=Calendar.SequoiaDates.nativeDate(new Date(first.getFullYear(),first.getMonth()+1,12)); return bar.page.sequoiaMonthStart.getTime()===first.getTime(); })())JS");
         if(!selectVisible.evaluate().toBool()) {fail("Selecting another visible month shifted the grid");return;}
         QQmlExpression navigate(qmlContext(extend),extend,R"JS((function(){ const first=new Date(bar.page.sequoiaMonthStart); bar.page.nextAction.trigger(); const next=new Date(first.getFullYear(),first.getMonth()+1,1); return bar.page.sequoiaMonthStart.getTime()===next.getTime(); })())JS");
         if(!navigate.evaluate().toBool()) {fail("Month grid navigation did not advance");return;}
@@ -326,9 +334,9 @@ static void step(int phase) {
         if(!extend->property("checked").toBool()) click(w,"sequoiaWeekExtend");
         QTest::qWait(250);
         auto next=find(w,"sequoiaNextWeek");
-        QQmlExpression weekStart(qmlContext(extend),extend,"bar.page.sequoiaWeekStart");
+        QQmlExpression weekStart(qmlContext(extend),extend,"Calendar.SequoiaDates.display(bar.page.sequoiaWeekStart)");
         const auto start=weekStart.evaluate().toDateTime().date();
-        if(!next || next->property("startDate").toDateTime().date()!=start.addDays(7) || next->property("daysToShow").toInt()!=7) {fail("Week extension did not show the following week");return;}
+        if(!next || calendarDate(next, "startDate")!=start.addDays(7) || next->property("daysToShow").toInt()!=7) {fail("Week extension did not show the following week");return;}
         if(!find(w,"sequoiaHourlyLineGrid")) {fail("Week line grid missing");return;}
         if(qAbs(find(w,"sequoiaNextWeekPanel")->width()-card->width())>1) {fail("Week extension is not split into equal halves");return;}
         QQmlExpression owner(qmlContext(extend),extend,"bar.page");
@@ -402,7 +410,9 @@ static void step(int phase) {
         for(int i=0;i<roles.size();++i) roleNames[Qt::UserRole+i+1]=roles[i].toUtf8();
         taskModel->setItemRoleNames(roleNames);
         auto task=new QStandardItem;
-        const QVariantList values{QString("Review the upcoming project milestones"),QString(),false,0,false,false,QColor("#c496dc"),QVariant::fromValue<QObject*>(nullptr),0,QDateTime::currentDateTime(),QDateTime(),0,QStringList{},false,QString("Today")};
+        QQmlExpression taskDate(qmlContext(list),list,"Calendar.DateTimeState.currentDate");
+        const QVariant startDate=taskDate.evaluate();
+        const QVariantList values{QString("Review the upcoming project milestones"),QString(),false,0,false,false,QColor("#c496dc"),QVariant::fromValue<QObject*>(nullptr),0,startDate,QVariant(startDate.metaType()),0,QStringList{},false,QString("Today")};
         for(int i=0;i<values.size();++i) task->setData(values[i],Qt::UserRole+i+1);
         task->setData(Qt::Unchecked,Qt::CheckStateRole);taskModel->appendRow(task);
         qmlEngine(list)->rootContext()->setContextProperty("taskFixtureSource",taskModel);
@@ -444,16 +454,19 @@ static void step(int phase) {
         click(w,"sequoiaScheduleWeatherPrevious");QTest::qWait(100);
         if(weather->property("monthStart").toDateTime().date()!=baseMonth) {fail("Weather Previous did not return to the first month");return;}
         QQmlExpression savedMode(qmlContext(list),list,"Calendar.Config.monthListMode");
-        const int monthListMode=savedMode.evaluate().toInt();
-        QQmlExpression basicMode(qmlContext(list),list,"Calendar.Config.monthListMode = Calendar.Config.BasicMonthList");
-        basicMode.evaluate();QTest::qWait(200);
-        auto basicLoader=find(w,"sequoiaPrimaryScheduleLoader");
-        auto basicView=basicLoader ? basicLoader->property("item").value<QObject*>() : nullptr;
-        if(!basicView || basicView->property("startDate").toDateTime().date()!=baseMonth
-            || nextView->property("startDate").toDateTime().date()!=baseMonth.addMonths(1)) {fail("Basic Schedule mode did not cover the two labeled months");return;}
-        QQmlExpression restoreMode(qmlContext(list),list,QString("Calendar.Config.monthListMode = %1").arg(monthListMode));
-        restoreMode.evaluate();QTest::qWait(200);
-        QQmlExpression december(qmlContext(list),list,"Calendar.DateTimeState.selectedDate = new Date(2026, 11, 15)");
+        // Only older versions offer a separate Basic mode.
+        const QVariant monthListMode=savedMode.evaluate();
+        if(monthListMode.isValid()) {
+            QQmlExpression basicMode(qmlContext(list),list,"Calendar.Config.monthListMode = Calendar.Config.BasicMonthList");
+            basicMode.evaluate();QTest::qWait(200);
+            auto basicLoader=find(w,"sequoiaPrimaryScheduleLoader");
+            auto basicView=basicLoader ? basicLoader->property("item").value<QObject*>() : nullptr;
+            if(!basicView || basicView->property("startDate").toDateTime().date()!=baseMonth
+                || nextView->property("startDate").toDateTime().date()!=baseMonth.addMonths(1)) {fail("Basic Schedule mode did not cover the two labeled months");return;}
+            QQmlExpression restoreMode(qmlContext(list),list,QString("Calendar.Config.monthListMode = %1").arg(monthListMode.toInt()));
+            restoreMode.evaluate();QTest::qWait(200);
+        }
+        QQmlExpression december(qmlContext(list),list,"Calendar.DateTimeState.selectedDate = Calendar.SequoiaDates.nativeDate(new Date(2026, 11, 15))");
         december.evaluate();QTest::qWait(250);
         if(nextView->property("startDate").toDateTime().date()!=QDate(2027,1,1)) {fail("Extended Schedule failed December-to-January rollover");return;}
         QQmlExpression resetMonth(qmlContext(list),list,"Calendar.DateTimeState.resetTime()");
@@ -469,15 +482,15 @@ static void step(int phase) {
             const today=new Date();today.setHours(0,0,0,0);
             const start=new Date(today);start.setHours(15);
             const end=new Date(start);end.setHours(16);
-            const event={incidenceId:"test-event",incidencePtr:null,startTime:start,endTime:end,
+            const event={incidenceId:"test-event",incidencePtr:null,startTime:Calendar.SequoiaDates.nativeDate(start),endTime:Calendar.SequoiaDates.nativeDate(end),
                 text:"Afternoon walk with the neighborhood group and a stop at the community garden",color:"#8fb7b1",collectionId:0,allDay:false,
-                todoCompleted:false,isReadOnly:true,
+                todoCompleted:false,isReadOnly:true,dayCount:1,dayNumber:1,
                 description:"Meet at the main entrance.\nBring water and comfortable shoes.\nFollow the riverside path to the community garden.\nLeave time for a short break at the overlook.\nReturn along the shaded trail.\nEveryone is welcome to join for part of the route.",
                 location:"Local park, north entrance beside the community center",
                 hasReminders:false,recurs:false,incidenceTypeIcon:"view-calendar",incidenceType:0};
             const shortEvent=Object.assign({},event,{incidenceId:"test-short",text:"Evening check-in",description:"",location:""});
             const reminder=Object.assign({},shortEvent,{incidenceId:"test-reminder",text:"Plan tomorrow"});
-            scheduleListView.model=[{periodStartDate:today,incidences:[[event],[shortEvent],[reminder]]}];
+            scheduleListView.model=[{periodStartDate:Calendar.SequoiaDates.nativeDate(today),incidences:[[event],[shortEvent],[reminder]]}];
             scheduleListView.positionViewAtBeginning();return true;
         })())JS");
         if(!nativeFixture.evaluate().toBool() || nativeFixture.hasError()) {fail("Native Schedule fixture failed: "+nativeFixture.error().toString());return;}
@@ -486,14 +499,20 @@ static void step(int phase) {
         if(!nextList) {fail("Next month's native event list missing");return;}
         QQmlExpression nextFixture(qmlContext(nextList),nextList,R"JS((function() {
             const date=new Date(scrollView.startDate);date.setDate(4);
-            const event={incidenceId:"test-next-month",incidencePtr:null,startTime:date,endTime:date,
+            const end=new Date(date);end.setDate(6);
+            const event={incidenceId:"test-next-month",incidencePtr:null,startTime:Calendar.SequoiaDates.nativeDate(date),endTime:Calendar.SequoiaDates.nativeDate(end),
                 text:"Next-month planning",color:"#c496dc",collectionId:0,allDay:true,
                 todoCompleted:false,isReadOnly:true,description:"Review the coming month's plans.",location:"",
                 hasReminders:false,recurs:false,incidenceTypeIcon:"view-calendar",incidenceType:0};
-            scheduleListView.model=[{periodStartDate:date,incidences:[[event]]}];
+            scheduleListView.model=[{periodStartDate:Calendar.SequoiaDates.nativeDate(date),incidences:[[event]]}];
             return true;
         })())JS");
         if(!nextFixture.evaluate().toBool() || nextFixture.hasError()) {fail("Next-month event fixture failed");return;}
+        QTest::qWait(100);
+        bool multipleDays=false;
+        for(auto item:items(nextPanel)) if(item->objectName()=="sequoiaScheduleEventCard"
+            && item->property("incidenceDays").toInt()==3 && item->property("dayOfMultidayIncidence").toInt()==1) multipleDays=true;
+        if(!multipleDays) {fail("Schedule event lost its three-day span");return;}
         // Feed the same day grouping used by the real occurrence model. Duplicate
         // occurrences and empty days must not produce extra forecast cards.
         QQmlExpression fixture(qmlContext(list),list,R"JS((function() {
@@ -626,8 +645,8 @@ static void step(int phase) {
         auto repeater=find(w,"sequoiaTimelineEvents");
         if(!repeater) {fail("Today native timeline repeater missing");return;}
         QQmlExpression fixture(qmlContext(repeater),repeater,R"JS((function() {
-            const day = viewColumn.startDate;
-            function at(hour, minute) {return new Date(day.getFullYear(),day.getMonth(),day.getDate(),hour,minute);}
+            const day = Calendar.SequoiaDates.display(viewColumn.startDate);
+            function at(hour, minute) {return Calendar.SequoiaDates.nativeDate(new Date(day.getFullYear(),day.getMonth(),day.getDate(),hour,minute));}
             model = [{text:"Design review",color:"#3678ff",hour:9,minute:0},
                      {text:"Lunch with Alex",color:"#a25cff",hour:12,minute:30},
                      {text:"Family dinner",color:"#2bbdc4",hour:18,minute:0}].map((event,index)=>{
@@ -658,7 +677,7 @@ static void step(int phase) {
         QQmlExpression allDayFixture(qmlContext(allDayRows),allDayRows,R"JS((function() {
             hourlyView.contentItem.contentY=0;
             const start = viewColumn.startDate;
-            const end = new Date(start.getFullYear(),start.getMonth(),start.getDate()+1);
+            const end = start.addDays ? start.addDays(1) : new Date(start.getFullYear(),start.getMonth(),start.getDate()+1);
             model = [[{text:"Birthday",color:"#2bbdc4",starts:0,duration:1,
                 incidenceId:"fixture-birthday",incidencePtr:null,startTime:start,endTime:end,
                 allDay:true,collectionId:0,isReadOnly:true,resizeable:false,todoCompleted:false,
@@ -804,13 +823,37 @@ static void verifySettings(QQuickWindow *main) {
             QQmlExpression regions(qmlContext(page),page,"Config.holidayRegions.length > 0");
             if(!regions.evaluate().toBool()) {fail("Holiday region not saved to native config");return;}
             QTest::keyClick(settings,Qt::Key_Escape);
-            QQuickItem *tasks=nullptr;
-            for(auto item:items(page)) if(item->property("text").toString()=="Show tasks in calendar views") tasks=item;
+            // Calendar 26.12 moved these controls to a separate Tasks page.
+            const bool separateTasks = find(settings,"sequoiaSettingsNav-tasks");
+            auto taskPage = page;
+            if (separateTasks) {
+                click(settings,"sequoiaSettingsNav-tasks");
+                QTest::qWait(350);
+                taskPage = find(settings,"sequoiaSettingsPage-TaskSettingsPage");
+                if (!taskPage) {fail("Tasks page missing");return;}
+            }
+            QQuickItem *tasks = find(settings, "showCalendarTasksSwitch");
+            if (!tasks) {
+                for (auto item : items(taskPage)) {
+                    if (item->property("checkable").toBool() && item->property("text").toString()=="Show tasks in calendar views") {
+                        tasks = item;
+                        break;
+                    }
+                }
+            }
             if(!tasks) {fail("Native task setting missing");return;}
             const bool before=tasks->property("checked").toBool();
             QTest::mouseClick(settings,Qt::LeftButton,Qt::NoModifier,tasks->mapToScene(QPointF(tasks->width()/2,tasks->height()/2)).toPoint());
-            QQmlExpression taskSaved(qmlContext(page),page,"Config.showTodosInCalendarViews");
-            if(taskSaved.evaluate().toBool()==before) {fail("Task setting no longer saves");return;}
+            QQmlExpression taskSaved(qmlContext(taskPage),taskPage,separateTasks ? "Calendar.Config.showTodosInCalendarViews" : "Config.showTodosInCalendarViews");
+            if (!QTest::qWaitFor([&] {
+                return taskSaved.evaluate().toBool() != before && !taskSaved.hasError() && tasks->property("checked").toBool() != before;
+            }, 1500)) {fail("Task setting no longer saves: " + taskSaved.error().toString());return;}
+            if (separateTasks) {
+                click(settings,"sequoiaSettingsNav-appearance");
+                QTest::qWait(350);
+                page = find(settings,"sequoiaSettingsPage-ViewSettingsPage");
+                if (!page) {fail("Calendar views page missing");return;}
+            }
             QQmlExpression scroll(qmlContext(page),page,"flickable.contentY = flickable.contentHeight - flickable.height");scroll.evaluate();
             QTest::qWait(200);
             settings->grabWindow().save(qEnvironmentVariable("SEQUOIA_MERKURO_VERIFY")+"/settings-appearance-bottom.png");

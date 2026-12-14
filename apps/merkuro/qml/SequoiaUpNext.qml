@@ -10,14 +10,14 @@ S.Panel {
     objectName: "sequoiaUpNextCard"
     required property var events
     property date now: new Date()
-    readonly property var nextEvent: events.find(event => !event.allDay && event.startTime.getTime() >= now.getTime()) ?? null
+    readonly property var nextEvent: events.find(event => !event.allDay && Calendar.SequoiaDates.display(event.startTime).getTime() >= now.getTime()) ?? null
     property var calendarDetails: nextEvent && nextEvent.collectionId > 0
         ? Calendar.CalendarManager.getCollectionDetails(nextEvent.collectionId) : null
     readonly property string calendarName: nextEvent ? (calendarDetails?.displayName ?? "") : ""
     readonly property color eventColor: nextEvent?.color ?? theme.accentColor
     readonly property string timeUntil: {
         if (!nextEvent) return "";
-        const minutes = Math.max(0, Math.ceil((nextEvent.startTime.getTime() - now.getTime()) / 60000));
+        const minutes = Math.max(0, Math.ceil((Calendar.SequoiaDates.display(nextEvent.startTime).getTime() - now.getTime()) / 60000));
         if (minutes === 0) return qsTr("Starting now");
         const hours = Math.floor(minutes / 60);
         const remaining = minutes % 60;
@@ -65,7 +65,7 @@ S.Panel {
                     C.Label {
                         objectName: "sequoiaUpNextTime"
                         Layout.fillWidth: true; wrapMode: Text.Wrap
-                        text: card.nextEvent ? Qt.formatTime(card.nextEvent.startTime, Qt.locale().timeFormat(Locale.ShortFormat)) + " – " + Qt.formatTime(card.nextEvent.endTime, Qt.locale().timeFormat(Locale.ShortFormat)) : ""
+                        text: card.nextEvent ? Qt.formatTime(Calendar.SequoiaDates.display(card.nextEvent.startTime), Qt.locale().timeFormat(Locale.ShortFormat)) + " – " + Qt.formatTime(Calendar.SequoiaDates.display(card.nextEvent.endTime), Qt.locale().timeFormat(Locale.ShortFormat)) : ""
                     }
                 }
                 RowLayout {
