@@ -3,7 +3,7 @@
 import argparse
 from pathlib import Path
 import subprocess
-from installer_platform import application_version, build_jobs
+from installer_platform import KCALC_VERSIONS, application_version, build_jobs
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = '26.08.3'
@@ -13,14 +13,20 @@ def installed_version():
     return application_version('kcalc')
 
 
+def supported_version():
+    version = installed_version()
+    if version not in KCALC_VERSIONS:
+        raise RuntimeError(f'KCalc {version} is unsupported. Expected {" or ".join(KCALC_VERSIONS)}.')
+    return version
+
+
 def build(folder, sdk=None):
-    if installed_version() != VERSION:
-        raise RuntimeError('Update the KCalc source fork to match the installed version first.')
+    version = supported_version()
     jobs = build_jobs()
     print(f'Building KCalc with {jobs} parallel jobs.', flush=True)
     # Rediscover dependencies instead of retaining a previous SDK's paths.
     command = ['cmake', '--fresh', '-S', str(ROOT / f'apps/kcalc/kcalc-{VERSION}'), '-B', str(folder),
-               '-G', 'Ninja', '-DBUILD_TESTING=OFF', '-DCMAKE_BUILD_TYPE=Release',
+               f'-DSEQUOIA_KCALC_VERSION={version}', '-G', 'Ninja', '-DBUILD_TESTING=OFF', '-DCMAKE_BUILD_TYPE=Release',
                '-DCMAKE_INSTALL_PREFIX=/usr', '-DCMAKE_SKIP_RPATH=ON']
     if sdk:
         command.append('-DCMAKE_PREFIX_PATH=' + str(sdk.resolve()))

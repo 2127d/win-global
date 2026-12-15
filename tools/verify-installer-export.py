@@ -31,6 +31,14 @@ def main():
                          'desktop/wallpapers/org.sequoia.eleven.live/contents/shaders/blue-hour.frag.qsb',
                          'desktop/wallpapers/org.sequoia.eleven.live/contents/config/main.xml',
                          'desktop/wallpapers/org.sequoia.eleven.live/contents/ui/config.qml',
+                         'desktop/wallpapers/org.sequoia.eleven.live/contents/ui/Palettes.js',
+                         'desktop/wallpapers/org.sequoia.eleven.live/contents/ui/BlueHour.qml',
+                         'desktop/wallpapers/org.sequoia.eleven.live/contents/ui/main.qml',
+                         'tools/install-settings-hub-preview.py', 'apps/settings/launch-hub.py',
+                         'apps/settings/appearance-material.py', 'apps/settings/appearance-desktop-render.py',
+                         'desktop/components/popups/waylandscale.h', 'tools/check-runtime.py',
+                         'apps/qrca/qrca-26.12.0.patch', 'apps/gwenview/gwenview-26.12.0.patch',
+                         'tools/repair.py', 'tools/repair_gui.py', 'tools/runtime_checks.py',
                          'tools/build-live-wallpaper.py', 'tools/verify-live-wallpaper.py'):
             assert (project / relative).is_file(), relative
         for name in ('settings', 'gwenview', 'kcalc', 'kweather', 'qrca'):
@@ -51,12 +59,20 @@ def main():
         env['DBUS_SESSION_BUS_ADDRESS'] = 'unix:path=' + str(base / 'no-live-session')
         for name in ('DISPLAY', 'WAYLAND_DISPLAY', 'LD_PRELOAD', 'QT_PLUGIN_PATH', 'QML_IMPORT_PATH', 'PYTHONPATH'):
             env.pop(name, None)
+        # Offscreen Qt still needs a GL display for the shader, even with llvmpipe.
+        if os.environ.get('DISPLAY'):
+            render_env = dict(env, DISPLAY=os.environ['DISPLAY'], QT_FORCE_STDERR_LOGGING='1')
+            subprocess.run(['python3', str(project / 'tools/verify-live-wallpaper.py'),
+                            '--output', str(base / 'wallpaper captures')], cwd=base,
+                           env=render_env, check=True, timeout=120)
+        else:
+            print('SKIP: no GL display available for wallpaper rendering')
         # Native widget builds validate every generated popup payload, including
         # the Union CSS tokens. This must also work without a complete checkout.
         subprocess.run(['python3', str(project / 'tools/popup_components.py'), '--check'],
                        cwd=base, env=env, check=True, timeout=30)
         for script in ('verify-clone-sources.py', 'verify-tray-compatibility.py', 'verify-tray-details-compatibility.py', 'verify-spectacle-pacing.py', 'verify-gtk-icons.py', 'verify-theme-installer.py', 'verify-installer-gui.py',
-                       'verify-uninstaller-gui.py', 'verify-desktop-layout.py', 'verify-layout-launchers.py'):
+                       'verify-repair.py', 'verify-uninstaller-gui.py', 'verify-desktop-layout.py', 'verify-layout-launchers.py'):
             subprocess.run(['python3', str(project / 'tools' / script)], cwd=base,
                            env=env, check=True, timeout=900)
         qt_bins = subprocess.check_output(['qtpaths6', '--query', 'QT_INSTALL_BINS'], text=True).strip()

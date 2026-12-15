@@ -7,7 +7,7 @@ import sys
 
 import spectacle_pacing
 
-from installer_platform import (APPS, COMPONENTS, DISTROS, app_problem,
+from installer_platform import (APPS, APP_INSTALLERS, COMPONENTS, DISTROS, app_problem,
                                 install_dependencies, login_available, packages_for, resolve_components, run)
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,17 +17,23 @@ def main():
     parser.add_argument('--distro', required=True, choices=DISTROS)
     parser.add_argument('--components', nargs='*', choices=COMPONENTS, default=[])
     parser.add_argument('--apps', nargs='*', choices=APPS, default=[])
+    parser.add_argument('--repair', action='store_true', help='Recheck and repair only the selected installed items.')
     parser.add_argument('--plan', action='store_true')
     args = parser.parse_args()
     if not args.components and not args.apps:
         parser.error('Select at least one theme component or app makeover.')
+    if args.repair:
+        from repair import verify_selection
+        verify_selection(args.apps + args.components)
     args.components = resolve_components(args.components)
+    restart = bool(set(args.components) - {'capture-fix'} or (not args.repair and set(args.apps) - {'appearance-hub'}))
     if args.plan:
         print('Distribution:', DISTROS[args.distro])
         print('Components:', ', '.join(args.components) or 'None')
         print('App makeovers:', ', '.join(args.apps) or 'None')
         print('Dependencies:', ' '.join(packages_for(args.distro, args.components, args.apps)) or 'None')
-        print('Final step: ' + ('Reopen Spectacle' if set(args.components) == {'capture-fix'} and not args.apps else 'Restart Plasma shell'))
+        print('Final step: ' + ('Restart Plasma shell' if restart else
+                               'Reopen Spectacle' if args.components else 'Reopen repaired apps' if args.repair else 'Open Appearance Hub (BETA)'))
         return
     # Reject incompatible forks before any packages or theme files are changed.
     if 'login' in args.components and not login_available():
@@ -49,14 +55,18 @@ def main():
     if args.components:
         print('STEP: Building and installing theme components', flush=True)
         run([sys.executable, '-u', str(ROOT / 'tools/install-theme.py'), 'install',
-             '--skip-deps', '--skip-restart', '--distro', args.distro, '--components', *args.components])
+             '--skip-deps', '--skip-restart', *(['--protect-edits'] if args.repair else []), '--distro', args.distro, '--components', *args.components])
         print('COMPLETED: Selected theme components', flush=True)
     for app in args.apps:
         print('STEP: Installing ' + APPS[app][0], flush=True)
-        script = {'settings': 'install-settings-navigation.py', 'gwenview': 'install-gwenview.py', 'kcalc': 'install-kcalc.py', 'kweather': 'install-kweather.py', 'qrca': 'install-qrca.py'}[app]
+        script = APP_INSTALLERS[app]
         run([sys.executable, '-u', str(ROOT / 'tools' / script)])
         print('COMPLETED: ' + APPS[app][0], flush=True)
-    if set(args.components) != {'capture-fix'} or args.apps:
+    if args.repair:
+        print('STEP: Verifying repaired files', flush=True)
+        verify_selection(args.apps + args.components, after=True)
+        print('COMPLETED: Repair verified', flush=True)
+    if restart:
         print('STEP: Restarting Plasma shell', flush=True)
         run(['systemctl', '--user', 'restart', 'plasma-plasmashell.service'])
         print('COMPLETED: Plasma shell restarted', flush=True)

@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 from theme_files import Receipt
 from installer_platform import gwenview_library
@@ -62,11 +63,11 @@ def main():
         refresh_launchers(data)
         print('Removed the Gwenview override and restored the previous launcher.')
         return
-    if builder.installed_version() != builder.VERSION:
-        raise RuntimeError('Installed Gwenview differs from this source version.')
+    version = builder.supported_version()
     binary = args.build_dir.resolve() / 'bin/gwenview'
     if not args.skip_build: binary = builder.build(args.build_dir.resolve(), args.sdk)
     library = binary.parent / 'libgwenviewlib.so.5'
+    subprocess.run([sys.executable, ROOT / 'tools/check-runtime.py', '--public-qt', binary, library], check=True)
     for file in (binary, library):
         dynamic = subprocess.check_output(['readelf', '-d', str(file)], text=True)
         if not any('Library runpath: [$ORIGIN]' in line or 'Library rpath: [$ORIGIN]' in line for line in dynamic.splitlines()):
@@ -79,7 +80,7 @@ def main():
         shutil.copy2(binary, stage / target / 'gwenview')
         shutil.copy2(library, stage / target / 'libgwenviewlib.so.5')
         (stage / target / 'build.json').write_text(json.dumps({
-            'version': builder.VERSION,
+            'version': version,
             'upstream_sha256': digest(Path('/usr/bin/gwenview')),
             'upstream_library_sha256': digest(gwenview_library()),
             'upstream_library': str(gwenview_library()),
@@ -108,7 +109,7 @@ def main():
         env['XDG_CONFIG_HOME'] = str(stage / 'config')
         env['DBUS_SESSION_BUS_ADDRESS'] = 'unix:path=/nonexistent-gwenview-version-check'
         result = subprocess.check_output([str(stage / target / 'gwenview'), '--version'], env=env, text=True, timeout=15)
-        if result.strip().split()[-1] != builder.VERSION: raise RuntimeError('Unexpected built version.')
+        if result.strip().split()[-1] != version: raise RuntimeError('Unexpected built version.')
         receipt.install(stage, force=args.force)
     refresh_launchers(data)
     print(f'Installed: {root / launcher}. Close and reopen Gwenview to use the new interface.')

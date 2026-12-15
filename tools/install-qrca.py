@@ -8,6 +8,8 @@ import os
 from pathlib import Path
 import shutil
 import tempfile
+import subprocess
+import sys
 from theme_files import Receipt
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('qrca_build', ROOT/'tools/build-qrca.py')
@@ -41,21 +43,25 @@ def main():
         receipt.uninstall(force=args.force)
         print('Removed the QRCA makeover and restored both previous launchers.')
         return
-    if builder.installed_version() != builder.VERSION:
-        raise RuntimeError('Installed QRCA differs from the pinned source version.')
+    version = builder.supported_version()
     folder = args.build_dir.resolve()
     if not args.skip_build: builder.build(folder,args.sdk)
     # Test instrumentation is never shipped in the installed app.
     cache=(folder/'CMakeCache.txt').read_text()
     if 'SEQUOIA_QRCA_VERIFY:UNINITIALIZED=ON' in cache or 'SEQUOIA_QRCA_VERIFY:BOOL=ON' in cache:
         raise RuntimeError('Build without --verify before installing.')
+    binary = folder/'bin/qrca'
+    subprocess.run([sys.executable, ROOT/'tools/check-runtime.py', '--public-qt', binary], check=True)
+    env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QPA_PLATFORMTHEME='generic', QT_STYLE_OVERRIDE='Fusion')
+    if subprocess.check_output([binary, '--version'], env=env, text=True, timeout=15).split()[-1] != version:
+        raise RuntimeError('Built QRCA does not match the installed version.')
     digest=lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
     with tempfile.TemporaryDirectory(prefix='sequoia-qrca-install-') as temporary:
         stage=Path(temporary);runtime=stage/target;runtime.mkdir(parents=True)
         shutil.copy2(folder/'bin/qrca',runtime/'qrca')
         shutil.copytree(folder/'bin/qml',runtime/'qml')
         files={str(p.relative_to(runtime)):digest(p) for p in runtime.rglob('*') if p.is_file()}
-        (runtime/'build.json').write_text(json.dumps({'version':builder.VERSION,'upstream_sha256':digest(Path('/usr/bin/qrca')),'files':files},indent=2)+'\n')
+        (runtime/'build.json').write_text(json.dumps({'version':version,'upstream_sha256':digest(Path('/usr/bin/qrca')),'files':files},indent=2)+'\n')
         launch=stage/launcher;launch.parent.mkdir(parents=True,exist_ok=True)
         launch.write_text((ROOT/'apps/qrca/launch.py').read_text().replace("'__SEQUOIA_QRCA_DATA__'",repr(str(data))))
         launch.chmod(0o755)

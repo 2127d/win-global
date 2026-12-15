@@ -29,6 +29,9 @@ INTRO = '''SEQUOIA ELEVEN — INSTALLER
 1. Extract this entire archive to a writable folder on a KDE Plasma 6 computer.
 2. Open the extracted Sequoia-Eleven folder.
 3. Run: python3 install-gui.py
+   For an existing installation, select Repair installation on the distribution
+   page. Check the suggested repairs and choose Repair selected. Items marked
+   Review only are left in place.
    Or open "Install Sequoia Eleven.desktop" (KDE may ask you to trust the launcher).
 4. Choose your distribution, then review Dependencies. Copy command gives you a
    terminal-ready package-manager command; Copy package list copies package names.
@@ -73,16 +76,19 @@ You can also run python3 uninstall-gui.py to choose components to remove.
 The custom System Tray, Trash, animated task manager, layout widgets, Analog Clock
 and adaptive grid test widget are included. The Digital Clock review package's
 sources and standalone builder are included too. Native widgets are built for the destination machine. Pinned applications must be
-installed separately. Folder Stack uses your own Downloads folder. The theme uses
-Blue Hour wallpaper: breathing blue light and glass lettering in light or dark.
-Select Sequoia Eleven — Blue Hour as the wallpaper type, then enable Dark
-appearance for the midnight palette. Matching Blue Hour (Still) image packages
+installed separately. Folder Stack uses your own Downloads folder. Choose Appearance Hub (BETA) to install a separate
+settings launcher alongside System Settings. The Settings makeover is optional.
+
+Choose Sequoia Blue Hour live wallpaper or install Global Theme. Set the wallpaper
+type to Sequoia Eleven — Blue Hour. Choose Blue Hour, Violet, Rose, Amber, Emerald,
+Teal or Graphite in light or dark. The settings include a preview, speed,
+intensity, animation and title visibility. Matching Blue Hour (Still) images
 provide automatic light/dark switching for Global Themes and login/lock screens.
 The installer restarts Plasma Shell to load updated wallpaper code; standalone
 upgrades need one shell restart too.
 
 This archive includes the theme, layout, installer and sources for the optional
-Settings/Gwenview/KCalc/Weather/QRCA makeovers. It excludes build caches, SDKs, screenshots, backups,
+Appearance Hub (BETA) and Settings/Gwenview/KCalc/Weather/QRCA makeovers. It excludes build caches, SDKs, screenshots, backups,
 and Firefox projects.
 
 The installer supports Arch, Fedora 45, Ubuntu and Debian when their releases

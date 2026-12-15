@@ -4,6 +4,7 @@ import argparse
 import os
 from pathlib import Path
 import subprocess
+from wallpaper import capture_scene
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / 'desktop/wallpapers/org.sequoia.eleven.live'
@@ -11,9 +12,13 @@ PACKAGE = ROOT / 'desktop/wallpapers/org.sequoia.eleven.live'
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--package', type=Path, default=PACKAGE, help='Test a staged or installed live plugin.')
+    parser.add_argument('--output', type=Path, default=ROOT / 'preview')
     parser.add_argument('--video', type=Path)
     parser.add_argument('--dark', action='store_true', help='Verify and preview the midnight palette')
     args = parser.parse_args()
+    package = args.package.resolve()
+    args.output.mkdir(parents=True, exist_ok=True)
     os.environ.update(QT_QPA_PLATFORM=os.environ.get('SEQUOIA_WALLPAPER_PLATFORM', 'offscreen'),
                       QT_QPA_PLATFORMTHEME='generic', QT_STYLE_OVERRIDE='Fusion',
                       QT_NO_XDG_DESKTOP_PORTAL='1', QSG_RENDER_LOOP='basic',
@@ -32,7 +37,7 @@ def main():
 
     def make_view(w, h):
         view = QQuickView()
-        view.setSource(QUrl.fromLocalFile(str(PACKAGE / 'contents/ui/BlueHour.qml')))
+        view.setSource(QUrl.fromLocalFile(str(package / 'contents/ui/BlueHour.qml')))
         assert view.status() == QQuickView.Ready, view.errors()
         view.setResizeMode(QQuickView.SizeRootObjectToView)
         view.resize(w, h)
@@ -48,9 +53,7 @@ def main():
     def capture(phase):
         scene.setProperty('phase', phase)
         QTest.qWait(80)
-        image = view.grabWindow()
-        assert not image.isNull()
-        return image
+        return capture_scene(scene)
 
     def difference(a, b):
         values = []
@@ -105,7 +108,7 @@ def main():
                        for x in range(0, image.width(), 24))
         assert brightness(dark) < brightness(light) * .65, f'{palette_id} dark variant is not darker'
         assert difference(dark, capture(1.047)) < .1, f'{palette_id} loop has a seam'
-        destination = ROOT / 'preview/blue-hour-palettes'
+        destination = args.output / 'blue-hour-palettes'
         destination.mkdir(exist_ok=True)
         assert light.save(str(destination / f'{palette_id}-light.png'))
         assert dark.save(str(destination / f'{palette_id}-dark.png'))
@@ -153,12 +156,11 @@ def main():
         assert all(a == 255 for a in corners), (w,h,corners,scene.width(),scene.height())
         if w == 1600:
             name = 'blue-hour-dark-bloom.png' if args.dark else 'blue-hour-bloom.png'
-            (ROOT / 'preview').mkdir(exist_ok=True)
-            assert image.save(str(ROOT/'preview'/name))
+            assert image.save(str(args.output / name))
     print('PASS: widescreen, ultrawide and portrait rendering')
 
     view.engine().rootContext().setContextProperty('parentLayout', None)
-    component = QQmlComponent(view.engine(), QUrl.fromLocalFile(str(PACKAGE/'contents/ui/config.qml')))
+    component = QQmlComponent(view.engine(), QUrl.fromLocalFile(str(package/'contents/ui/config.qml')))
     # Match the initial properties passed by Plasma's appearance settings page.
     # Merely creating the component misses host integration errors.
     dialog = QObject()

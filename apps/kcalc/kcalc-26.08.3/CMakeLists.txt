@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
 
-# KDE Application Version, managed by release script
-set (RELEASE_SERVICE_VERSION_MAJOR "26")
-set (RELEASE_SERVICE_VERSION_MINOR "08")
-set (RELEASE_SERVICE_VERSION_MICRO "3")
-set (RELEASE_SERVICE_VERSION "${RELEASE_SERVICE_VERSION_MAJOR}.${RELEASE_SERVICE_VERSION_MINOR}.${RELEASE_SERVICE_VERSION_MICRO}")
+# The two supported releases share the calculator implementation.
+set(SEQUOIA_KCALC_VERSION "26.08.3" CACHE STRING "Matching KCalc release")
+if(NOT SEQUOIA_KCALC_VERSION MATCHES "^26[.](08[.]3|12[.]0)$")
+    message(FATAL_ERROR "Unsupported KCalc version: ${SEQUOIA_KCALC_VERSION}")
+endif()
+set(RELEASE_SERVICE_VERSION "${SEQUOIA_KCALC_VERSION}")
 project(kcalc VERSION ${RELEASE_SERVICE_VERSION})
 
 set(QT_MIN_VERSION "6.5.0")

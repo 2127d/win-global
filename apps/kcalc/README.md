@@ -1,6 +1,8 @@
 # KCalc makeover
 
-Presentation fork of KCalc 26.08.3, matching the installed Fedora package.
+The installer builds this presentation fork for KCalc 26.08.3 or 26.12.0.
+Both releases use the same calculator implementation. The builder checks the
+installed KDE package and stamps the matching version into the private build.
 The native calculator engine, scientific functions, statistics, number bases,
 shortcuts, history, constants and preferences remain available.
 
@@ -43,7 +45,7 @@ before the queued fit executes. Saved startup geometry uses native KCalc behavio
 
 ## Build and install
 
-From the repository root, with KCalc 26.08.3 and the Qt/KDE development libraries,
+From the repository root, with KCalc 26.08.3 or 26.12.0 and the Qt/KDE development libraries,
 GMP, MPFR and MPC development packages installed:
 
 ```sh

@@ -28,4 +28,7 @@ cmake --fresh -S "$source_dir" -B "$build_dir" -G Ninja \
     -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_LIBDIR="$library_dir" \
     -DKDE_INSTALL_QTPLUGINDIR="$plugin_dir"
 cmake --build "$build_dir" --parallel "$jobs"
+if [[ -f "$build_dir/bin/sequoiaeleven6.so" ]] && command -v readelf >/dev/null; then
+    /usr/bin/python3 "$project_dir/tools/check-runtime.py" --public-qt "$build_dir/bin/sequoiaeleven6.so"
+fi
 DESTDIR="${SEQUOIA_STAGE_DIR:-$project_dir/.staging/desktop}" cmake --install "$build_dir"

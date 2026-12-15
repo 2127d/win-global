@@ -71,6 +71,25 @@ class RemovalTests(unittest.TestCase):
         self.assertEqual((self.data / icon).read_text(), 'original icon')
         self.assertFalse(self.receipt().manifest.exists())
 
+    def test_hub_beta_restores_preview_and_keeps_settings_launcher(self):
+        target = self.data.relative_to(self.root) / 'sequoia-eleven/settings-hub-preview'
+        launcher = self.bins.relative_to(self.root) / 'settings-appearance-preview'
+        stock = self.put(self.bins, 'systemsettings', 'default settings')
+        self.put(self.root, launcher, 'earlier preview')
+        self.put(self.stage, launcher, 'beta')
+        self.put(self.stage, target / 'systemsettings', 'hub binary')
+        Receipt(self.root, target / 'installation', lambda name: True).install(self.stage)
+        command = self.command('--apps', 'appearance-hub')
+        self.put(self.root, launcher, 'user edit')
+        result = subprocess.run(command, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual((self.root / launcher).read_text(), 'user edit')
+        self.put(self.root, launcher, 'beta')
+        subprocess.run(command, check=True, capture_output=True)
+        self.assertEqual((self.root / launcher).read_text(), 'earlier preview')
+        self.assertEqual(stock.read_text(), 'default settings')
+        self.assertFalse((self.root / target / 'systemsettings').exists())
+
     def test_shared_files_are_retained_when_requested(self):
         name = next(n for n in installer.NATIVE_FILES if '/styles/' in n)
         self.put(self.stage, name, 'native fixture')

@@ -6,6 +6,16 @@ Available in Light and Dark, with a matching wallpaper that follows the system
 color scheme. Includes Sequoia Tahoe icons with bold, smooth action glyphs;
 your panel layout is preserved unless you choose the bundled desktop layout.
 
+## AI involvement
+
+Sequoia Eleven uses AI assistance, including OpenAI Codex, for design exploration,
+code changes, debugging, testing, and documentation. AI-generated contributions
+can contain mistakes. Please report issues with your Plasma and Qt versions and
+the steps that reproduce the problem. Upstream KDE code and third-party assets
+retain their original credits and licenses.
+
+## Appearance
+
 Both appearances now include **Solid** and **Transparent** application finishes,
 with matching native window decorations. Choose **Sequoia Eleven Light Solid**,
 **Light Transparent**, **Dark Solid**, or **Dark Transparent** in System Settings
@@ -31,6 +41,36 @@ Plasma panels and desktop widgets retain their existing finishes.
 ![Sequoia Eleven dark lock screen](preview/lockscreen-dark.png)
 
 ![Sequoia Eleven light lock screen](preview/lockscreen-light.png)
+
+## Repairing an installation after updates
+
+Open `python3 install-gui.py`, confirm your distribution, then select **Repair
+installation…** on the first page. The scan checks installation records, app
+builds, Qt and KWin compatibility, and shared QML sources. Select a row to see
+the reason for a warning. **Repair selected** rechecks your selection, rebuilds
+or reinstalls the affected components and verifies the result. App repairs only
+require reopening the app. Theme repairs restart Plasma Shell.
+
+**Review only** includes local changes, custom shell overrides, older effects
+and unsupported versions. These require separate review and are excluded from
+automatic repair. The scan does not install absent components or inspect
+administrator-only receipts. Use **Save log** to keep the results.
+
+For terminal use, `python3 tools/repair.py` prints a read-only JSON report.
+For example, `python3 tools/installer_run.py --distro fedora --repair --apps settings --plan`
+shows the plan for a detected System Settings issue on Fedora. Omit `--plan`
+to perform that repair.
+
+Run `python3 tools/check-runtime.py` after updating Qt or Plasma. This read-only
+check uses PySide6, qtpaths6, kwin_wayland and readelf. It checks installed
+Sequoia style and KWin plugin metadata, reports conflicting local copies,
+checks selected app overrides for incompatible Qt dependencies, and compares
+the Quick overlay's source files with their installation hashes.
+
+Rebuild affected components with the installer when a check fails. A notice
+about a future Qt minor upgrade means the app matches the current Qt version.
+The check skips uninstalled components. It cannot detect every change to
+Qt headers or confirm how menus render on your display.
 
 ## Standalone design apps
 
@@ -150,17 +190,27 @@ and uses its own build/install helper; existing panels are preserved.
 - **Login screen:** a system-wide Plasma Login Manager installer shares the
   Sequoia Eleven colors, Plasma controls, Adwaita Sans font, and adaptive wallpaper.
   A settings watcher follows the selected desktop account's light/dark variant.
-- **Blue Hour live wallpaper:** breathing cobalt-blue light behind refractive
-  “Sequoia Eleven” glass lettering, with violet edges and a drifting frosted veil.
-  Native Plasma graphics, with no video or downloaded images. Installed by the
-  Wallpaper component; choose **Sequoia Eleven — Blue Hour** as the wallpaper
-  type in Desktop and Wallpaper settings. Enable **Dark appearance** for midnight
-  navy, glowing blues, and deeper violet edges. Animation, speed, blue intensity,
-  and the title can be adjusted. Standalone upgrades need one Plasma Shell restart
-  to load updated wallpaper code; the theme installer handles this automatically.
+- **Sequoia Blue Hour live wallpaper** includes Blue Hour, Violet, Rose, Amber,
+  Emerald, Teal, and Graphite. Each palette has light and dark variants, a live
+  preview, animation controls, and optional glass lettering. The installer
+  includes the full plugin with Global Theme and on its own wallpaper page.
   [Source and standalone installation](desktop/wallpapers/org.sequoia.eleven.live/README.md).
+- **Appearance Hub (BETA)** brings theme controls, pinned settings, recent pages,
+  and update status together on Home. Install it separately from the Settings
+  makeover. It leaves your default System Settings launcher in place.
 
 ## Install with the graphical interface
+
+Choose **Appearance Hub (BETA)** in the installer to build the app for KDE
+System Settings 6.8.3 or 6.8.4. Launch it from the application menu. After a KDE
+upgrade the launcher can fall back to System Settings until you rebuild the beta.
+Select the same entry in the uninstaller to remove it. If you had the earlier
+preview installed, removal restores its files.
+
+For the animated wallpaper, choose **Sequoia Blue Hour live wallpaper**.
+In Desktop and Wallpaper, set the wallpaper type to **Sequoia Eleven — Blue Hour**,
+then choose **Colors** and **Appearance**. **Blue Hour (Still)** is also available
+under Image and follows the desktop color mode.
 
 A fresh GitHub clone includes the installer and its source dependencies:
 
@@ -241,8 +291,8 @@ extract the updated installer and select only **Gwenview makeover** to retry.
 
 Use KDE Plasma 6 with Qt 6.7 or newer and KDE Frameworks 6.10 or newer for the
 native theme; window decorations require KDecoration3. The bundled app forks
-require **System Settings 6.8.2** (Qt 6.10+, Frameworks 6.26+),
-**Gwenview 26.08.2**, **KCalc 26.08.2**, and **KWeather** from Flatpak
+require **System Settings 6.8.3 or 6.8.4** (Qt 6.11+, Frameworks 6.30+),
+**Gwenview 26.08.3 or 26.12.0**, **KCalc 26.08.3 or 26.12.0**, and **KWeather** from Flatpak
 (Weather needs Qt 6.9+ and Frameworks 6.26+). Weather bundles its own app and
 engine; newer KWeather Flatpak versions are supported. App prerequisite checks
 run before package installation.
@@ -477,12 +527,12 @@ For development-only artwork staging, `tools/install-theme-assets.sh --prefix
 icons, and wallpaper. This internal helper does not install native plugins or
 create uninstall receipts; use `./install.sh` for a normal installation.
 Select **Sequoia Eleven — Blue Hour** as the wallpaper type for the animated
-blue/violet background and glass title. Its settings offer light and dark
+background and glass title. Its settings offer seven palettes, light and dark
 appearances, animation, speed, intensity, and title visibility.
 **Blue Hour (Still)** provides matching 1080p and 4K images for Global Theme
 defaults, login/lock screens, and desktops that use Image wallpapers. Select the
 package, rather than an individual PNG, to follow Plasma's light/dark style.
-The Wallpaper component installs both versions with tracked upgrades and removal.
+The Sequoia Blue Hour live wallpaper component installs both versions with tracked upgrades and removal.
 The live source is in `desktop/wallpapers/org.sequoia.eleven.live/`; matching
 stills are rendered from that same scene into `themes/wallpapers/SequoiaEleven/`.
 The archives in `dist/sequoia-eleven-{light,dark}-2.0.0.tar.gz` contain these styles.
@@ -623,7 +673,7 @@ The [QRCA makeover](apps/qrca/README.md) adds Sequoia Scan and Create pages,
 pill navigation, rounded panels, and themed result dialogs while keeping KDE's
 scanner, QR export, clipboard, and Wi-Fi features. Its source package lives in
 `apps/qrca`, and the portable installer includes it. Select **QRCA makeover**
-(Qrca 26.08.3), or use `tools/build-qrca.py` and `tools/install-qrca.py`.
+(Qrca 26.08.3 or 26.12.0), or use `tools/build-qrca.py` and `tools/install-qrca.py`.
 
 The [KCalc makeover](apps/kcalc/README.md) adds rounded keys, calculation history
 above the input, live inline answers, a visible mode selector, and automatic

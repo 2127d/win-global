@@ -18,7 +18,7 @@ COMPONENTS = {
     'plasma-style': ('Plasma style', 'Panel, widget and switch artwork.'),
     'colors': ('Color schemes', 'Light and dark, solid and transparent palettes.'),
     'icons': ('Icons', 'Sequoia Tahoe for KDE; default Adwaita icons for native and Flatpak GTK apps. Disables KDE-to-GTK appearance syncing; removal restores it.'),
-    'wallpaper': ('Wallpaper', 'Sequoia Eleven Blue Hour live wallpaper and matching light/dark still images.'),
+    'wallpaper': ('Sequoia Blue Hour live wallpaper', 'Seven color palettes in light and dark, plus 1080p and 4K stills.'),
     'fonts': ('Fonts', 'Adwaita Sans and Nunito.'),
     'widgets': ('Desktop widgets', 'Custom tray, trash, animated task manager, Start Menu, Folder Stack, Dock Separator, Kpple Menu and Window Title Fork.'),
     'global-theme': ('Global Theme, desktop layout & splash', 'Coordinated presets and top bar/dock layout. Includes the styles, colors, icons, wallpaper, fonts and widgets referenced by the presets.'),
@@ -31,10 +31,14 @@ COMPONENTS = {
 OPTIONAL_COMPONENTS = {'modal-dimming'}
 # These two patch releases have identical System Settings application sources.
 SETTINGS_VERSIONS = ('6.8.3', '6.8.4')
+KCALC_VERSIONS = ('26.08.3', '26.12.0')
+QRCA_VERSIONS = ('26.08.3', '26.12.0')
+GWENVIEW_VERSIONS = ('26.08.3', '26.12.0')
 APPS = {'settings': ('Settings makeover', 'Requires System Settings 6.8.3 or 6.8.4.'),
-        'gwenview': ('Gwenview makeover', 'Requires Gwenview 26.08.3.'),
-        'kcalc': ('KCalc makeover', 'Modern keys and mode-aware resizing. Requires KCalc 26.08.3.'),
-        'qrca': ('QRCA makeover', 'Sequoia scanner, creator and QR export. Requires Qrca 26.08.3.'),
+        'appearance-hub': ('Appearance Hub (BETA)', 'A separate settings app with a customizable Home page. Requires System Settings 6.8.3 or 6.8.4.'),
+        'gwenview': ('Gwenview makeover', 'Requires Gwenview 26.08.3 or 26.12.0.'),
+        'kcalc': ('KCalc makeover', 'Modern keys and mode-aware resizing. Requires KCalc 26.08.3 or 26.12.0.'),
+        'qrca': ('QRCA makeover', 'Sequoia scanner, creator and QR export. Requires Qrca 26.08.3 or 26.12.0.'),
         'kweather': ('Weather makeover', 'Atmospheric skies and Sequoia forecast cards. Requires KWeather from Flatpak; newer Flatpak versions are supported.')}
 NATIVE = {'application-style', 'decorations'}
 
@@ -43,6 +47,15 @@ NATIVE = {'application-style', 'decorations'}
 COMPONENT_REQUIRES = {
     'global-theme': {'application-style', 'decorations', 'plasma-style', 'colors',
                      'icons', 'wallpaper', 'fonts', 'widgets'},
+}
+
+APP_INSTALLERS = {
+    'settings': 'install-settings-navigation.py',
+    'appearance-hub': 'install-settings-hub-preview.py',
+    'gwenview': 'install-gwenview.py',
+    'kcalc': 'install-kcalc.py',
+    'qrca': 'install-qrca.py',
+    'kweather': 'install-kweather.py',
 }
 
 def resolve_components(components):
@@ -202,7 +215,22 @@ def packages_for(distro, components, apps=()):
                      'arch': ['plasma-activities', *_APP_KF.split()],
                      'ubuntu': ['libplasmaactivities-dev', *(debian_kf_package(p) for p in _APP_KF.split())],
                      'debian': ['libplasmaactivities-dev', *(debian_kf_package(p) for p in _APP_KF.split())]}[distro]
+    if 'appearance-hub' in apps:
+        packages += {'fedora': ['python3-dbus', 'qt6-qttools'], 'arch': ['dbus-python'],
+                     'ubuntu': ['python3-dbus', 'python3-pyside6.qtdbus', 'qdbus-qt6'],
+                     'debian': ['python3-dbus', 'python3-pyside6.qtdbus', 'qdbus-qt6']}[distro]
+    if apps & {'settings', 'appearance-hub'}:
+        packages += GUI_PACKAGES[distro]
+        packages += {
+            'fedora': ['libplasma-devel', 'qt6-qtsvg-devel', 'qt6-qtshadertools', 'kf6-qqc2-desktop-style'],
+            'arch': ['libplasma', 'qt6-svg', 'qt6-shadertools', 'qqc2-desktop-style'],
+            'ubuntu': ['libplasma-dev', 'qt6-svg-dev', 'qt6-shader-baker', 'qml6-module-org-kde-desktop'],
+            'debian': ['libplasma-dev', 'qt6-svg-dev', 'qt6-shader-baker', 'qml6-module-org-kde-desktop'],
+        }[distro]
+    if apps & {'settings', 'appearance-hub', 'kcalc', 'qrca', 'kweather'}:
+        packages.append('binutils')
     if 'gwenview' in apps:
+        packages.append('patch')
         packages += {
             'fedora': ['qt6-qtsvg-devel', 'qt6-qtmultimedia-devel', 'qt6-qtwayland-devel',
                        'qt6-qtbase-private-devel', 'wayland-devel', 'wayland-protocols-devel',
@@ -227,6 +255,8 @@ def packages_for(distro, components, apps=()):
                      'ubuntu': ['libgmp-dev', 'libmpfr-dev', 'libmpc-dev'],
                      'debian': ['libgmp-dev', 'libmpfr-dev', 'libmpc-dev']}[distro]
     if 'qrca' in apps:
+        packages += ['patch', {'fedora': 'kf6-purpose-devel', 'arch': 'purpose',
+                               'ubuntu': 'libkf6purpose-dev', 'debian': 'libkf6purpose-dev'}[distro]]
         packages += {
             'fedora': ['qt6-qtmultimedia-devel', 'qt6-qtsvg-devel', 'qt6-qtshadertools',
                        'kf6-kcontacts-devel', 'kf6-prison-devel', 'kf6-networkmanager-qt-devel',
@@ -328,8 +358,9 @@ def app_problem(app):
         return ('Weather makeover requires KWeather installed through Flatpak (org.kde.kweather), '
                 'with its executable and desktop entry available. Install or repair the Flatpak, '
                 'or deselect Weather makeover; its version does not need to match the bundled sources.')
-    executable = 'systemsettings' if app == 'settings' else app
-    required = SETTINGS_VERSIONS if app == 'settings' else ('26.08.3',)
+    executable = 'systemsettings' if app in ('settings', 'appearance-hub') else app
+    required = {'systemsettings': SETTINGS_VERSIONS, 'gwenview': GWENVIEW_VERSIONS, 'qrca': QRCA_VERSIONS,
+                'kcalc': KCALC_VERSIONS}[executable]
     version = application_version(executable)
     if version not in required:
         return f'{APPS[app][0]} requires {executable} {" or ".join(required)}; found {version or "not installed"}.'

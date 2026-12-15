@@ -168,6 +168,8 @@ def system_action(action, args, payload=None):
         command += ['--payload', str(payload)]
     if args.force:
         command += ['--force']
+    elif action == 'install':
+        command += ['--protect-edits']
     run(*command)
 
 
@@ -298,10 +300,11 @@ def main():
         parser.add_argument('--payload', type=Path)
         parser.add_argument('--components', nargs='+', choices=COMPONENTS, default=list(COMPONENTS))
         parser.add_argument('--force', action='store_true')
+        parser.add_argument('--protect-edits', action='store_true')
         args = parser.parse_args()
         # Reinstallation preserves modified files in a separate backup before
         # replacing them. Removal/checks still require an explicit --force.
-        args.force = args.force or args.action == 'install'
+        args.force = args.force or (args.action == 'install' and not args.protect_edits)
         if os.geteuid() != 0:
             raise RuntimeError('Native plugin installation requires administrator privileges.')
         receipt = Receipt(Path('/'), SYSTEM_STATE, system_allowed)
@@ -338,11 +341,12 @@ def main():
                         help='Uninstall only this account; retain shared native plugins and login theme.')
     parser.add_argument('--force', action='store_true',
                         help='Remove locally edited managed files; installation already backs up and replaces edits.')
+    parser.add_argument('--protect-edits', action='store_true', help='Stop a repair if a managed file was edited.')
     parser.add_argument('--plan', action='store_true', help='Print scope and destinations without changing anything.')
     parser.add_argument('--check', action='store_true', help='Check removal receipts without removing files (uninstall only).')
     args = parser.parse_args(sys.argv[2:])
     args.action = action
-    args.force = args.force or action == 'install'
+    args.force = args.force or (action == 'install' and not args.protect_edits)
     requested = args.components
     if action == 'install':
         args.components = resolve_components(requested if requested is not None else default_components())
@@ -364,7 +368,9 @@ def main():
         parser.error('Use --skip-deps with --system-root; staging must not install host packages')
     print(f'{args.action.title()} theme: ' + ', '.join(COMPONENTS[c][0] for c in args.components))
     print(f'User data: {args.prefix}\nNative plugin root: {args.system_root}')
-    if action == 'install':
+    if action == 'install' and args.protect_edits:
+        print('Repair stops if an installed file has local edits.')
+    elif action == 'install':
         print('Modified installed theme files will be backed up before replacement; backup paths appear in the log.')
     print('Desktop widgets include the custom tray, trash, animated task manager and layout widgets. '
           'Desktop settings change when you apply a theme/layout or install Icons. The login theme takes effect after reboot.')
@@ -407,6 +413,8 @@ def archive_native_style_overrides(prefix, system_root):
     for name in relative:
         target = directory / name
         replacement = system_root / 'usr' / PLUGINDIR / name
+        if target.is_symlink() and target.is_file() and replacement.is_file() and target.samefile(replacement):
+            continue  # A compatibility link already follows the system plugin.
         if exists(target) and replacement.is_file():
             Receipt.check_parents(target)
             if not target.is_file() and not target.is_symlink():
@@ -552,11 +560,11 @@ def perform(args):
         widget_payload.module('install-widget-archives').retire_local_copies(
             widget_payload.NAMES, args.prefix, config)
         widget_payload.global_menu.retire_user_override(args.prefix)
-    if 'modal-dimming' in components and args.system_root == Path('/'):
+    if 'modal-dimming' in components and args.system_root == Path('/') and not getattr(args, 'protect_edits', False):
         live_prefix = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local/share').absolute()
         if args.prefix == live_prefix:
             modal_dimming.activate(args.prefix)
-    if 'icons' in components and gtk_icons.live_install(args.prefix, args.system_root):
+    if 'icons' in components and not getattr(args, 'protect_edits', False) and gtk_icons.live_install(args.prefix, args.system_root):
         gtk_icons.activate(args.prefix)
     refresh(args.prefix)
     print('Installed. Select the installed theme components in System Settings. '

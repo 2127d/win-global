@@ -22,8 +22,9 @@ def build(folder,sdk=None):
     for name,extra in [('kweathercore',[]),('kweather',['-DBUILD_PLASMOID=OFF','-DBUILD_KRUNNER=OFF'])]:
         source=ROOT/f'apps/kweather/{name}-{VERSION}'
         target=folder/('core' if name=='kweathercore' else 'app')
+        # Ship QML sources so Qt can cache them at runtime without private AOT imports.
         command=['cmake','--fresh','-S',str(source),'-B',str(target),'-G','Ninja',
-            '-DBUILD_TESTING=OFF','-DCMAKE_BUILD_TYPE=Release','-DCMAKE_INSTALL_PREFIX='+str(prefix),
+            '-DBUILD_TESTING=OFF','-DQT_QML_NO_CACHEGEN=ON', '-DCMAKE_BUILD_TYPE=Release','-DCMAKE_INSTALL_PREFIX='+str(prefix),
             '-DKDE_INSTALL_LIBDIR=lib','-DCMAKE_INSTALL_RPATH=$ORIGIN/../lib',
             '-DCMAKE_PREFIX_PATH='+str(prefix)+((';'+str(sdk.resolve())) if sdk else ''),*extra]
         if sdk: command.append('-DQT_ADDITIONAL_PACKAGES_PREFIX_PATH='+str(sdk.resolve()))

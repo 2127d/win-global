@@ -8,6 +8,8 @@ import os
 from pathlib import Path
 import shutil
 import tempfile
+import subprocess
+import sys
 from theme_files import Receipt
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('weather_build',ROOT/'tools/build-kweather.py')
@@ -36,6 +38,7 @@ def main():
     stock=builder.stock()
     prefix=args.build_dir.resolve()/'install' if args.skip_build else builder.build(args.build_dir,args.sdk)
     if not (prefix/'bin/kweather').is_file():raise RuntimeError('Build Sequoia Weather first.')
+    subprocess.run([sys.executable, ROOT/'tools/check-runtime.py', '--public-qt', prefix/'bin/kweather'], check=True)
     with tempfile.TemporaryDirectory(prefix='sequoia-weather-install-') as temp:
         stage=Path(temp);payload=stage/target;payload.mkdir(parents=True)
         # Runtime files only; development headers and CMake metadata stay in the build tree.

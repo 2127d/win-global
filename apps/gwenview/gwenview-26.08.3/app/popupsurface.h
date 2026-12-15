@@ -6,7 +6,7 @@
 #include <QWidget>
 #include <QWindow>
 #include <qpa/qplatformwindow_p.h>
-#include <private/qhighdpiscaling_p.h>
+#include <waylandscale.h>
 
 namespace Gwenview {
 inline QPalette popupMaterialPalette(QPalette palette)
@@ -52,13 +52,13 @@ inline void positionDropdown(QWidget *popup, QWidget *field, QMargins shadow = Q
         auto window = popup->windowHandle();
         if (auto native = window->nativeInterface<QNativeInterface::Private::QWaylandWindow>()) {
             window->setProperty("gwenviewDropdownAnchor", true);
-            native->setCustomMargins(QHighDpi::toNativePixels(shadow, window));
+            native->setCustomMargins(shadow * SequoiaPopup::surfaceScale(window));
             auto parent = window->transientParent();
             if (!parent) parent = field->window()->windowHandle();
             const QPoint origin = parent->mapFromGlobal(field->mapToGlobal(QPoint()));
             const QRect anchorRect = beside ? QRect(origin, field->size()).adjusted(-gap, 0, gap, 0)
                                             : QRect(origin, field->size()).adjusted(0, -gap, 0, gap);
-            window->setProperty("_q_waylandPopupAnchorRect", QHighDpi::toNativeLocalPosition(anchorRect, parent));
+            window->setProperty("_q_waylandPopupAnchorRect", SequoiaPopup::surfaceRect(anchorRect, parent));
             window->setProperty("_q_waylandPopupAnchor", QVariant::fromValue(beside ? Qt::Edges(Qt::TopEdge | Qt::RightEdge) : Qt::Edges(Qt::BottomEdge | (field->isRightToLeft() ? Qt::RightEdge : Qt::LeftEdge))));
             window->setProperty("_q_waylandPopupGravity", QVariant::fromValue(beside ? Qt::Edges(Qt::BottomEdge | Qt::RightEdge) : Qt::Edges(Qt::BottomEdge | (field->isRightToLeft() ? Qt::LeftEdge : Qt::RightEdge))));
             // Let the compositor flip above the field or slide within the

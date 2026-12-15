@@ -1,6 +1,7 @@
 # Sequoia QRCA
 
-A presentation fork of KDE Qrca 26.08.3, bundled in `apps/qrca`.
+The bundled KDE Qrca 26.08.3 fork also supports Qrca 26.12.0. For 26.12.0
+the builder applies the compatibility patch in a private build directory.
 The theme repository references this package through `apps/qrca`; the installer
 embeds the actual source directory, so extracted installers are self-contained.
 Upstream source, translations, copyright notices and licenses are preserved.

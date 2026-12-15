@@ -323,11 +323,6 @@ endif()
 
 if (HAVE_X11)
     target_link_libraries(gwenviewlib X11::X11)
-    if (QT_MAJOR_VERSION STREQUAL "5")
-        target_link_libraries(gwenviewlib Qt5::X11Extras)
-    else()
-        target_link_libraries(gwenviewlib Qt6::GuiPrivate) # Gui/private/qtx11extras_p.h
-    endif()
 endif()
 
 if (QT_MAJOR_VERSION STREQUAL "6")

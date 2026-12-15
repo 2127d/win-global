@@ -74,6 +74,21 @@ class WizardTests(unittest.TestCase):
         self.assertEqual([step.key for step in window.install_steps],
                          ['global-theme', *[key for key in platform.COMPONENTS if key != 'global-theme'], *platform.APPS])
 
+    def test_hub_beta_and_blue_hour_pages(self):
+        hub = self.visit('appearance-hub')
+        self.assertEqual(hub.title, 'Appearance Hub (BETA)')
+        self.assertEqual(self.window.selection(hub), ([], ['appearance-hub']))
+        self.assertEqual(set(platform.APPS), set(platform.APP_INSTALLERS))
+        with patch.object(platform, 'application_version', return_value='6.8.4') as version:
+            self.assertEqual(platform.app_problem(hub.key), '')
+            version.assert_called_once_with('systemsettings')
+        with patch.object(platform, 'application_version', return_value='6.9.0'):
+            self.assertIn('6.9.0', platform.app_problem(hub.key))
+        wallpaper = self.visit('wallpaper')
+        self.assertIn('Blue Hour', wallpaper.title)
+        self.assertEqual(self.window.selection(wallpaper), (['wallpaper'], []))
+        self.assertIn('Graphite', self.window.step_widgets['wallpaper']['details'].toPlainText())
+
     def test_skip_never_installs_and_back_preserves_page_state(self):
         window = self.window
         window.advance()
@@ -313,7 +328,7 @@ class PlatformTests(unittest.TestCase):
             spec = importlib.util.spec_from_file_location('builder', gui.ROOT / f'tools/build-{name}.py')
             builder = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(builder)
-            with patch.object(builder, 'installed_version', return_value=builder.VERSION), \
+            with patch.object(builder, 'installed_version', return_value=builder.BASE_VERSION if name == 'gwenview' else builder.VERSION), \
                     patch.dict(os.environ, {}, clear=True), \
                     patch.object(platform.os, 'sched_getaffinity', return_value=set(range(12))), \
                     patch.object(builder.subprocess, 'run') as run:
@@ -337,6 +352,15 @@ class PlatformTests(unittest.TestCase):
                 with patch.dict(os.environ, BUILD_JOBS=override):
                     jobs = platform.build_jobs()
                 self.assertIn(f'--build {root}/build/desktop --parallel {jobs}', result.stdout)
+
+    def test_gwenview_versions_and_patch_dependency(self):
+        for version in ('26.08.3', '26.12.0'):
+            with patch.object(platform, 'application_version', return_value=version):
+                self.assertEqual(platform.app_problem('gwenview'), '')
+        with patch.object(platform, 'application_version', return_value='26.12.1'):
+            self.assertIn('26.12.1', platform.app_problem('gwenview'))
+        for distro in platform.DISTROS:
+            self.assertIn('patch', platform.packages_for(distro, [], ['gwenview']))
 
     def test_gwenview_annotation_dependencies_and_fedora_retry(self):
         packages = {'fedora': 'kcolorpicker-qt6-devel', 'arch': 'kcolorpicker',
@@ -513,6 +537,14 @@ class PlatformTests(unittest.TestCase):
                 runner.main()
                 deps.assert_not_called()
                 run.assert_not_called()
+
+    def test_hub_installs_independently_without_a_shell_restart(self):
+        with (patch.object(sys, 'argv', ['runner', '--distro', 'fedora', '--apps', 'appearance-hub']),
+              patch.object(runner, 'app_problem', return_value=''),
+              patch.object(runner, 'install_dependencies'), patch.object(runner, 'run') as run):
+            runner.main()
+            run.assert_called_once()
+            self.assertEqual(Path(run.call_args.args[0][-1]).name, 'install-settings-hub-preview.py')
 
     def test_restart_runs_after_all_installs_and_not_after_failure(self):
         restart = ['systemctl', '--user', 'restart', 'plasma-plasmashell.service']

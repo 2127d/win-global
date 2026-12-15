@@ -1,13 +1,15 @@
 # Gwenview override
 
-Workspace for a presentation fork of Gwenview 26.08.3, matching the installed
-`gwenview-26.08.3-1.fc44.x86_64` package. The presentation fork adds a clean welcome page and a thumbnail sidebar for
+The installer supports Gwenview 26.08.3 and 26.12.0. It detects the system version
+and applies the 26.12.0 changes to a build-only copy of the bundled 26.08.3 fork
+when needed. The presentation fork adds a clean welcome page and a thumbnail sidebar for
 recent images, while retaining the native viewing and editing controls.
 
 ## Layout
 
 - `gwenview-26.08.3/`: modified upstream sources with original licenses, translations,
   image loading, editing, metadata, and file operations preserved.
+- `gwenview-26.12.0.patch` carries the C++ and build changes for the newer release.
 - `override.json`: baseline version, source URL, archive digest, and status.
 - `upstream.sha256`: SHA-256 of the downloaded upstream archive.
 

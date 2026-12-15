@@ -47,6 +47,18 @@ def migrate_retired_settings(data, config, retired_ids):
             subprocess.run([*command, '--key', 'Image', replacement], check=True)
 
 
+def capture_scene(scene):
+    """Render the item directly. Offscreen GL windows can have an empty framebuffer."""
+    from PySide6.QtTest import QSignalSpy
+    result = scene.grabToImage()
+    if not result or not QSignalSpy(result.ready).wait(10000):
+        raise RuntimeError('Blue Hour scene capture timed out')
+    image = result.image()
+    if image.isNull() or not image.pixelColor(0, 0).alpha():
+        raise RuntimeError('Blue Hour scene capture returned an empty frame')
+    return image
+
+
 def build_wallpaper():
     os.environ.update(QT_QPA_PLATFORM='offscreen', QT_QPA_PLATFORMTHEME='generic',
                       QT_STYLE_OVERRIDE='Fusion', QT_NO_XDG_DESKTOP_PORTAL='1',
@@ -76,7 +88,7 @@ def build_wallpaper():
         view.rootObject().setProperty('phase', 0.047)
         view.show()
         QTest.qWait(250)
-        image = view.grabWindow()
+        image = capture_scene(view.rootObject())
         if image.isNull() or not view.rootObject().property('accelerated'):
             raise RuntimeError('Blue Hour stills require the Qt shader renderer')
         folder = package / 'contents' / ('images_dark' if mode == 'dark' else 'images')

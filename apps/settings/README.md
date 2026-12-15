@@ -263,12 +263,11 @@ replace the existing Settings launcher. Quick Switcher is intentionally deferred
 Build and install:
 
 ```sh
-python3 tools/build-settings-navigation.py --build-dir .staging/settings-hub-build
 python3 tools/install-settings-hub-preview.py
 ~/.local/bin/settings-appearance-preview
 ```
 
-The application menu entry is **Appearance Hub Preview**. The launcher checks the
+The application menu entry is **Appearance Hub (BETA)**. The launcher checks the
 installed KDE binary fingerprint and opens stock Settings after a KDE upgrade
 until the preview is rebuilt. Normal System Settings remains available throughout.
 The preview uses its own window-geometry group and a separate D-Bus instance.

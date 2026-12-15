@@ -29,17 +29,24 @@ with tempfile.TemporaryDirectory(prefix='kcalc-test-') as temp:
     variant = 'Dark' if args.dark else 'Light'
     (base / 'config/kdeglobals').write_text((ROOT / f'themes/color-schemes/SequoiaEleven{variant}Solid.colors').read_text())
     env.update(QT_QPA_PLATFORM='offscreen', QT_QPA_PLATFORMTHEME='kde', QT_STYLE_OVERRIDE='Fusion',
-               LD_PRELOAD=str(helper), SEQUOIA_KCALC_VERIFY=str(output), LC_ALL='C.UTF-8')
-    result = subprocess.run(['dbus-run-session', '--', str(args.binary.resolve())], env=env, capture_output=True, text=True, timeout=45)
-    finished_ms = time.time() * 1000
-    closing = re.search(r'CLOSING: (\d+)', result.stderr)
+               SEQUOIA_KCALC_VERIFY=str(output), LC_ALL='C.UTF-8')
+    # D-Bus services started for notifications must not run the calculator probe.
+    env.pop('LD_PRELOAD', None)
+    # Detached Plasma helpers can hold a pipe open after KCalc exits.
+    with (base / 'session.log').open('w+') as log:
+        result = subprocess.run(['dbus-run-session', '--', 'env', 'LD_PRELOAD=' + str(helper),
+                                 str(args.binary.resolve())], env=env, stdout=log, stderr=log, timeout=45)
+        finished_ms = time.time() * 1000
+        log.seek(0)
+        output_text = log.read()
+    closing = re.search(r'CLOSING: (\d+)', output_text)
     assert closing, 'Missing normal-close marker'
     exit_ms = finished_ms - int(closing.group(1))
     assert 0 <= exit_ms < 2000, f'Slow normal exit: {exit_ms:.0f} ms'
     print(f'PASS: normal exit and process teardown in {exit_ms:.0f} ms')
-    (output / 'verification.log').write_text(result.stdout + result.stderr + f'EXIT: {exit_ms:.0f} ms\n')
-    print(result.stderr[-3000:])
-    assert result.returncode == 0 and 'PASS:' in result.stderr
+    (output / 'verification.log').write_text(output_text + f'EXIT: {exit_ms:.0f} ms\n')
+    print(output_text[-3000:])
+    assert result.returncode == 0 and 'PASS:' in output_text and 'FAIL:' not in output_text
 
 with tempfile.TemporaryDirectory(prefix='kcalc-install-test-') as temp:
     base = Path(temp); data = base / 'user data'; bins = base / 'user bin'; bins.mkdir()

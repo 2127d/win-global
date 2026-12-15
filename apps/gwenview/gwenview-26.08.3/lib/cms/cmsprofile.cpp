@@ -36,6 +36,7 @@ extern "C" {
 
 // Qt
 #include <QBuffer>
+#include <QGuiApplication>
 
 // lcms
 #include <lcms2.h>
@@ -48,7 +49,6 @@ extern "C" {
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
 #include <fixx11h.h>
-#include <private/qtx11extras_p.h>
 #endif
 
 // local
@@ -231,10 +231,10 @@ Profile::Ptr Profile::getMonitorProfile()
     cmsHPROFILE hProfile = nullptr;
     // Get the profile from you config file if the user has set it.
     // if the user allows override through the atom, do this:
-#ifdef HAVE_X11
-    if (QX11Info::isPlatformX11() && GwenviewConfig::enableColorManagement()) {
-        // get the current screen...
-        int screen = -1;
+#if defined(HAVE_X11) && QT_CONFIG(xcb)
+    const auto *x11 = qGuiApp->nativeInterface<QNativeInterface::QX11Application>();
+    if (x11 && GwenviewConfig::enableColorManagement()) {
+        Display *display = x11->display();
 
         Atom type;
         int format;
@@ -242,10 +242,10 @@ Profile::Ptr Profile::getMonitorProfile()
         unsigned long bytes_after;
         quint8 *str;
 
-        static Atom icc_atom = XInternAtom(QX11Info::display(), "_ICC_PROFILE", True);
+        const Atom icc_atom = XInternAtom(display, "_ICC_PROFILE", True);
 
-        if (XGetWindowProperty(QX11Info::display(),
-                               QX11Info::appRootWindow(screen),
+        if (XGetWindowProperty(display,
+                               DefaultRootWindow(display),
                                icc_atom,
                                0,
                                INT_MAX,
@@ -257,7 +257,10 @@ Profile::Ptr Profile::getMonitorProfile()
                                &bytes_after,
                                (unsigned char **)&str)
             == Success) {
-            hProfile = cmsOpenProfileFromMem((void *)str, nitems);
+            if (str) {
+                hProfile = cmsOpenProfileFromMem(str, nitems);
+                XFree(str);
+            }
         }
     }
 #endif

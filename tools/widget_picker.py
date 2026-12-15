@@ -61,8 +61,11 @@ def desktop(text):
                 return desktop.x + referenceRect.x + Math.floor((referenceRect.width - width) / 2);
             }
             let result = desktop.x;''')
-        text = replace(text, 'y: desktop.y + (containment ? referenceRect.y : 0)',
-                   'y: desktop.y + (containment ? referenceRect.y : 0) + (centeredPicker ? Math.floor((referenceRect.height - height) / 2) : 0)')
+        # Plasma 6.8.4 qualifies containment with the desktop root.
+        y = 'y: desktop.y + (root.containment ? referenceRect.y : 0)'
+        if y not in text:
+            y = 'y: desktop.y + (containment ? referenceRect.y : 0)'
+        text = replace(text, y, y + ' + (centeredPicker ? Math.floor((referenceRect.height - height) / 2) : 0)')
     else:
         text = replace(text, '        type: PlasmaCore.Dialog.Dock', '''        Binding on x {
             when: sidePanel.centeredPicker

@@ -9,6 +9,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import sys
 
 from theme_files import Receipt
 
@@ -49,6 +50,7 @@ def main():
     if version not in settings_build.SETTINGS_VERSIONS:
         raise RuntimeError(f'Installed KDE version {version} is not supported by this fork.')
     binary = args.binary.resolve() if args.binary else settings_build.build(ROOT / '.staging/settings-build', args.sdk)
+    subprocess.run([sys.executable, ROOT / 'tools/check-runtime.py', '--public-qt', binary], check=True)
     env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QPA_PLATFORMTHEME='generic', QT_STYLE_OVERRIDE='Fusion')
     env.pop('LD_PRELOAD', None)
     result = subprocess.check_output([str(binary), '--version'], env=env, text=True, timeout=15)

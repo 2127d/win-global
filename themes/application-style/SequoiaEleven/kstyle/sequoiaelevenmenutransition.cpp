@@ -10,7 +10,7 @@
 #include <QScreen>
 #include <QWindow>
 #if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
-#include <private/qhighdpiscaling_p.h>
+#include "../../../../desktop/components/popups/waylandscale.h"
 #endif
 
 namespace SequoiaEleven {
@@ -68,7 +68,7 @@ static void positionSubmenu(QMenu *menu, bool initialShow = false)
                                    QSize(parent.width() + 2 * Metrics::Menu_SubmenuGap, 1));
                 const bool rightSide = targetX + menu->width() / 2 >= parent.center().x();
                 const Qt::Edges side = rightSide ? Qt::RightEdge : Qt::LeftEdge;
-                handle->setProperty("_q_waylandPopupAnchorRect", QHighDpi::toNativeLocalPosition(anchor, transient));
+                handle->setProperty("_q_waylandPopupAnchorRect", SequoiaPopup::surfaceRect(anchor, transient));
                 handle->setProperty("_q_waylandPopupAnchor", QVariant::fromValue(Qt::Edges(Qt::TopEdge | side)));
                 handle->setProperty("_q_waylandPopupGravity", QVariant::fromValue(Qt::Edges(Qt::BottomEdge | side)));
                 handle->setProperty("_q_waylandPopupConstraintAdjustment", 1u | 2u | 4u | 8u);

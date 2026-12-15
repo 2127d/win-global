@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import selectors
+import shutil
 import signal
 import subprocess
 import sys
@@ -15,7 +16,7 @@ import time
 CONFIG = Path(os.environ.get('XDG_CONFIG_HOME', Path.home() / '.config'))
 DATA = Path(os.environ.get('XDG_DATA_HOME', Path.home() / '.local/share'))
 STATE = Path(os.environ.get('XDG_STATE_HOME', Path.home() / '.local/state')) / 'sequoia-eleven/appearance-hub'
-QDBUS = '/usr/lib64/qt6/bin/qdbus'
+QDBUS = shutil.which('qdbus-qt6') or shutil.which('qdbus6') or 'qdbus'
 EFFECT = 'sequoia_liquid_glass_v6'
 
 
@@ -76,7 +77,9 @@ def plan(material, color_mode='current'):
     style = 'SequoiaElevenGlass' if material == 'glass' else 'SequoiaEleven'
     decoration = 'org.kde.sequoiaeleven.' + ('glass-adjustable' if material == 'glass' else material)
     theme = 'sequoia-eleven-' + ('glass-' if material == 'glass' else '') + mode
-    plugin = Path('/usr/lib64/qt6/plugins/org.kde.kdecoration3') / (decoration + '.so')
+    from PySide6.QtCore import QLibraryInfo
+    plugins = Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.PluginsPath))
+    plugin = plugins / 'org.kde.kdecoration3' / (decoration + '.so')
     if not plugin.is_file():
         raise RuntimeError(f'The Sequoia window decoration {decoration} is not installed.')
     if data_file(Path('plasma/desktoptheme') / theme / 'metadata.json') is None:

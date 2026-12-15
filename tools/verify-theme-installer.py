@@ -91,7 +91,15 @@ class ThemeTests(unittest.TestCase):
         installer.stage_user(self.stage, self.live, {'wallpaper'})
         incoming = payload_files(self.stage)
         self.assertIn('wallpapers/SequoiaEleven/metadata.json', incoming)
-        self.assertIn('plasma/wallpapers/org.sequoia.eleven.live/contents/shaders/blue-hour.frag.qsb', incoming)
+        package = 'plasma/wallpapers/org.sequoia.eleven.live/contents/'
+        for name in ('shaders/blue-hour.frag.qsb', 'ui/config.qml', 'ui/main.qml', 'ui/BlueHour.qml',
+                     'ui/Palettes.js', 'config/main.xml'):
+            self.assertIn(package + name, incoming)
+        palettes = incoming[package + 'ui/Palettes.js'].read_text()
+        for color in ('blue', 'violet', 'rose', 'amber', 'emerald', 'teal', 'graphite'):
+            self.assertIn(f'id: "{color}"', palettes)
+        for key in ('ColorPalette', 'DarkMode', 'Animate', 'Speed', 'Intensity', 'ShowTitle'):
+            self.assertIn(f'name="{key}"', incoming[package + 'config/main.xml'].read_text())
         self.assertTrue(all(installer.component_for(name) == 'wallpaper'
                             and installer.user_allowed(name) for name in incoming))
         for mode in ('images', 'images_dark'):

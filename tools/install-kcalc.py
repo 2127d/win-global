@@ -9,6 +9,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import sys
 from theme_files import Receipt
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,10 +45,10 @@ def main():
         receipt.uninstall(force=args.force)
         print('Removed the KCalc override and restored the previous launcher.')
         return
-    if builder.installed_version() != builder.VERSION:
-        raise RuntimeError('Installed KCalc differs from this source version.')
+    version = builder.supported_version()
     binary = args.build_dir.resolve() / 'bin/kcalc'
     if not args.skip_build: binary = builder.build(args.build_dir.resolve(), args.sdk)
+    subprocess.run([sys.executable, ROOT / 'tools/check-runtime.py', '--public-qt', binary], check=True)
     digest = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
     with tempfile.TemporaryDirectory(prefix='sequoia-kcalc-install-') as temp:
         stage = Path(temp)
@@ -55,7 +56,7 @@ def main():
         (stage / launcher).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(binary, stage / target / 'kcalc')
         (stage / target / 'build.json').write_text(json.dumps({
-            'version': builder.VERSION,
+            'version': version,
             'upstream_sha256': digest(Path('/usr/bin/kcalc')),
             'binary_sha256': digest(binary),
         }, indent=2) + '\n')
@@ -77,7 +78,7 @@ def main():
         env['XDG_CONFIG_HOME'] = str(stage / 'config')
         env['DBUS_SESSION_BUS_ADDRESS'] = 'unix:path=/nonexistent-kcalc-version-check'
         result = subprocess.check_output([str(stage / target / 'kcalc'), '--version'], env=env, text=True, timeout=15)
-        if result.strip().split()[-1] != builder.VERSION: raise RuntimeError('Unexpected built version.')
+        if result.strip().split()[-1] != version: raise RuntimeError('Unexpected built version.')
         receipt.install(stage, force=args.force)
     print(f'Installed: {root / launcher}. Close and reopen KCalc to use the new interface.')
 

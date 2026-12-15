@@ -36,11 +36,14 @@ DETAILS = {
     'icons': ('Install the Sequoia Tahoe icon family for KDE. Native and Flatpak GTK applications use Adwaita, '
               'including GTK 3 apps. Automatic KDE-to-GTK appearance syncing is disabled; uninstalling Icons restores it.\n\n'
               'Choose Sequoia Tahoe in System Settings → Icons, then reopen applications.'),
-    'wallpaper': ('Install Sequoia Eleven — Blue Hour, with breathing blue light, glass lettering, '
-                  'and matching light/dark still images.\n\n'
-                  'Choose Sequoia Eleven — Blue Hour as the wallpaper type in Desktop and Wallpaper settings. '
-                  'Its settings control dark appearance, animation, speed, intensity, and the title. '
-                  'Choose Blue Hour (Still) under Image for automatic light/dark switching.'),
+    'appearance-hub': ('Install Appearance Hub (BETA) alongside KDE System Settings. The separate launcher leaves your '
+                       'default settings app in place. The Settings makeover is optional.\n\n'
+                       'Pin settings, review updates and customize desktop themes. Use Global Theme for the full Sequoia look. '
+                       'This beta may change as Plasma evolves. Open Appearance Hub (BETA) from the application menu.'),
+    'wallpaper': ('Install the full Blue Hour Plasma wallpaper plugin. Choose Blue Hour, Violet, Rose, Amber, '
+                  'Emerald, Teal or Graphite in light or dark. Preview colors and adjust animation, speed, intensity and title visibility.\n\n'
+                  'In Desktop and Wallpaper, select Sequoia Eleven — Blue Hour as the wallpaper type. '
+                  'For automatic light and dark stills, select Blue Hour (Still) under Image.'),
     'fonts': ('Install the bundled Adwaita Sans and Nunito font families for your account.\n\n'
               'Choose your preferred font in System Settings → Fonts. Applications may need to be reopened to see new fonts.'),
     'widgets': ('Install the custom tray, trash, animated task manager, Start Menu, Folder Stack, Dock Separator, '
@@ -125,6 +128,10 @@ class InstallerWindow(QMainWindow):
         self.back = QPushButton('Back')
         self.back.clicked.connect(self.go_back)
         footer.addWidget(self.back)
+        self.repair = QPushButton('Repair installation…')
+        self.repair.setToolTip('Check installed components and rebuild selected items')
+        self.repair.clicked.connect(self.open_repair)
+        footer.addWidget(self.repair)
         footer.addStretch()
         self.report = QPushButton('Report bug')
         self.report.clicked.connect(self.report_bug)
@@ -147,6 +154,12 @@ class InstallerWindow(QMainWindow):
         layout.addWidget(label(subtitle))
         self.pages.addWidget(widget)
         return layout
+
+    def open_repair(self):
+        from repair_gui import RepairDialog
+        dialog = RepairDialog(self.distro(), self)
+        dialog.exec()
+        dialog.deleteLater()
 
     def make_distro_page(self):
         layout = self.page('Which distribution do you use?',
@@ -283,6 +296,8 @@ class InstallerWindow(QMainWindow):
         matches = bool(distro and distro == self.detected)
         self.distro_note.setText('' if matches else 'Choose the distribution detected on this computer. '
                                 f'Detected: {DISTROS.get(self.detected, self.detected or "unknown")}.')
+        self.repair.setVisible(page == 0)
+        self.repair.setEnabled(matches and not running)
         self.back.setVisible(page > 0)
         self.back.setEnabled(not running)
         self.report.setVisible(page > 0)
@@ -314,7 +329,7 @@ class InstallerWindow(QMainWindow):
             packages = packages_for(distro, components, apps) if distro in DISTROS else []
             text += '\n\nDependencies (only missing packages are installed):\n' + (', '.join(packages) or 'None')
             text += '\n\nAdministrator permission is requested only when needed.'
-            if step.key != 'capture-fix':
+            if step.key not in ('capture-fix', 'appearance-hub'):
                 text += ' The desktop shell restarts after this page installs.'
             widgets = self.step_widgets[step.key]
             widgets['details'].setPlainText(text)
@@ -433,6 +448,7 @@ class InstallerWindow(QMainWindow):
                         'Installed with ' + step.title + '. See that page’s log for details.')
             widgets['log'].appendPlainText('\nInstallation complete. Choose Next to continue.'
                 + (' Reboot to load the login screen.' if step.key == 'login' else '')
+                + (' Open “Appearance Hub (BETA)” from the application menu.' if step.key == 'appearance-hub' else '')
                 + (' Open “System Settings (Sequoia Eleven)” from the application menu.' if step.key == 'settings' else ''))
         else:
             widgets['status'].setText('Installation failed — retry, report a bug, or skip this page')

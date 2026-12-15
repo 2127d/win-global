@@ -16,7 +16,9 @@ def command(data, stock, arguments):
     binary = target / 'systemsettings'
     try:
         manifest = json.loads((target / 'build.json').read_text())
-        valid = binary.is_file() and os.access(binary, os.X_OK) and manifest['upstream_sha256'] == hashlib.sha256(stock.read_bytes()).hexdigest()
+        valid = (binary.is_file() and os.access(binary, os.X_OK)
+                 and manifest['upstream_sha256'] == hashlib.sha256(stock.read_bytes()).hexdigest()
+                 and manifest['binary_sha256'] == hashlib.sha256(binary.read_bytes()).hexdigest())
     except (OSError, ValueError, KeyError):
         valid = False
     executable = binary if valid else stock

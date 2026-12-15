@@ -24,8 +24,9 @@ def build(build_dir, sdk=None):
     if version not in SETTINGS_VERSIONS:
         raise RuntimeError(f'System Settings {version} is unsupported. Expected {" or ".join(SETTINGS_VERSIONS)}.')
     # Rediscover dependencies: an earlier --sdk may point into expired /tmp data.
+    # Ship QML sources so Qt can cache them at runtime without private AOT imports.
     command = ['cmake', '--fresh', '-S', str(ROOT / f'apps/settings/systemsettings-v{VERSION}'), '-B', str(build_dir),
-               f'-DSEQUOIA_SETTINGS_VERSION={version}', '-G', 'Ninja', '-DBUILD_TESTING=OFF', '-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_INSTALL_PREFIX=/usr']
+               f'-DSEQUOIA_SETTINGS_VERSION={version}', '-G', 'Ninja', '-DBUILD_TESTING=OFF', '-DQT_QML_NO_CACHEGEN=ON', '-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_INSTALL_PREFIX=/usr']
     if sdk:
         command.append('-DCMAKE_PREFIX_PATH=' + str(sdk))
     subprocess.run(command, check=True)

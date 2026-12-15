@@ -102,6 +102,8 @@ file(GLOB ICONS_SRCS "${CMAKE_CURRENT_SOURCE_DIR}/../icons/*-apps-gwenview.png")
 ecm_add_app_icon(gwenview_SRCS ICONS ${ICONS_SRCS})
 
 add_executable(gwenview ${gwenview_SRCS})
+get_filename_component(SEQUOIA_POPUPS "${CMAKE_CURRENT_SOURCE_DIR}/../../../../desktop/components/popups" ABSOLUTE)
+target_include_directories(gwenview PRIVATE "${SEQUOIA_POPUPS}")
 
 target_link_libraries(gwenview
     KF6::KCMUtils
