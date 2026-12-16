@@ -16,7 +16,9 @@ from widget_payload import module, NAMES
 ROOT = Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--folder',type=Path)
-parser.add_argument('--islands', type=Path, metavar='PACKAGE',
+cases = parser.add_mutually_exclusive_group()
+cases.add_argument('--levels', choices=['Light','Dark'], help='Check volume and brightness in the private Plasma OSD')
+cases.add_argument('--islands', type=Path, metavar='PACKAGE',
                     help='Test a Panel Islands .plasmoid against the shared Control Center popup')
 parser.add_argument('--glass-build', type=Path, help='Require independent refraction with this KWin Liquid Glass build')
 parser.add_argument('--applets', default='volume,notifications,clipboard',
@@ -42,6 +44,7 @@ if args.child:
         output=(base/'shell.log').read_text()
         print(output[-14000:],flush=True)
         marker = 'PASS: panel islands' if args.islands else 'PASS: repeated single-click'
+        if args.levels: marker = 'PASS: level OSD'
         if result or marker not in output: raise SystemExit(1)
     finally:
         for p in (shell,compositor):
@@ -101,8 +104,14 @@ with tempfile.TemporaryDirectory(prefix='sequoia-tray-popup-',ignore_cleanup_err
         + extra)
     (base/'config/plasmashellrc').write_text('[PlasmaViews][Panel 1]\nlengthMode=0\n[PlasmaViews][Panel 1][Defaults]\nthickness=40\n')
     (base/'config/kdeglobals').write_text('[KDE]\nwidgetStyle=Breeze\n[Icons]\nTheme=breeze\n')
+    if args.levels:
+        colors=(ROOT/f'themes/color-schemes/SequoiaEleven{args.levels}Solid.colors').read_text()
+        (base/'config/kdeglobals').write_text(colors+'\n[Icons]\nTheme=breeze\n')
+        (base/'config/plasmarc').write_text(f'[Theme]\nname=sequoia-eleven-{args.levels.lower()}\n')
     flags=shlex.split(subprocess.check_output(['pkg-config','--cflags','--libs','Qt6Quick','Qt6Widgets','Qt6Test','Qt6DBus'],text=True))
-    subprocess.run(['c++','-std=c++17','-shared','-fPIC',str(ROOT/'tools'/('verify-panel-islands.cpp' if args.islands else 'verify-tray-popups.cpp')),'-o',str(base/'probe.so'),*flags],check=True)
+    probe = 'verify-panel-islands.cpp' if args.islands else 'verify-tray-popups.cpp'
+    if args.levels: probe = 'verify-level-osd.cpp'
+    subprocess.run(['c++','-std=c++17','-shared','-fPIC',str(ROOT/'tools'/probe),'-o',str(base/'probe.so'),*flags],check=True)
     shutil.copy2('/usr/share/dbus-1/services/org.kde.ActivityManager.service',base/'services')
     bus=base/'bus.conf'
     bus.write_text('<busconfig><type>session</type><listen>unix:tmpdir='+str(base)+'</listen><servicedir>'+str(base/'services')+'</servicedir><policy context="default"><allow send_destination="*"/><allow receive_sender="*"/><allow own="*"/></policy></busconfig>')
@@ -115,14 +124,15 @@ with tempfile.TemporaryDirectory(prefix='sequoia-tray-popup-',ignore_cleanup_err
         SEQUOIA_TEST_APPLETS=enabled)
     if args.glass_build:
         plugins = args.glass_build.resolve() / 'lib'
-        if not args.islands or not (plugins / 'kwin/effects/plugins/sequoia_liquid_glass_v6.so').is_file():
-            parser.error('--glass-build requires --islands and a built Sequoia Liquid Glass effect')
+        if not (args.islands or args.levels) or not (plugins / 'kwin/effects/plugins/sequoia_liquid_glass_v6.so').is_file():
+            parser.error('--glass-build requires --islands or --levels and a built Sequoia Liquid Glass effect')
         env['QT_PLUGIN_PATH'] = str(plugins) + os.pathsep + env['QT_PLUGIN_PATH']
         env['SEQUOIA_TEST_LENSES'] = '1'
     for key in ('DISPLAY','WAYLAND_DISPLAY','LD_PRELOAD'): env.pop(key,None)
     log=ROOT/'.staging'/('panel-islands-test.log' if args.islands else 'tray-popup-test.log')
     log.parent.mkdir(exist_ok=True)
     options=['--islands',str(args.islands)] if args.islands else []
+    if args.levels: options=['--levels',args.levels]
     with log.open('w') as output:
         proc=subprocess.Popen(['dbus-run-session','--config-file='+str(bus),'--',sys.executable,str(Path(__file__).resolve()),'--child',str(base),*options],env=env,stdout=output,stderr=output,start_new_session=True)
         try: result=proc.wait(timeout=90)

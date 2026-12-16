@@ -62,6 +62,26 @@ Item {
                 }
             }
         }
+        function test_level_grip_keeps_input_geometry() {
+            for (const name of ["volumeSlider", "brightnessSlider:display-1"]) {
+                const slider = find(name);
+                reveal(slider);
+                compare(findChild(slider, "levelTrack").height, 7);
+                verify(slider.height >= 30);
+                const grip = slider.handle;
+                compare(grip.width, 24);
+                compare(grip.height, 18);
+                const x = Math.round(grip.x + grip.width / 2), y = Math.round(slider.height / 2);
+                mousePress(slider, x, y);
+                tryCompare(slider, "lens", 1);
+                compare(grip.width, 24);
+                compare(grip.height, 18);
+                mouseMove(slider, slider.width - 1, y);
+                mouseRelease(slider, slider.width - 1, y);
+                tryCompare(slider, "lens", 0);
+                compare(slider.position, 1);
+            }
+        }
         function test_controls_and_long_press() {
             for (const pair of [["Wi-FiToggle","wifiEnabled"],["BluetoothToggle","bluetoothEnabled"],["Do Not DisturbToggle","dndEnabled"],["MicrophoneToggle","microphoneMuted"],["muteButton","muted"],["playPauseButton","playing"]]) {
                 const before = preview.fixture[pair[1]];

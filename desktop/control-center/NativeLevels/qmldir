@@ -1,0 +1,2 @@
+module Sequoia.Tray.NativeLevels
+plugin sequoialevels

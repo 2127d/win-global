@@ -599,6 +599,17 @@ int ResilientGlassEffect::sidebarLensCount() const
     return total;
 }
 
+int ResilientGlassEffect::levelLensCount() const
+{
+    int total = 0;
+    for (const auto &[window, data] : m_windows) {
+        if (window->window()->captionNormal() == QStringLiteral("Sequoia Level OSD")) {
+            total += data.islands.size();
+        }
+    }
+    return total;
+}
+
 // Panel Islands supplies a union of disjoint, rounded rectangles. RegionF
 // stores them as horizontal bands ordered by y, then x. Each rounded card
 // has one span per band, overlapping its own span in the preceding band.
@@ -677,8 +688,10 @@ void ResilientGlassEffect::blur(const RenderTarget &renderTarget, const RenderVi
     const bool frameless = m_islandShaderReady && !w->decoration() && w->window()->borderRadius().isNull();
     const bool tray = frameless && w->window()->captionNormal() == QStringLiteral("Sequoia Control Center");
     const bool sidebar = frameless && w->window()->captionNormal() == QStringLiteral("Sequoia Clock Sidebar");
-    const bool islandMode = tray || sidebar;
-    blurInfo.updateIslandShadow(tray ? w->windowItem()->shadowItem() : nullptr);
+    const bool levelOsd = frameless && w->isOnScreenDisplay()
+        && w->window()->captionNormal() == QStringLiteral("Sequoia Level OSD");
+    const bool islandMode = tray || sidebar || levelOsd;
+    blurInfo.updateIslandShadow((tray || levelOsd) ? w->windowItem()->shadowItem() : nullptr);
     if (islandMode && blurInfo.islandMask != localMask) {
         blurInfo.islandMask = localMask;
         blurInfo.islands = splitIslands(localMask);

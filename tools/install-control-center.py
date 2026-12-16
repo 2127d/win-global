@@ -26,7 +26,7 @@ from control_center_power import style_power
 from control_center_clipboard import style_clipboard
 from control_center_network import style_network
 from control_center_search import style_search_fields
-from control_center_menus import style_menu_lifetimes, build_menu_helper
+from control_center_menus import style_menu_lifetimes, build_menu_helper, build_qml_helper
 from control_center_weather import style_weather
 from control_center_contacts import style_contacts
 from control_center_dock import style_dock
@@ -348,6 +348,9 @@ def build(destination):
         shutil.copy2(source, tray / source.name)
 
     shutil.copytree(SOURCE / 'SequoiaPopup', tray / 'SequoiaPopup')
+    shutil.copytree(SOURCE / 'NativeLevels', tray / 'NativeLevels')
+    build_qml_helper(tray / 'NativeLevels', 'sequoialevels',
+                     ['-I/usr/include/KF6/KWindowSystem', '-lKF6WindowSystem'])
 
     path = tray / 'main.xml'
     text = replace(path.read_text(), '  </group>', '''    <entry name="quickSettingsLayout" type="String">
@@ -417,6 +420,12 @@ def build(destination):
     path.write_text(text)
     path = tray / 'main.qml'
     text = replace(path.read_text(), 'visible: root.hiddenLayout.itemCount > 0', 'visible: true // The control center is useful even with no hidden icons.')
+    text = replace(text, 'import QtQuick\n', 'import QtQuick\nimport "NativeLevels" as Levels\n')
+    text = replace(text, 'ContainmentItem {\n    id: root', '''ContainmentItem {
+    id: root
+    property QtObject sequoiaLevelOsd: Levels.LevelOsd {
+        delegate: Component { LevelPill {} }
+    }''')
     path.write_text(text)
     path = tray / 'ExpanderArrow.qml'
     text = path.read_text().replace('i18n("Show hidden icons")', 'i18n("Control Center")').replace('i18n("Show all the items in the system tray in a popup")', 'i18n("Open Control Center")')

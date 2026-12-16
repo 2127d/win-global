@@ -10,7 +10,10 @@ from PySide6.QtCore import QLibraryInfo
 
 
 def build_menu_helper(details):
-    directory = details / "NativeMenus"
+    build_qml_helper(details / "NativeMenus", "sequoiatraymenus")
+
+
+def build_qml_helper(directory, name, extra_flags=()):
     flags = shlex.split(subprocess.check_output(["pkg-config", "--cflags", "--libs",
         "Qt6Quick", "Qt6Qml", "Qt6Widgets"], text=True))
     with tempfile.TemporaryDirectory(prefix="sequoia-menu-build-") as temporary:
@@ -19,7 +22,7 @@ def build_menu_helper(details):
             "-o", temporary + "/plugin.moc"], check=True)
         subprocess.run(["c++", "-std=c++17", "-shared", "-fPIC",
             str(directory / "plugin.cpp"), "-I" + temporary, "-o",
-            str(directory / "libsequoiatraymenus.so"), *flags], check=True)
+            str(directory / f"lib{name}.so"), *flags, *extra_flags], check=True)
 
 
 def style_menu_lifetimes(destination):

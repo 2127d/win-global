@@ -86,9 +86,8 @@ ControlGlassSurface {
                                 required property int maxBrightness
                                 Layout.fillWidth: true
                                 spacing: 6
-                                Kirigami.Icon { source: "brightness-high-symbolic"; isMask: true; color: Kirigami.Theme.textColor; implicitWidth: 18; implicitHeight: 18 }
+                                Kirigami.Icon { source: "brightness-low-symbolic"; isMask: true; color: Kirigami.Theme.textColor; implicitWidth: 16; implicitHeight: 16 }
                                 ControlSlider {
-                                    islandGlass: displayCard.islandGlass
                                     objectName: "brightnessSlider:" + parent.displayName
                                     Layout.fillWidth: true
                                     from: 1; to: Math.max(1, parent.maxBrightness)
@@ -97,6 +96,11 @@ ControlGlassSurface {
                                     Accessible.name: qsTr("Brightness: %1").arg(parent.label)
                                     onMoved: content.controller.backend.setBrightness(parent.displayName, value)
                                     PC.ToolTip { text: parent.Accessible.name }
+                                }
+                                Kirigami.Icon {
+                                    source: "brightness-high-symbolic"
+                                    implicitWidth: 18; implicitHeight: 18
+                                    isMask: true; color: Kirigami.Theme.textColor
                                 }
                                 PC.Label { text: Math.round(100 * parent.brightness / Math.max(1, parent.maxBrightness)) + "%"; Layout.minimumWidth: 34; horizontalAlignment: Text.AlignRight; color: Kirigami.Theme.disabledTextColor }
                             }
@@ -168,16 +172,12 @@ ControlGlassSurface {
                         }
                         RowLayout {
                             spacing: 4
-                            IconButton {
-                                objectName: "muteButton"
-                                text: content.controller.backend.muted ? qsTr("Unmute speakers") : qsTr("Mute speakers")
-                                icon.name: VolumeIcon.forVolume(content.controller.backend.volume, content.controller.backend.muted)
-                                iconTint: VolumeIcon.color(content.controller.backend.volume, content.controller.backend.muted, Kirigami.Theme.textColor)
-                                enabled: content.controller.backend.volumeAvailable
-                                onClicked: content.controller.backend.toggleMute()
+                            Kirigami.Icon {
+                                source: "audio-volume-low"
+                                implicitWidth: 16; implicitHeight: 16
+                                isMask: true; color: Kirigami.Theme.textColor
                             }
                             ControlSlider {
-                                islandGlass: card.islandGlass
                                 objectName: "volumeSlider"
                                 implicitHeight: 30
                                 Layout.fillWidth: true
@@ -185,6 +185,14 @@ ControlGlassSurface {
                                 value: content.controller.backend.volume
                                 Accessible.name: qsTr("Volume")
                                 onMoved: content.controller.backend.setVolume(value)
+                            }
+                            IconButton {
+                                objectName: "muteButton"
+                                text: content.controller.backend.muted ? qsTr("Unmute speakers") : qsTr("Mute speakers")
+                                icon.name: VolumeIcon.forVolume(content.controller.backend.volume, content.controller.backend.muted)
+                                iconTint: VolumeIcon.color(content.controller.backend.volume, content.controller.backend.muted, Kirigami.Theme.textColor)
+                                enabled: content.controller.backend.volumeAvailable
+                                onClicked: content.controller.backend.toggleMute()
                             }
                         }
                     }

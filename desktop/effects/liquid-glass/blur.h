@@ -59,6 +59,7 @@ class ResilientGlassEffect : public KWin::Effect
     Q_OBJECT
     Q_PROPERTY(int islandLensCount READ islandLensCount)
     Q_PROPERTY(int sidebarLensCount READ sidebarLensCount)
+    Q_PROPERTY(int levelLensCount READ levelLensCount)
     Q_PROPERTY(bool islandShaderReady MEMBER m_islandShaderReady CONSTANT)
 
 public:
@@ -67,6 +68,7 @@ public:
 
     int islandLensCount() const;
     int sidebarLensCount() const;
+    int levelLensCount() const;
     static bool supported();
     static bool enabledByDefault();
 
