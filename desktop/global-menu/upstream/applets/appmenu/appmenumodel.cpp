@@ -33,6 +33,14 @@ public:
     }
 
 protected:
+    // Imported submenus can be created lazily, after the root popup opens.
+    QMenu *createMenu(QWidget *parent) override
+    {
+        auto *menu = DBusMenuImporter::createMenu(parent);
+        menu->setProperty("sequoiaGlobalMenu", true);
+        return menu;
+    }
+
     QIcon iconForName(const QString &name) override
     {
         return QIcon::fromTheme(name);

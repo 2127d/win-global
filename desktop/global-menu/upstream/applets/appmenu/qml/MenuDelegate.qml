@@ -7,7 +7,6 @@
 import QtQuick
 import QtQuick.Controls
 
-import org.kde.ksvg as KSvg
 import org.kde.plasma.components as PC3
 import org.kde.kirigami as Kirigami
 
@@ -35,39 +34,32 @@ AbstractButton {
     // other "outside of the menu" click event.
     onPressed: activated()
 
-    enum State {
-        Rest,
-        Hover,
-        Down
-    }
-
-    property int menuState: {
-        // can't trust hovered state while QMenu is grabbing mouse pointer.
-        if (down) {
-            return MenuDelegate.State.Down;
-        } else if (hovered && !menuIsOpen) {
-            return MenuDelegate.State.Hover;
-        }
-        return MenuDelegate.State.Rest;
-    }
+    // The open menu owns the grab. Use only the current index until it
+    // closes, even if a stale hover survives the press.
+    readonly property bool highlightVisible: down || (hovered && !menuIsOpen)
 
     Kirigami.MnemonicData.controlType: Kirigami.MnemonicData.SecondaryControl
     Kirigami.MnemonicData.label: text
 
-    topPadding: rest.margins.top
-    leftPadding: rest.margins.left
-    rightPadding: rest.margins.right
-    bottomPadding: rest.margins.bottom
+    // Keep the entire delegate clickable up to the screen edge. Inset
+    // only the paint, with identical metrics in every pointer state.
+    topPadding: 3
+    bottomPadding: 3
+    leftPadding: Kirigami.Units.smallSpacing * 2 + 2
+    rightPadding: leftPadding
 
     Accessible.description: i18nc("@info:usagetip", "Open a menu")
 
-    background: KSvg.FrameSvgItem {
-        id: rest
-        imagePath: "widgets/menubaritem"
-        prefix: switch (controlRoot.menuState) {
-            case MenuDelegate.State.Down: return "pressed";
-            case MenuDelegate.State.Hover: return "hover";
-            case MenuDelegate.State.Rest: return "normal";
+    background: Item {
+        Rectangle {
+            objectName: "globalMenuHighlight"
+            anchors.centerIn: parent
+            width: Math.max(0, parent.width - 2)
+            height: Math.max(0, Math.min(parent.height - 4, controlRoot.implicitContentHeight + 8))
+            radius: height / 2
+            antialiasing: true
+            visible: controlRoot.highlightVisible
+            color: Qt.alpha(Kirigami.Theme.textColor, controlRoot.down ? 0.17 : 0.10)
         }
     }
 
@@ -76,6 +68,7 @@ AbstractButton {
         textFormat: Text.StyledText
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
-        color: controlRoot.menuState === MenuDelegate.State.Rest ? Kirigami.Theme.textColor : Kirigami.Theme.highlightedTextColor
+        horizontalAlignment: Text.AlignHCenter
+        color: Kirigami.Theme.textColor
     }
 }

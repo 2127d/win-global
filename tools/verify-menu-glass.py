@@ -12,7 +12,7 @@ with tempfile.TemporaryDirectory(prefix='sequoia-menu-glass-') as temporary:
     os.environ['XDG_CONFIG_HOME'] = temporary
     from PySide6.QtCore import QRect, Qt
     from PySide6.QtGui import QColor, QImage, QPainter, QPalette
-    from PySide6.QtWidgets import QApplication, QStyle, QStyleFactory, QStyleOptionMenuItem
+    from PySide6.QtWidgets import QApplication, QMenu, QStyle, QStyleFactory, QStyleOptionMenuItem
     app = QApplication([])
     app.addLibraryPath(str(ROOT / '.staging/desktop/usr/lib64/qt6/plugins'))
     for name in ('SequoiaEleven', 'SequoiaElevenGlass'):
@@ -24,11 +24,11 @@ with tempfile.TemporaryDirectory(prefix='sequoia-menu-glass-') as temporary:
             option.menuItemType = QStyleOptionMenuItem.Normal
             option.state = QStyle.State_Enabled | QStyle.State_Selected
             option.palette.setColor(QPalette.Window, QColor('#252629' if dark else '#f2f3f5'))
-            def render():
+            def render(widget=None):
                 image = QImage(240, 36, QImage.Format_ARGB32_Premultiplied)
                 image.fill(Qt.transparent)
                 painter = QPainter(image)
-                style.drawControl(QStyle.CE_MenuItem, option, painter)
+                style.drawControl(QStyle.CE_MenuItem, option, painter, widget)
                 painter.end()
                 return image
             for accent in ('#df3040', '#3060df'):
@@ -41,6 +41,24 @@ with tempfile.TemporaryDirectory(prefix='sequoia-menu-glass-') as temporary:
                 assert image.pixelColor(0, 0).alpha() == 0, 'Glass escapes rounded bounds'
             option.state = QStyle.State_Selected
             assert render().pixelColor(120, 18).alpha() == 0, 'Disabled row gets a highlight'
+            # Only the panel menu has a high-contrast eight-pixel corner. The
+            # same painter must preserve the glass pill on other Plasma menus.
+            menu = QMenu()
+            menu.resize(240, 52)
+            menu.setProperty('sequoiaPlasmaGlassMenu', True)
+            option.state = QStyle.State_Enabled | QStyle.State_Selected
+            option.rect = QRect(0, 8, 240, 28)
+            option.palette.setColor(QPalette.Highlight, QColor('#8db3ff'))
+            ordinary = render(menu)
+            menu.setProperty('sequoiaGlobalMenu', True)
+            panel = render(menu)
+            assert panel.pixelColor(9, 9).alpha() < 10, 'Missing rounded corner'
+            assert panel.pixelColor(11, 10).alpha() < 100, 'Panel row corners are too square'
+            assert panel.pixelColor(12, 11).alpha() > 230, 'Panel row is too round'
+            assert ordinary.pixelColor(12, 11).alpha() < 64, 'Other menu lost its pill'
+            assert panel.pixelColor(120, 20).blue() > panel.pixelColor(120, 20).red()
+            option.state = QStyle.State_Selected
+            assert render(menu).pixelColor(120, 20).alpha() == 0, 'Disabled global row selected'
     fixture = Path(temporary) / 'tst_glass.qml'
     fixture.write_text('''import QtQuick
 import QtTest

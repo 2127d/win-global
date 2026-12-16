@@ -4860,6 +4860,11 @@ bool Style::drawPanelMenuPrimitive(const QStyleOption *option, QPainter *painter
     // auto background( _helper->frameBackgroundColor( palette ) );
     auto background(palette.color(QPalette::Window));
 
+    // The panel menu opens directly over the application's toolbar. Keep
+    // the toolbar labels from showing through the first rows during the fade.
+    if (widget && widget->property("sequoiaGlobalMenu").toBool())
+        background.setAlpha(qMax(218, background.alpha()));
+
     painter->save();
 
     if (hasAlpha) {
@@ -6106,7 +6111,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
 
     // copy rect and palette
     const auto &rect(option->rect);
-    const auto &palette(option->palette);
+    QPalette palette(option->palette);
 
     // deal with separators
     if (menuItemOption->menuItemType == QStyleOptionMenuItem::Separator) {
@@ -6134,7 +6139,21 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
     const bool selected(enabled && (state & State_Selected));
     const bool sunken(enabled && (state & (State_On | State_Sunken)));
     const bool reverseLayout(option->direction == Qt::RightToLeft);
-    const bool useStrongFocus(false);
+    // Only the panel's imported application menus use a compact accent
+    // selection. Desktop context menus and in-app menus keep their material.
+    const bool useStrongFocus = (selected || sunken) && widget && widget->property("sequoiaGlobalMenu").toBool();
+    if (useStrongFocus) {
+        QColor accent = palette.color(QPalette::Highlight);
+        accent.setAlpha(255);
+        // Keep the desktop hue. Recover saturation in pastel accents before
+        // adjusting contrast so a light blue selection doesn't turn gray.
+        if (accent.hsvSaturationF() > 0.20 && accent.hsvSaturationF() < 0.80)
+            accent = QColor::fromHsvF(accent.hsvHueF(), 0.80, accent.valueF());
+        for (int i = 0; i < 20 && KColorUtils::contrastRatio(accent, Qt::white) < 4.5; ++i)
+            accent = accent.darker(106);
+        palette.setColor(QPalette::Highlight, accent);
+        palette.setColor(QPalette::HighlightedText, Qt::white);
+    }
     const bool plasmaGlass = (selected || sunken) && widget && widget->property("sequoiaPlasmaGlassMenu").toBool();
 
     _animations->inputWidgetEngine().updateState(widget, AnimationHover, selected);
@@ -6157,7 +6176,11 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
             : rect;
         const int inset = 1;
         const QRect fill = selection.adjusted(inset, inset, -inset, -inset);
-        if (fill.isValid() && plasmaGlass) {
+        if (fill.isValid() && useStrongFocus) {
+            const qreal corner = qMin(8.0, fill.height() / 3.0);
+            painter->setBrush(palette.highlight());
+            painter->drawRoundedRect(QRectF(fill), corner, corner);
+        } else if (fill.isValid() && plasmaGlass) {
             paintPlasmaGlassPill(painter, fill, palette, sunken);
         } else if (fill.isValid()) {
             const bool dark = palette.color(QPalette::Window).lightnessF() < 0.5;
@@ -6209,7 +6232,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
         const QColor surface = palette.color(QPalette::Active, QPalette::Window);
         const QColor foreground = palette.color(QPalette::Active, QPalette::WindowText);
         const QColor track = menuItemOption->checked
-            ? palette.color(QPalette::Active, QPalette::Highlight)
+            ? (useStrongFocus ? palette.highlight().color().darker(148) : palette.color(QPalette::Active, QPalette::Highlight))
             : KColorUtils::mix(surface, foreground, 0.19);
         const QRectF toggleRect(checkBoxRect);
         painter->setBrush(track);
@@ -6257,8 +6280,6 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
         QIcon::Mode mode;
         if (selected && !useStrongFocus)
             mode = QIcon::Active;
-        else if (selected)
-            mode = QIcon::Selected;
         else if (enabled)
             mode = QIcon::Normal;
         else
@@ -6270,7 +6291,8 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
         QPixmap pixmap = _helper->coloredIcon(menuItemOption->icon, menuItemOption->palette, iconRect.size(), dpr, mode, iconState);
         // Match the reference's symbolic glyphs without recoloring photo or
         // color-preview icons supplied by an application.
-        if (!menuItemOption->icon.name().isEmpty()) {
+        // DBusMenu may export symbolic icons as nameless pixmaps.
+        if (useStrongFocus || !menuItemOption->icon.name().isEmpty()) {
             const QImage pixels = pixmap.toImage();
             int colored = 0, visible = 0, darkest = 255, lightest = 0;
             for (int y = 0; y < pixels.height(); ++y) for (int x = 0; x < pixels.width(); ++x) {
@@ -6282,7 +6304,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
             }
             if (visible > 0 && colored * 20 < visible && lightest - darkest < 40) {
                 QPainter tint(&pixmap); tint.setCompositionMode(QPainter::CompositionMode_SourceIn);
-                tint.fillRect(pixmap.rect(), palette.color(enabled ? QPalette::Active : QPalette::Disabled, QPalette::WindowText));
+                tint.fillRect(pixmap.rect(), useStrongFocus ? Qt::white : palette.color(enabled ? QPalette::Active : QPalette::Disabled, QPalette::WindowText));
             }
         }
         drawItemPixmap(painter, iconRect, Qt::AlignCenter, pixmap);
@@ -6336,7 +6358,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
         if (tabPosition >= 0) {
             // add a bit of transparency
             QColor c(palette.color(role));
-            c.setAlpha(100);
+            c.setAlpha(useStrongFocus ? 220 : 100);
             QPalette p;
             p.setColor(role, c);
 

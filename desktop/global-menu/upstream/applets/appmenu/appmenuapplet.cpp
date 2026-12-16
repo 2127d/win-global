@@ -203,6 +203,7 @@ void AppMenuApplet::trigger(QQuickItem *ctx, int idx)
         if (view() == FullView) {
             if (!m_currentMenu) {
                 m_currentMenu = new QMenu(qobject_cast<QWidget *>(actionMenu->parent()));
+                m_currentMenu->setProperty("sequoiaGlobalMenu", true);
                 connect(m_currentMenu, &QMenu::aboutToHide, this, &AppMenuApplet::onMenuAboutToHide, Qt::UniqueConnection);
             } else if (m_sourceMenu != actionMenu) {
                 // Exchange the category as one paint transaction. On Wayland

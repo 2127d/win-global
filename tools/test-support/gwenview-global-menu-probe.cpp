@@ -54,6 +54,17 @@ static void checkMenuSwitches()
     for (auto child : grid->childItems())
         if (child->isVisible() && child->property("buttonIndex").isValid()) buttons << child;
     require(buttons.size() >= 4, "global-menu categories available");
+    auto checkBar = [&](int index) {
+        for (auto *button : buttons) {
+            auto *pill = button->findChild<QQuickItem *>("globalMenuHighlight");
+            require(pill && pill->isVisible() == (button->property("buttonIndex").toInt() == index),
+                    "only the active category is highlighted");
+            if (!pill->isVisible()) continue;
+            const auto color = pill->property("color").value<QColor>();
+            require(pill->height() > 0 && qFuzzyCompare(2 * pill->property("radius").toReal(), pill->height())
+                    && color.alpha() > 0 && color.alpha() < 128, "translucent capsule in the panel");
+        }
+    };
     GwenviewMenuInput input;
     MenuPaintWatch watch;
     qApp->installEventFilter(&watch);
@@ -64,13 +75,21 @@ static void checkMenuSwitches()
         const int index = button->property("buttonIndex").toInt();
         const QPoint point = button->window()->mapToGlobal(button->mapToScene(QPointF(button->width()/2,button->height()/2)).toPoint());
         input.move(point, button->window()->devicePixelRatio());
-        if (!turn) { input.button(true); QTest::qWait(30); input.button(false); }
+        if (!turn) {
+            input.button(true);
+            QTest::qWait(30);
+            input.button(false);
+            if (qEnvironmentVariableIsSet("SEQUOIA_GLOBAL_MENU_CAPTURE"))
+                require(gwenviewCompositorCapture().save(qEnvironmentVariable("SEQUOIA_GWENVIEW_VERIFY") + QStringLiteral("/global-opening.png")), "capture first open");
+        }
         QTest::qWait(90);
         auto menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
         if (!menu || !menu->isVisible()) fprintf(stderr, "MISSING MENU: requested=%d current=%d button=%s\n", index,
             applet->property("currentIndex").toInt(), qPrintable(button->property("text").toString()));
         require(menu && menu->isVisible(), "global menu remains open during category hover");
         require(applet->property("currentIndex").toInt() == index, "hover selects requested global-menu category");
+        checkBar(index);
+        require(menu->property("sequoiaGlobalMenu").toBool(), "global menu row styling enabled");
         if (index == 3) require(menu->width() < sizes.value(2).width(), "Go shrinks back to its natural width after View");
         if (sizes.contains(index)) require(menu->size() == sizes.value(index), "category size stays stable across repeated switches");
         sizes.insert(index, menu->size());
@@ -78,8 +97,32 @@ static void checkMenuSwitches()
             static_cast<void *>(menu), static_cast<void *>(previous), menu->width(), menu->height(), qPrintable(menu->actions().value(0)->text()));
         if (turn < 4 && qEnvironmentVariableIsSet("SEQUOIA_GLOBAL_MENU_CAPTURE"))
             require(gwenviewCompositorCapture().save(qEnvironmentVariable("SEQUOIA_GWENVIEW_VERIFY") + QStringLiteral("/global-switch-%1.png").arg(turn)), "capture global-menu switch");
+        if (turn == 1) {
+            QAction *target = nullptr;
+            for (auto *action : menu->actions()) {
+                if (action->isVisible() && action->isEnabled() && !action->text().isEmpty() && !action->isSeparator() && !action->menu() && menu->actionGeometry(action).isValid()) {
+                    target = action;
+                    break;
+                }
+            }
+            require(target, "selectable global menu command");
+            const QRect bounds = menu->geometry();
+            const QRect row = menu->actionGeometry(target);
+            const QPoint center = menu->mapToGlobal(row.center());
+            input.move(center - QPoint(5, 0), menu->devicePixelRatioF());
+            QTest::qWait(30);
+            input.move(center, menu->devicePixelRatioF());
+            QTest::qWait(120);
+            require(menu->activeAction() == target, "pointer selects the hovered command");
+            require(menu->geometry() == bounds && menu->actionGeometry(target) == row, "selection keeps menu geometry stable");
+            checkBar(index);
+            if (qEnvironmentVariableIsSet("SEQUOIA_GLOBAL_MENU_CAPTURE"))
+                require(gwenviewCompositorCapture().save(qEnvironmentVariable("SEQUOIA_GWENVIEW_VERIFY") + QStringLiteral("/global-selection.png")), "capture selected row");
+        }
         previous = menu;
         QTest::qWait(180);
+        if (!turn && qEnvironmentVariableIsSet("SEQUOIA_GLOBAL_MENU_CAPTURE"))
+            require(gwenviewCompositorCapture().save(qEnvironmentVariable("SEQUOIA_GWENVIEW_VERIFY") + QStringLiteral("/global-open.png")), "capture settled menu");
     }
     for (int index : {0, 3}) {
         const int painted = watch.paints;
@@ -96,16 +139,19 @@ static void checkMenuSwitches()
     require(applet->property("currentIndex").toInt() == 2, "Right selects next category");
     menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
     require(menu, "next category is open");
+    checkBar(2);
     QTest::keyClick(menu, Qt::Key_Left); QTest::qWait(120);
     require(applet->property("currentIndex").toInt() == 1, "Left selects previous category");
     menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
     require(menu, "previous category is open");
+    checkBar(1);
     QTest::keyClick(menu, Qt::Key_Escape); QTest::qWait(100);
     require(!QApplication::activePopupWidget() && applet->property("currentIndex").toInt() == -1, "Escape clears popup and active category");
     input.button(true); QTest::qWait(30); input.button(false); QTest::qWait(120);
     require(QApplication::activePopupWidget(), "click reopens a dismissed global menu");
     input.move(QPoint(1400,900),1); input.button(true); QTest::qWait(30); input.button(false); QTest::qWait(120);
     require(!QApplication::activePopupWidget() && applet->property("currentIndex").toInt() == -1, "outside click dismisses menu");
+    checkBar(-1);
     fprintf(stderr, "VISIBLE MENU RESIZES: %d\n", watch.visibleResizes);
     require(watch.visibleResizes <= buttons.size() * 2 + 6, "category exchange avoids intermediate per-action popup resizes");
     QFile done(qEnvironmentVariable("XDG_RUNTIME_DIR") + "/global-menu-switches-done");

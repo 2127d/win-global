@@ -14,13 +14,23 @@ prevents the previous category's pixels being stretched into the new geometry.
 The existing popup and mouse grab remain active. Painting, material and submenu
 spacing continue to come from the shared application style.
 
+The panel draws a translucent capsule inside each button's hit area. While a
+menu is open, the active index owns the highlight, including during keyboard
+navigation. The applet marks the shared dropdown and imported submenus with
+`sequoiaGlobalMenu` so the Sequoia styles can use a compact accent selection
+without changing other Plasma menus. Rebuild the applet and both Sequoia
+styles together when updating this treatment.
+
 Build with `python3 tools/global_menu.py`. The theme's widgets installation
 stages this native plugin through the normal installation receipt, including
 backup and removal of the replaced system plugin.
 
 The private desktop check uses actual pointer input to switch global-menu
 categories, checks keyboard navigation and dismissal, and verifies that a new
-category is painted before the switch returns:
+category is painted before the switch returns. It also checks that exactly
+one pill follows the open category and that hovering a command leaves the
+popup geometry unchanged. Set `SEQUOIA_GLOBAL_MENU_CAPTURE=1` to save the
+opening, settled, switching and selected-row frames.
 
 ```
 SEQUOIA_GLOBAL_MENU_SWITCH_CHECK=1 python3 tools/verify-gwenview.py \
