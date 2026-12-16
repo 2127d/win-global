@@ -59,6 +59,7 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QPainter>
+#include <QPixmapCache>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScrollBar>
@@ -6071,6 +6072,40 @@ bool Style::drawMenuBarItemControl(const QStyleOption *option, QPainter *painter
 }
 
 //___________________________________________________________________________________
+// Snap the outside edges to physical pixels. Supersample only the
+// selection surface, leaving the icon and text at the native resolution.
+static void paintMenuAccent(QPainter *painter, const QRectF &fill, const QColor &color)
+{
+    const qreal radius = qMin(8.0, fill.height() / 3.0);
+    const auto transform = painter->deviceTransform();
+    const QRect pixels = transform.mapRect(fill).toRect();
+    if (transform.type() > QTransform::TxScale || transform.m11() <= 0 || transform.m11() != transform.m22()
+        || pixels.isEmpty() || pixels.width() > 4096 || pixels.height() > 256) {
+        painter->setBrush(color);
+        painter->drawRoundedRect(fill, radius, radius);
+        return;
+    }
+
+    const qreal corner = radius * transform.m11();
+    const QString key = QStringLiteral("sequoia.menu.%1.%2.%3.%4")
+                            .arg(pixels.width()).arg(pixels.height()).arg(corner).arg(color.rgba());
+    QPixmap surface;
+    if (!QPixmapCache::find(key, &surface)) {
+        constexpr int samples = 4;
+        QImage image(pixels.size() * samples, QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::transparent);
+        QPainter aa(&image);
+        aa.setRenderHint(QPainter::Antialiasing);
+        aa.setPen(Qt::NoPen);
+        aa.setBrush(color);
+        aa.drawRoundedRect(QRectF(image.rect()), corner * samples, corner * samples);
+        aa.end();
+        surface = QPixmap::fromImage(image.scaled(pixels.size(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+        QPixmapCache::insert(key, surface);
+    }
+    painter->drawPixmap(transform.inverted().mapRect(QRectF(pixels)), surface, QRectF(surface.rect()));
+}
+
 // Match the clock's GlassSurface tint, sheen and soft shadow. The popup
 // already refracts the desktop, so keep the highlight inside its row.
 static void paintPlasmaGlassPill(QPainter *painter, const QRect &fill, const QPalette &palette, bool pressed)
@@ -6139,9 +6174,8 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
     const bool selected(enabled && (state & State_Selected));
     const bool sunken(enabled && (state & (State_On | State_Sunken)));
     const bool reverseLayout(option->direction == Qt::RightToLeft);
-    // Only the panel's imported application menus use a compact accent
-    // selection. Desktop context menus and in-app menus keep their material.
-    const bool useStrongFocus = (selected || sunken) && widget && widget->property("sequoiaGlobalMenu").toBool();
+    const bool useStrongFocus = (selected || sunken) && widget
+        && (widget->property("sequoiaGlobalMenu").toBool() || widget->property("sequoiaDesktopMenu").toBool());
     if (useStrongFocus) {
         QColor accent = palette.color(QPalette::Highlight);
         accent.setAlpha(255);
@@ -6177,9 +6211,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
         const int inset = 1;
         const QRect fill = selection.adjusted(inset, inset, -inset, -inset);
         if (fill.isValid() && useStrongFocus) {
-            const qreal corner = qMin(8.0, fill.height() / 3.0);
-            painter->setBrush(palette.highlight());
-            painter->drawRoundedRect(QRectF(fill), corner, corner);
+            paintMenuAccent(painter, fill, palette.color(QPalette::Highlight));
         } else if (fill.isValid() && plasmaGlass) {
             paintPlasmaGlassPill(painter, fill, palette, sunken);
         } else if (fill.isValid()) {

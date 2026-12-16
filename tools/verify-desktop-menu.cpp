@@ -63,6 +63,8 @@ static void start() {
             }
         }
         require(root, "desktop menu loaded in Plasma");
+        // The offscreen applet host normally has its own application name.
+        QCoreApplication::setApplicationName("plasmashell");
         auto style = QStyleFactory::create("SequoiaEleven");
         require(style, "Sequoia application style is installed");
         QApplication::setStyle(style);
@@ -87,6 +89,11 @@ static void start() {
             require(eval(root, "popupOpen").toBool(), "Plasma menu opens");
             auto menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
             require(menu && menu->actions().size() == 4, "native QMenu contains all menu rows");
+            require(menu->property("sequoiaDesktopMenu").toBool(), "widget uses desktop accent rows");
+            auto highlight = named(button, "desktopMenuHighlight");
+            require(highlight && highlight->isVisible() && highlight->antialiasing()
+                    && highlight->property("radius").toReal() == highlight->height() / 2, "active panel pill is antialiased");
+            menu->setActiveAction(menu->actions().first());
             require(menu->style() == QApplication::style(), "menu inherits the application style");
             require(!eval(root, "popup.preferSeamlessEdges").toBool(), "menu uses a floating frame");
             require(menu->grab().save(qEnvironmentVariable("SEQUOIA_DESKTOP_MENU_CAPTURE") + "-plasma.png"), "native popup preview saved");
@@ -103,6 +110,7 @@ static void start() {
                 require(eval(root, QString("popupOpen && menuIndex === %1").arg(i)).toBool(), "menu opens");
                 menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
                 require(menu && menu->actions().size() == (i == 1 ? 5 : i == 2 ? 6 : 2), "native menu rows update when changing menus");
+                require(menu->property("sequoiaDesktopMenu").toBool(), "reused menu keeps desktop accent rows");
                 QTest::keyClick(menu, Qt::Key_Escape);
                 QTest::qWait(200);
                 require(!eval(root, "popupOpen").toBool(), "Escape dismisses native popup");

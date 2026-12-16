@@ -11,7 +11,6 @@ import org.kde.plasma.extras as PlasmaExtras
 import org.kde.plasma.plasma5support as Plasma5Support
 import org.kde.taskmanager as TaskManager
 import org.kde.kirigami as Kirigami
-import org.kde.ksvg as KSvg
 import org.kde.kwindowsystem as KWindowSystem
 
 PlasmoidItem {
@@ -188,12 +187,19 @@ PlasmoidItem {
                     font: button.font
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
-                    color: button.selected || button.hovered || button.activeFocus
-                        ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
+                    color: Kirigami.Theme.textColor
                 }
-                background: KSvg.FrameSvgItem {
-                    imagePath: "widgets/menubaritem"
-                    prefix: button.selected ? "pressed" : button.hovered || button.activeFocus ? "hover" : "normal"
+                background: Item {
+                    Rectangle {
+                        objectName: "desktopMenuHighlight"
+                        anchors.centerIn: parent
+                        width: Math.max(0, parent.width - 2)
+                        height: Math.max(0, Math.min(parent.height - 4, button.implicitContentHeight + 8))
+                        radius: height / 2
+                        antialiasing: true
+                        visible: button.selected || (!root.popupOpen && (button.hovered || button.visualFocus))
+                        color: Qt.alpha(Kirigami.Theme.textColor, button.selected ? 0.17 : 0.10)
+                    }
                 }
             }
         }
@@ -216,6 +222,9 @@ PlasmoidItem {
         model: root.menus[root.menuIndex].items
         delegate: PlasmaExtras.MenuItem {
             required property var modelData
+            // Tag the native QAction so the style can distinguish this menu
+            // from other popups on the same panel without matching labels.
+            Component.onCompleted: action.objectName = "sequoiaDesktopMenuAction"
             text: modelData.text || ""
             separator: modelData.separator === true
             onClicked: root.activate(modelData)

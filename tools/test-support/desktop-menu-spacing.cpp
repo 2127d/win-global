@@ -56,6 +56,7 @@ static void startDesktopMenuCheck() {
             require(menu && menu->style()->property("sequoiaSharedMenus").toBool(), "desktop right click uses shared native menu style");
             const bool glassPills = qEnvironmentVariableIntValue("SEQUOIA_EXPECT_GLASS_PILLS");
             require(menu->property("sequoiaPlasmaGlassMenu").toBool() == glassPills, "desktop highlight follows Liquid Glass");
+            require(menu->property("sequoiaDesktopMenu").toBool(), "desktop uses rounded accent rows");
             updateOpenMenu(menu);
             QList<QMenu *> chain{menu};
             for (int depth = 0; depth < 2; ++depth) {
@@ -68,6 +69,7 @@ static void startDesktopMenuCheck() {
                 menu->setActiveAction(branch); QTest::keyClick(menu, Qt::Key_Right); QTest::qWait(250);
                 auto child = branch->menu(); require(child->isVisible(), "desktop submenu opens");
                 require(child->property("sequoiaPlasmaGlassMenu").toBool() == glassPills, "submenu uses the desktop highlight");
+                require(child->property("sequoiaDesktopMenu").toBool(), "nested desktop menu inherits accent rows");
                 updateOpenMenu(child);
                 const QRect parentRect = menu->geometry(), childRect = child->geometry();
                 const int gap = qMax(childRect.left()-parentRect.right()-1, parentRect.left()-childRect.right()-1);
