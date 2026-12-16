@@ -115,7 +115,8 @@ def style_expanded_representation(text):
     }''')
     text = replace(text, 'import QtQuick.Layouts', 'import QtQuick.Layouts\nimport QtQuick.Window\nimport org.kde.kitemmodels as KItemModels')
     # Sizes come from the active page, never from the previous popup geometry.
-    text = replace(text, '    Layout.minimumWidth: Kirigami.Units.gridUnit * 24', '''    readonly property bool compactDashboard: !systemTrayState.activeApplet && !showAllItems
+    text = replace(text, '    Layout.minimumWidth: Kirigami.Units.gridUnit * 24', '''    readonly property bool islandMode: dialog.borders === 0
+    readonly property bool compactDashboard: !systemTrayState.activeApplet && !showAllItems
     readonly property real dashboardWidth: Math.max(1, Math.min(1600, Math.max(260, Plasmoid.configuration.controlCenterWidth ?? 297), Screen.width - 60))
     readonly property real dashboardHeight: Math.max(1, Math.min(1600, Math.max(240, Plasmoid.configuration.controlCenterHeight ?? 451), Screen.height - 60))
     ControlPopupSizing {
@@ -133,7 +134,7 @@ def style_expanded_representation(text):
         targetWidth: popup.targetWidth
         targetHeight: popup.targetHeight
         active: systemTrayState.expanded && dialog.visible
-        duration: Kirigami.Units.longDuration
+        duration: popup.islandMode ? 0 : Kirigami.Units.longDuration
     }
     readonly property real appliedWidth: Math.round(geometry.width)
     readonly property real appliedHeight: Math.round(geometry.height)
@@ -290,6 +291,7 @@ def style_expanded_representation(text):
     text = text[:start] + '''        Details.DetailPageDeck {
             id: trayNavigation
             objectName: "controlNavigation"
+            stationary: popup.islandMode
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.margins: 4
@@ -377,6 +379,11 @@ def build(destination):
 
     text = replace(path.read_text(), 'import QtQuick\n', 'import QtQuick\nimport "../details" as Details\n')
     text = replace(text, 'QQC2.StackView {', 'Details.DetailNavigationStack {')
+    # The outer deck owns dashboard/detail navigation. Avoid animating a
+    # stale applet into the same space when returning to the detail page.
+    text = replace(text, 'const isTransitionEnabled = systemTrayState.expanded;',
+                   'const isTransitionEnabled = systemTrayState.expanded && dialog.borders !== 0'
+                   ' && mainStack.visible && !mainStack.empty && !trayNavigation.busy;')
     text = replace(text, '    focus: true', '''    focus: true
     ControlScrollBars { targetItem: mainStack.currentItem }
     // Also give third-party applets a matching content surface.
@@ -405,7 +412,8 @@ def build(destination):
         target: mainStack.activeApplet
         function onFullRepresentationItemChanged() { mainStack.showApplet(); }
     }
-    function showApplet() {''')
+    function showApplet() {
+        if (activeApplet?.fullRepresentationItem && mainStack.currentItem === activeApplet.fullRepresentationItem) return;''')
     path.write_text(text)
     path = tray / 'main.qml'
     text = replace(path.read_text(), 'visible: root.hiddenLayout.itemCount > 0', 'visible: true // The control center is useful even with no hidden icons.')

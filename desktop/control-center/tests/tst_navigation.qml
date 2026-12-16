@@ -59,6 +59,19 @@ Item {
             compare(deck.pages[0].x, 0);
             verify(!deck.pages[1].visible);
         }
+        function test_stationary_deck_switches_without_overlapping_masks() {
+            const deck = createTemporaryObject(deckComponent, host, {stationary: true});
+            for (const index of [1, 0, 1, 0]) {
+                deck.currentIndex = index;
+                deck.width += 8;
+                wait(20);
+                verify(!deck.busy);
+                compare(deck.currentItem.x, 0);
+                compare(deck.currentItem.width, deck.width);
+                verify(!deck.pages[1-index].visible);
+            }
+            tryCompare(deck, "opacity", 1);
+        }
         function test_fast_back_and_reduced_motion() {
             const deck = createTemporaryObject(deckComponent, host);
             deck.currentIndex = 1;

@@ -16,6 +16,7 @@
 #include <QProcess>
 #include <QPainterPath>
 #include <KWindowEffects>
+#include <cmath>
 #include <cstdio>
 
 static QVariant effect(const QString &method, const QString &name) {
@@ -67,6 +68,73 @@ static QImage capture(const QString &name) {
     QImage im(reinterpret_cast<const uchar*>(b.constData()),map["width"].toInt(),map["height"].toInt(),map["stride"].toInt(),QImage::Format(map["format"].toInt()));
     auto image=im.copy();if(!image.save(qEnvironmentVariable("GLASS_CAPTURE")+'/'+name+".png"))qFatal("Save failed");return image;
 }
+static void verifyIslands(Controls &controls, QQuickWindow *backdrop)
+{
+    QQuickWindow window;
+    window.setFlags(Qt::Window | Qt::FramelessWindowHint);
+    window.setColor(Qt::transparent);
+    window.resize(512, 320);
+    window.show();
+    QTest::qWait(400);
+    const auto background = capture("islands-background");
+    auto scene = [&](QString name, bool separate, int shift) {
+        window.setTitle(separate ? "Sequoia Control Center" : "Combined lens");
+        // Sample at pixel centers as Panel Islands does. A tessellated
+        // painter path can make the last band look like a clipped scroll row.
+        QRegion mask;
+        auto pill = [&](int x, int y, int width, int height) {
+            const double r = height * 0.5;
+            for (int row = 0; row < height; ++row) {
+                const double dy = row + 0.5 - r;
+                const int inset = qRound(r - std::sqrt(r * r - dy * dy));
+                mask |= QRect(x + inset, y + row, width - 2 * inset, 1);
+            }
+        };
+        pill(0, 0, 512, 50);
+        pill(0, 94, 240, 100);
+        pill(272, 94 + shift, 240, 100);
+        pill(190, 276, 132, 44);
+        KWindowEffects::enableBlurBehind(&window, true, mask);
+        window.update();
+        // Changing just the blur mask does not always damage the backdrop.
+        backdrop->setProperty("phase", 1);
+        QTest::qWait(150);
+        backdrop->setProperty("phase", 0);
+        QTest::qWait(350);
+        return capture(name);
+    };
+    const auto combined = scene("islands-combined", false, 0);
+    const auto split = scene("islands-separate", true, 0);
+    controls.geometry(false);
+    const auto flat = scene("islands-no-warp", true, 0);
+    controls.geometry(true);
+    const auto moved = scene("islands-moved", true, 48);
+    auto diff = [&](const QImage &a, const QImage &b, QRect area) {
+        area.translate((a.width() - window.width()) / 2, (a.height() - window.height()) / 2);
+        int count = 0;
+        for (int y = area.top(); y <= area.bottom(); ++y)
+            for (int x = area.left(); x <= area.right(); ++x)
+                count += a.pixel(x,y) != b.pixel(x,y);
+        return count;
+    };
+    const QRect left(200, 112, 40, 64), right(272, 112, 40, 64);
+    if (diff(combined, background, left) < 500 || diff(combined, background, right) < 500)
+        qFatal("Missing whole-window baseline");
+    if (diff(split, combined, left) < 500 || diff(split, combined, right) < 500)
+        qFatal("Inner edges still share the popup's optical frame");
+    if (diff(split, flat, left) < 500 || diff(split, flat, right) < 500)
+        qFatal("Inner edges lack refraction");
+    for (const int y : {94, 182}) {
+        if (diff(split, flat, QRect(50, y, 140, 12)) < 300)
+            qFatal("Missing refraction on the upper or lower pill rim");
+    }
+    if (diff(split, background, QRect(242, 94, 28, 100)))
+        qFatal("Glass escaped into the gap between islands");
+    if (diff(split, moved, QRect(0, 94, 240, 100)) || diff(split, moved, right) < 500)
+        qFatal("Moving the right lens did not leave the left lens fixed");
+    printf("PASS: separate inner-edge refraction, clear gap, stationary neighbor\n");
+}
+
 int main(int argc,char **argv) {
     QGuiApplication app(argc,argv); app.setFont(QFont("Noto Sans", 10)); app.setApplicationName("Sequoia Liquid Glass Lab");
     Controls controls; QQmlEngine engine; engine.rootContext()->setContextProperty("lab", &controls);
@@ -103,6 +171,11 @@ Window {
             capture("discover-standard-blur"); app.quit();
         });
         return app.exec();
+    }
+    if (qEnvironmentVariableIsSet("GLASS_CAPTURE") && qEnvironmentVariableIsSet("GLASS_TEST_ISLANDS")) {
+        controls.glass(true);
+        verifyIslands(controls, backdrop);
+        return 0;
     }
     QQmlComponent pane(&engine);
     pane.setData(R"(

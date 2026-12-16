@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PC
 import org.kde.plasma.workspace.calendar as PlasmaCalendar
+import org.kde.plasma.workspace.dbus as DBus
 import org.kde.plasma.private.digitalclock
 import org.kde.kirigami as Kirigami
 import org.kde.notificationmanager as Notifications
@@ -13,11 +14,23 @@ import org.kde.notificationmanager as Notifications
 PlasmaCore.Dialog {
     id: sidebar
     objectName: "sequoiaClockSidebar"
+    // Tell the glass effect to follow the separate rounded card masks.
+    title: "Sequoia Clock Sidebar"
     required property var appletInterface
     required property var configuration
     required property rect availableRect
     property bool opened: false
     property bool hadFocus: false
+    // Share one asynchronous effect check across all cards on each opening.
+    // Other compositors and stock blur keep the more opaque fallback.
+    property bool sidebarGlass: false
+    function refreshGlass() {
+        DBus.SessionBus.asyncCall({
+            service: "org.kde.KWin", path: "/Effects", iface: "org.kde.kwin.Effects",
+            member: "isEffectLoaded", arguments: ["sequoia_liquid_glass_v6"], signature: "(s)"
+        }, reply => sidebar.sidebarGlass = reply.value === true,
+           () => sidebar.sidebarGlass = false);
+    }
     // The Sequoia application style forwards this rounded region to KWin.
     // ListView's header lives in content coordinates, including its negative origin.
     readonly property rect sequoiaHeaderBlurRect: cards.headerItem
@@ -29,6 +42,25 @@ PlasmaCore.Dialog {
         scrolling.topPadding, scrolling.availableWidth, scrolling.availableHeight)
     readonly property real sequoiaHeaderBlurRadius: cards.headerItem ? cards.headerItem.surface.radius : 0
     signal settingsRequested()
+
+    component SidebarHeaderButton: PC.ToolButton {
+        id: button
+        display: PC.AbstractButton.IconOnly
+        implicitWidth: display === PC.AbstractButton.IconOnly ? 36 : implicitContentWidth + 24
+        implicitHeight: 36
+        icon.width: Kirigami.Units.iconSizes.smallMedium
+        icon.height: Kirigami.Units.iconSizes.smallMedium
+        background: SidebarCard {
+            // The surrounding header already owns the compositor lens.
+            sequoiaSidebarBlur: false
+            visible: button.enabled && (button.hovered || button.down || button.visualFocus)
+            focused: button.visualFocus
+            pressed: button.down
+            radius: Math.min(width, height) / 2
+            scale: button.down ? 0.94 : 1
+        }
+    }
+
     readonly property int edgeMargin: 12
     readonly property int sidebarWidth: Math.min(400, Math.max(1, availableRect.width - edgeMargin * 2))
     readonly property int sidebarHeight: Math.max(1, availableRect.height - edgeMargin * 2)
@@ -41,6 +73,7 @@ PlasmaCore.Dialog {
     hideOnWindowDeactivate: false
     visible: opened
     onOpenedChanged: {
+        if (opened) refreshGlass();
         if (opened) Qt.callLater(() => {
             if (!sidebar.opened) return;
             sidebar.requestActivate();
@@ -152,9 +185,25 @@ PlasmaCore.Dialog {
                         RowLayout {
                             anchors.fill: parent; anchors.margins: 10; spacing: 2
                             PC.Label { text: qsTr("Notifications"); font.weight: Font.DemiBold; Layout.fillWidth: true; Layout.leftMargin: 6 }
-                            PC.ToolButton { text: qsTr("Clear"); enabled: history.expiredNotificationsCount > 0; onClicked: history.clear(Notifications.Notifications.ClearExpired) }
-                            PC.ToolButton { icon.name: "configure"; text: qsTr("Configure sidebar"); display: PC.AbstractButton.IconOnly; onClicked: { sidebar.opened = false; sidebar.settingsRequested(); } }
-                            PC.ToolButton { icon.name: "window-close"; text: qsTr("Close"); display: PC.AbstractButton.IconOnly; onClicked: sidebar.opened = false }
+                            SidebarHeaderButton {
+                                objectName: "sidebarClearButton"
+                                display: PC.AbstractButton.TextOnly
+                                text: qsTr("Clear")
+                                enabled: history.expiredNotificationsCount > 0
+                                onClicked: history.clear(Notifications.Notifications.ClearExpired)
+                            }
+                            SidebarHeaderButton {
+                                objectName: "sidebarSettingsButton"
+                                icon.name: "configure"
+                                text: qsTr("Configure sidebar")
+                                onClicked: { sidebar.opened = false; sidebar.settingsRequested(); }
+                            }
+                            SidebarHeaderButton {
+                                objectName: "sidebarCloseButton"
+                                icon.name: "window-close"
+                                text: qsTr("Close")
+                                onClicked: sidebar.opened = false
+                            }
                         }
                     }
                 }
@@ -222,7 +271,7 @@ PlasmaCore.Dialog {
                     SidebarCard {
                         objectName: "sidebarEmptyCard"
                         width: parent.width; height: 60; visible: history.count === 0
-                        PC.Label { anchors.centerIn: parent; text: qsTr("You’re all caught up"); color: Kirigami.Theme.disabledTextColor }
+                        PC.Label { anchors.centerIn: parent; text: qsTr("You’re all caught up"); color: sidebar.sidebarGlass ? Qt.alpha(Kirigami.Theme.textColor, 0.88) : Kirigami.Theme.disabledTextColor }
                     }
                     Loader {
                         width: parent.width
@@ -231,10 +280,12 @@ PlasmaCore.Dialog {
                         sourceComponent: SidebarWeather { opened: sidebar.opened }
                     }
                     SidebarWidget {
+                        id: calendarCard
                         objectName: "sidebarCalendarCard"
                         width: widgets.tileSize; height: width; visible: sidebar.configuration.sidebarShowCalendar
                         SidebarCalendar {
                             id: month
+                            secondaryOpacity: calendarCard.secondaryOpacity
                             objectName: "sidebarMonthView"
                             anchors.fill: parent; anchors.margins: 13
                             today: sidebar.appletInterface.currentTime
@@ -267,7 +318,7 @@ PlasmaCore.Dialog {
                                 PC.Label { text: qsTr("Schedule"); font.weight: Font.DemiBold; Layout.fillWidth: true }
                                 PC.ToolButton { icon.name: "office-calendar"; text: qsTr("Open calendar"); display: PC.AbstractButton.IconOnly; implicitWidth: 24; implicitHeight: 24; icon.width: 16; icon.height: 16; enabled: ApplicationIntegration.calendarInstalled; onClicked: ApplicationIntegration.launchCalendar() }
                             }
-                            PC.Label { text: Qt.formatDate(month.currentDate, "ddd, MMM d"); font.pixelSize: 11; opacity: 0.7; Layout.fillWidth: true }
+                            PC.Label { text: Qt.formatDate(month.currentDate, "ddd, MMM d"); font.pixelSize: 11; opacity: schedule.islandGlass ? schedule.secondaryOpacity : 0.7; Layout.fillWidth: true }
                             PC.ScrollView {
                                 Layout.fillWidth: true; Layout.fillHeight: true
                                 contentWidth: availableWidth
@@ -281,13 +332,13 @@ PlasmaCore.Dialog {
                                             required property var modelData
                                             width: parent.width; spacing: 2
                                             PC.Label { width: parent.width; text: modelData.title; textFormat: Text.PlainText; font.pixelSize: 12; font.weight: Font.DemiBold; wrapMode: Text.Wrap }
-                                            PC.Label { text: modelData.isAllDay ? qsTr("All day") : Qt.formatTime(modelData.startDateTime, Qt.locale(), Locale.ShortFormat); font.pixelSize: 10; opacity: 0.65 }
+                                            PC.Label { text: modelData.isAllDay ? qsTr("All day") : Qt.formatTime(modelData.startDateTime, Qt.locale(), Locale.ShortFormat); font.pixelSize: 10; opacity: schedule.secondaryOpacity }
                                         }
                                     }
                                     PC.Label {
                                         width: parent.width; visible: schedule.entries.length === 0
                                         text: eventPlugins.enabledPlugins.length ? qsTr("No events") : qsTr("Choose calendars in Clock settings → Calendar.")
-                                        font.pixelSize: 12; wrapMode: Text.Wrap; opacity: 0.65
+                                        font.pixelSize: 12; wrapMode: Text.Wrap; opacity: schedule.secondaryOpacity
                                     }
                                 }
                             }

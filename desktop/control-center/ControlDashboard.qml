@@ -251,7 +251,9 @@ ColumnLayout {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: actionIsland.top
-            anchors.bottomMargin: -8
+            // Disjoint Wayland blur masks keep the action bar on its own
+            // lens even with a partially scrolled row beneath it.
+            anchors.bottomMargin: actionIsland.islandGlass ? 6 : -8
             layer.enabled: GraphicsInfo.api !== GraphicsInfo.Software
             layer.effect: MultiEffect {
                 maskEnabled: true
@@ -368,7 +370,7 @@ ColumnLayout {
             width: Math.min(parent.width - 8, islandActions.implicitWidth + 24)
             height: islandActions.implicitHeight + 12
             radius: height / 2
-            color: Qt.alpha(stateColor, dark ? 0.94 : 0.90)
+            color: islandGlass ? islandColor : Qt.alpha(stateColor, dark ? 0.94 : 0.90)
             shadow.size: 14
             shadow.yOffset: 3
             shadow.color: Qt.rgba(0, 0, 0, dark ? 0.30 : 0.16)

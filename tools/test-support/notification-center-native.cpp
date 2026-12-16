@@ -127,6 +127,7 @@ static void testStartup() {
                                 };
                                 check("NotificationManager.Server.valid");
                                 eval("notificationSettings.inhibitNotificationsWhenFullscreen = false; NotificationState.Globals.revokeInhibitions(); notificationSettings.save()");settle();
+                                check("!recentActivity.visible");
                                 capture("empty");
                                 click(named("notificationDndToggle"));capture("duration-menu");
                                 check("quietCard.children.length > 0");
@@ -141,6 +142,8 @@ static void testStartup() {
                                 send("Calendar","Tomorrow's planning","Write down the next improvements.");
                                 send("Notes","A message from Alex","The spacing looks good. Can you send the updated mockup?",{"inline-reply","Reply","later","Later"},"org.kde.kwrite");
                                 check("historyModel.count >= 4");
+                                check("recentActivity.visible && recentActivity.color === recentActivity.Kirigami.Theme.textColor");
+                                check("recentActivity.background.color.a > 0.75 && recentActivity.width <= quietCard.width");
                                 capture("history");
                                 auto quiet=named("notificationQuietCard");auto list=named("notificationHistoryList");
                                 if(quiet&&list){

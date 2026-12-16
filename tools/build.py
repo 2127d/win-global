@@ -13,10 +13,10 @@ VERSION = "2.0.0"
 PALETTES = {
     "light": dict(surface="#f2f3f5", raised="#ffffff", view="#ffffff", text="#24262b", muted="#666b75",
                   border="#cdd0d6", accent="#2463d4", hover="#e7ebf2", selected="#d5e2ff", track="#d6dce8",
-                  panel="#f3f5fa", panel_border="#c7cedb", widget_active="#ffffff"),
+                  panel="#f3f5fa", widget_active="#ffffff"),
     "dark": dict(surface="#252629", raised="#303135", view="#1e1f22", text="#f2f3f5", muted="#adb0b8",
                  border="#494b51", accent="#8db3ff", hover="#36383e", selected="#3b5279", track="#42454d",
-                 panel="#202020", panel_border="#484848", widget_active="#b0b0b0"),
+                 panel="#202020", widget_active="#b0b0b0"),
 }
 
 
@@ -29,7 +29,7 @@ class Svg:
     def hint(self, name, width=1, height=1):
         self.parts.append(f'<rect id="{name}" x="800" y="{len(self.parts)*3}" width="{width}" height="{height}" fill="#ff00ff"/>')
 
-    def frame(self, prefix, fill, radius=8, border=None, opacity=1, margin=None, stroke=1, inset=0, border_opacity=1):
+    def frame(self, prefix, fill, radius=8, border=None, opacity=1, margin=None, stroke=1, inset=0, border_opacity=1, panel=False):
         """Independent slices; no clipping, filters, or CSS unsupported by QtSvg."""
         ix, iy = inset if isinstance(inset, tuple) else (inset, inset)
         rx, ry, c, b = radius + ix, radius + iy, 32, stroke
@@ -37,8 +37,19 @@ class Svg:
         y0 = self.row * 100
         self.row += 1
         self.extent = max(self.extent, y0 + 2 * ry + c)
-        outer = f'M {rx} {iy} A {radius} {radius} 0 0 0 {ix} {ry} L {rx} {ry} Z'
-        inner = f'M {rx} {iy+b} A {radius-b} {radius-b} 0 0 0 {ix+b} {ry} L {rx} {ry} Z'
+
+        def corner(depth):
+            r = radius - depth
+            if panel:
+                # A wider sweep inside a 16px slice. Larger tiles overlap on
+                # thin panels. Use the same contour for the inset blur mask.
+                handle = round(r * 0.47, 3)
+                curve = f'C {rx-handle} {iy+depth} {ix+depth} {ry-handle} {ix+depth} {ry}'
+            else:
+                curve = f'A {r} {r} 0 0 0 {ix+depth} {ry}'
+            return f'M {rx} {iy+depth} {curve} L {rx} {ry} Z'
+
+        outer, inner = corner(0), corner(b)
         positions = {
             "topleft": (0, 0, rx, ry, ""),
             "top": (rx, 0, c, ry, None),
@@ -51,12 +62,14 @@ class Svg:
             "bottomright": (rx+c, ry+c, rx, ry, f'translate({rx} {ry}) rotate(180)'),
         }
         for pos, (x, y, w, h, transform) in positions.items():
+            paint = fill[pos] if isinstance(fill, dict) else fill
+            rim = border[pos] if isinstance(border, dict) else border
             # Invisible bounds make even empty/outline slices reliably measurable.
             content = f'<rect width="{w}" height="{h}" fill="#000" fill-opacity="0"/>'
             if transform is not None:
-                shape = f'<path d="{outer}" fill="{fill}" fill-opacity="{opacity}"/>'
-                if border:
-                    shape += f'<path d="{outer} {inner}" fill-rule="evenodd" fill="{border}" fill-opacity="{border_opacity}"/>'
+                shape = f'<path d="{outer}" fill="{paint}" fill-opacity="{opacity}"/>'
+                if rim:
+                    shape += f'<path d="{outer} {inner}" fill-rule="evenodd" fill="{rim}" fill-opacity="{border_opacity}"/>'
                 content += f'<g transform="{transform}">{shape}</g>' if transform else shape
             else:
                 fx, fy, fw, fh = {
@@ -65,17 +78,17 @@ class Svg:
                     "center": (0, 0, w, h),
                 }[pos]
                 origin = f' x="{fx}" y="{fy}"' if inset else ''
-                content += f'<rect{origin} width="{fw}" height="{fh}" fill="{fill}" fill-opacity="{opacity}"/>'
-                if border and pos != "center":
+                content += f'<rect{origin} width="{fw}" height="{fh}" fill="{paint}" fill-opacity="{opacity}"/>'
+                if rim and pos != "center":
                     bx, by, bw, bh = {"top":(0,iy,w,b), "bottom":(0,h-iy-b,w,b),
                                       "left":(ix,0,b,h), "right":(w-ix-b,0,b,h)}[pos]
-                    content += f'<rect x="{bx}" y="{by}" width="{bw}" height="{bh}" fill="{border}" fill-opacity="{border_opacity}"/>'
+                    content += f'<rect x="{bx}" y="{by}" width="{bw}" height="{bh}" fill="{rim}" fill-opacity="{border_opacity}"/>'
             self.parts.append(f'<g id="{key}{pos}" transform="translate({x} {y+y0})">{content}</g>')
         if margin is not None:
             for direction in ("top", "bottom", "left", "right"):
                 self.hint(f'{key}hint-{direction}-margin', margin, margin)
 
-    def shadow(self, radius):
+    def shadow(self, radius, strength=1):
         # A hollow shadow stays outside the surface, so translucent widgets do
         # not reveal a dark rectangular band around the transparent center tile.
         spread = 12
@@ -84,7 +97,7 @@ class Svg:
         # straight edges and rounded corners, avoiding seams at tile boundaries.
         profile = [(0, 0.14), (3, 0.09), (6, 0.045), (9, 0.015), (spread, 0)]
         def stop(offset, opacity):
-            return f'<stop offset="{offset:.8f}" stop-color="#091326" stop-opacity="{opacity}"/>'
+            return f'<stop offset="{offset:.8f}" stop-color="#091326" stop-opacity="{round(opacity * strength, 4)}"/>'
         edge_stops = ''.join(stop((spread-distance)/r, opacity)
                              for distance, opacity in reversed(profile))
         edge_stops += stop(spread/r, 0) + stop(1, 0)
@@ -172,6 +185,103 @@ def build_tabbar(base, p, widget_alpha):
     s.save(base / 'widgets/tabbar.svg')
 
 
+def surface_paints(svg, key, radius, tint, alpha, dark, glass):
+    """One soft shoulder and a directional hairline, continuous across KSvg tiles."""
+    # The edge fades into a constant center, so stretching a panel in either
+    # direction cannot stretch the lighting. Corners rotate with Svg.frame.
+    def stops(colors):
+        return ''.join(f'<stop offset="{at}" stop-color="{color}" stop-opacity="{a}"/>'
+                       for at, color, a in colors)
+
+    def gradient(name, axis, colors, radial=False):
+        tag = 'radialGradient' if radial else 'linearGradient'
+        svg.parts.append(f'<defs><{tag} id="{key}-{name}" {axis}>{stops(colors)}</{tag}></defs>')
+        return f'url(#{key}-{name})'
+
+    solid = alpha == 1
+    light = '#d0dff5' if dark else '#ffffff'
+    rim = (0.34, 0.23, 0.17) if dark else (0.36, 0.28, 0.21)
+    if solid:
+        rim = (0.10, 0.07, 0.04) if dark else (0.85, 0.60, 0.36)
+    top, side, bottom = rim
+    # Gradually cool the last few pixels. Keep opaque fallbacks fully opaque.
+    edge = ('#354154' if dark else '#ffffff') if not solid else ('#292c31' if dark else '#fafbfe')
+    lift = (0.09 if glass else 0.055) if not solid else 0
+    profile = [(0, tint, alpha), (round(1-6/radius, 4), tint, alpha),
+               (round(1-2/radius, 4), tint, min(1, round(alpha+lift*0.35, 4))),
+               (1, edge, min(1, round(alpha+lift, 4)))]
+    corner = gradient('curve', 'cx="1" cy="1" r="1"', profile, True)
+    paint = {'center': gradient('center', 'x2="1" y2="0"', [(0, tint, alpha), (1, tint, alpha)])}
+    border = {'center': None}
+    for pos, axis, strength in [
+            ('top', 'x1="0" y1="1" x2="0" y2="0"', top),
+            ('right', 'x1="0" y1="0" x2="1" y2="0"', side),
+            ('bottom', 'x1="0" y1="0" x2="0" y2="1"', bottom),
+            ('left', 'x1="1" y1="0" x2="0" y2="0"', side)]:
+        paint[pos] = gradient(pos, axis, profile)
+        border[pos] = gradient(pos+'-rim', axis, [(0, light, strength), (1, light, strength)])
+    for pos, a, b in [('topleft', side, top), ('topright', top, side),
+                      ('bottomright', side, bottom), ('bottomleft', bottom, side)]:
+        paint[pos] = corner
+        border[pos] = gradient(pos+'-rim', 'x1="0" y1="1" x2="1" y2="0"',
+                               [(0, light, a), (1, light, b)])
+    return paint, border
+
+
+def build_glass_highlights(base, dark):
+    # Plasma MenuItem and ItemDelegate use different FrameSvg prefixes.
+    # Only the Liquid Glass desktop themes receive these assets.
+    for name, states in [('viewitem', ('hover', 'selected', 'selected+hover')),
+                         ('listitem', ('hover', 'pressed'))]:
+        svg = Svg()
+        svg.frame('normal', '#000000', 13, opacity=0, margin=6)
+        for state in states:
+            opacity = (0.28 if dark else 0.33) + (0 if state == 'hover' else 0.10)
+            paint, rim = surface_paints(svg, state.replace('+', '-'), 13,
+                                        '#121d32' if dark else '#fafbff', opacity, dark, True)
+            svg.frame(state, paint, 13, rim, margin=6)
+        svg.save(base / 'widgets' / (name + '.svg'))
+
+
+def build_surfaces(base, mode, glass=False):
+    dark = mode == 'dark'
+    p = PALETTES[mode]
+    if glass:
+        build_glass_highlights(base, dark)
+    for folder in ('', 'translucent', 'opaque', 'solid'):
+        solid = folder in ('opaque', 'solid')
+        for file, radius, margin in [('widgets/panel-background', 16, 6),
+                                     ('dialogs/background', POPUP_RADIUS, 12),
+                                     ('widgets/background', POPUP_RADIUS, 12),
+                                     ('widgets/tooltip', 14, 8)]:
+            s = Svg()
+            panel = file == 'widgets/panel-background'
+            tint = '#111b2b' if dark else '#f3f8ff'
+            if solid:
+                tint, alpha = p['panel' if panel else 'surface'], 1
+            elif panel:
+                alpha = (0.35 if dark else 0.15) if glass else (0.40 if dark else 0.18)
+            else:
+                # Text-bearing surfaces need more contrast than launcher icons.
+                alpha = (0.53 if dark else 0.51) if glass else (0.66 if dark else 0.64)
+                if file == 'widgets/tooltip':
+                    alpha = round(alpha + 0.1, 2)
+            paint, rim = surface_paints(s, 'surface', radius, tint, alpha, dark, glass)
+            s.frame('', paint, radius, rim, margin=margin, panel=panel)
+            if panel:
+                s.frame('mask', '#000000', radius-1, inset=1, panel=True)
+                s.frame('thick', paint, radius, rim, margin=10, panel=True)
+            else:
+                s.frame('mask', '#000000', radius)
+            if file == 'widgets/background' and not solid:
+                # BasicAppletContainer only blurs wallpaper with this prefix.
+                paint, rim = surface_paints(s, 'frost', radius, tint, 0.44 if dark else 0.34, dark, glass)
+                s.frame('blurred', paint, radius, rim, margin=margin)
+                s.frame('blurred-mask', '#ffffff', radius)
+            s.shadow(18 if panel else radius, strength=0.64 if panel else 0.85)
+            s.save(base/folder/(file+'.svg'))
+
+
 def build_theme(mode,p):
     slug = f'sequoia-eleven-{mode}'
     base = ROOT / 'themes/plasma/desktoptheme' / slug
@@ -189,36 +299,7 @@ def build_theme(mode,p):
     (base/'colors').unlink(missing_ok=True)
     (ROOT/'themes/color-schemes').mkdir(exist_ok=True)
     (ROOT/'themes/color-schemes'/f'SequoiaEleven{mode.title()}.colors').write_text(scheme)
-    for folder, alpha in [('',0.76),('translucent',0.64),('opaque',1),('solid',1)]:
-        for file,radius,margin in [('widgets/panel-background',16,6),('dialogs/background',POPUP_RADIUS,12),
-                                   ('widgets/background',POPUP_RADIUS,12),('widgets/tooltip',9,8)]:
-            s=Svg()
-            is_panel = file.endswith('panel-background')
-            surface = p['panel'] if is_panel else p['surface']
-            border = p['panel_border'] if is_panel else p['border']
-            s.frame('',surface,radius,border,alpha,margin)
-            if is_panel:
-                # Keep compositor blur inside the opaque 1px panel rim. A mask
-                # reaching the antialiased outer contour can leave a halo at
-                # rounded corners; preserve slice sizes while insetting it.
-                s.frame('mask','#000000',radius - 1,inset=1)
-            else:
-                s.frame('mask','#000000',radius)
-            if file == 'widgets/background' and folder not in ('opaque', 'solid'):
-                # BasicAppletContainer enables wallpaper blur only when this
-                # prefix exists, and clips the effect with blurred-mask.
-                # Frosted glass: wallpaper provides the diffuse color/texture;
-                # a neutral tint and a fine translucent rim keep it legible.
-                glass_tint = '#ffffff' if mode == 'light' else '#141518'
-                glass_alpha = 0.32 if mode == 'light' else 0.50
-                rim_alpha = 0.50 if mode == 'light' else 0.22
-                s.frame('blurred',glass_tint,radius,'#ffffff',glass_alpha,margin,
-                        border_opacity=rim_alpha)
-                s.frame('blurred-mask','#ffffff',radius)
-            if is_panel:
-                s.frame('thick',surface,radius,border,alpha,10)
-            s.shadow(radius)
-            s.save(base/folder/(file+'.svg'))
+    build_surfaces(base, mode)
     from toggle_assets import build_switch
     build_switch(base, p, Svg)
     # Plasma uses Breeze assets for controls not explicitly overridden here.

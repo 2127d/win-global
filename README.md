@@ -33,7 +33,8 @@ enables compositor blur; the Quick extension supplies matching opaque islands
 over transparent pages in supported KDE apps. The glass canvas uses the same
 tint as the native titlebar for a continuous finish. Solid uses opaque application
 surfaces and titlebars.
-Plasma panels and desktop widgets retain their existing finishes.
+Plasma panels follow the opacity setting in the panel editor. Panel Islands can
+hide the background of an individual panel without changing that preference.
 
 ![Sequoia Eleven desktop surfaces](preview/dark.png)
 ![Sequoia Eleven application style](preview/applications-dark.png)
@@ -143,10 +144,11 @@ and uses its own build/install helper; existing panels are preserved.
 - **Sequoia Tahoe icons:** bundled MacTahoe application and folder artwork with
   heavier monochrome action, toolbar, and tray glyphs. Light and dark variants
   follow the selected global theme. Original Tahoe installations remain available.
-- **Plasma style:** charcoal or porcelain panels, translucent widget and OSD
-  backgrounds, corrected rounded shadows, compact task highlights, and subtle
-  accent-colored underlines for active panel widgets. Desktop widgets with standard
-  backgrounds use Plasma's wallpaper blur, clipped to their rounded corners.
+- **Plasma style:** floating docks and attached panels pick up wallpaper color
+  through a cool light or smoky dark tint. A fine upper highlight and soft shadow
+  follow the rounded edges. Dialogs, widgets, and tooltips use a denser tint for
+  text contrast. Solid panels and opaque fallbacks stay opaque. Desktop widgets
+  with standard backgrounds use Plasma's wallpaper blur, clipped to their corners.
   Panel blur masks sit one pixel inside the rounded border to contain edge spill.
   The application style leaves Plasma's blur regions intact so floating panels
   retain those rounded masks when shown or recreated.
@@ -367,7 +369,8 @@ workaround or app list is required, so newly installed GTK Flatpaks use the same
 shared preference. Alternate prefixes and system roots never activate this change.
 
 The Desktop widgets component installs missing Start Menu, Folder Stack, Dock
-Separator, Kpple Menu and Window Title Fork packages. Separately installed copies
+Separator, [Panel Islands](widgets/README.md#sequoia-panel-islands), Kpple Menu
+and Window Title Fork packages. Separately installed copies
 are preserved through installation, refresh and removal. It also builds the
 native tray, trash and animated task-manager forks, with their runtime dependencies.
 Global Theme includes this component automatically. The separate

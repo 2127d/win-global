@@ -17,6 +17,7 @@ from installer_platform import (COMPONENTS, DISTROS, NATIVE, detected_distro,
                                 default_components, login_available, resolve_components, resolve_removals,
                                 install_dependencies, native_layout, packages_for, sudo_command)
 import widget_payload
+import panel_islands
 import shell_overrides
 import modal_dimming
 import gtk_icons
@@ -63,7 +64,7 @@ APP_FILES = {
 LAYOUT_WIDGETS = {
     'org.sequoia.startmenu', 'org.sequoia.folderstack', 'org.sequoia.dockseparator',
     'org.kpple.kppleMenu', 'org.kde.windowtitle.Fork', 'org.sequoia.desktopmenu',
-    'org.sequoia.gridtest', 'org.sequoia.analogclock', 'org.sequoia.activitybar',
+    'org.sequoia.gridtest', 'org.sequoia.analogclock', 'org.sequoia.activitybar', panel_islands.PLUGIN,
 }
 USER_TREES = {
     'icons/SequoiaTahoe', 'icons/SequoiaTahoe-light', 'icons/SequoiaTahoe-dark',
@@ -194,6 +195,8 @@ def stage_user(stage, prefix, components=None):
                 print(f'Keeping separately installed layout widget: {prefix / tree}')
                 continue
             shutil.copytree(source, stage / tree, symlinks=True)
+            if tree == f'plasma/plasmoids/{panel_islands.PLUGIN}':
+                panel_islands.build_helper(stage / tree)
     for name in COLOR_FILES:
         if 'colors' in components:
             (stage / name).parent.mkdir(parents=True, exist_ok=True)

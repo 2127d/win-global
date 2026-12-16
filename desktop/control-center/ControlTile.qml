@@ -53,14 +53,16 @@ ControlGlassSurface {
                 y: tile.vertical ? 14 : (parent.height - height) / 2
                 width: tile.width < 150 && !tile.iconOnly && !tile.vertical ? 24 : 32
                 height: width; radius: width / 2
-                color: tile.selected ? Kirigami.Theme.highlightColor : Qt.alpha(tile.foreground, 0.08)
+                color: tile.islandGlass ? (tile.selected ? "#fbfdff" : Qt.alpha(tile.foreground, 0.12))
+                                        : tile.selected ? Kirigami.Theme.highlightColor : Qt.alpha(tile.foreground, 0.08)
                 Kirigami.Icon {
                     anchors.centerIn: parent
                     width: 18; height: 18
                     source: tile.symbol
-                    color: tile.selected ? Kirigami.Theme.highlightedTextColor : tile.foreground
+                    color: tile.selected && tile.islandGlass ? Qt.darker(Kirigami.Theme.highlightColor, tile.dark ? 1.4 : 1)
+                         : tile.selected ? Kirigami.Theme.highlightedTextColor : tile.foreground
                     isMask: tile.maskIcon
-                    selected: tile.selected
+                    selected: tile.selected && !tile.islandGlass
                 }
             }
             Column {

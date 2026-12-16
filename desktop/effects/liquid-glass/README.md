@@ -16,6 +16,45 @@ stays inside the captured texture. All geometric shader inputs scale with the ou
 This is a screen-space approximation: it cannot see off-screen scenery or derive
 lights and reflections from 3D geometry.
 
+Plasma panels and applet popups use a shallower lens with a 16-pixel clarity
+falloff at the edge. Their Plasma style supplies the fine rim, so the effect
+omits the second bevel and reduces the strength of the directional lighting.
+
+## Control Center and clock sidebar
+
+Panel Islands marks the open tray popup with the window title
+`Sequoia Control Center` only while Liquid Glass is active. The effect splits
+its rounded blur mask into separate cards before clipping to repaint damage.
+Each card has its own lens, normals and rim lighting. They share one captured
+backdrop and one blur pyramid. The digital clock identifies its notification
+sidebar as `Sequoia Clock Sidebar`. When the effect is loaded, the clock uses
+Control Center’s glass surface, including its tint, gradient and shadow. KWin
+applies the same per-card lighting and reports the count as `sidebarLensCount`.
+Other popups use whole-window optics. Rounded menu masks fade into the
+unwarped backdrop at the outermost pixels to smooth integer region steps.
+
+Version 1.3 pairs a symmetric panel mask with a shader that computes fractional
+coverage at rounded edges. It scales the bevel to the smaller card dimension,
+compresses extreme backdrop brightness before tinting, and fades cropped rows
+as they reach the scroll boundary. The glass tint has 28% opacity in dark
+mode and 33% in light mode. A steeper outer curve and a higher share of
+the sharp backdrop sample emphasize refraction near the rim without
+increasing the bevel width. The tray supplies its own per-card shadows,
+so the effect suppresses the outer shadow only while this popup is in island
+mode. KWin reports `islandShaderReady` and `islandLensCount` in the effect's
+support information. The latter is zero when the popup is closed.
+
+To check both sides after building the effect and widget, run these commands
+from the project root. The first test compares inner-edge refraction against
+a combined lens and zero displacement. The second opens Control Center and
+the volume page in a private Plasma session and checks KWin's lens count.
+
+```sh
+build=".staging/kwin-$(kwin_wayland --version | cut -d' ' -f2)/liquid-glass"
+GLASS_TEST_ISLANDS=1 python3 tools/preview-liquid-glass.py --headless --build-dir "$build"
+python3 tools/verify-tray-popups.py --glass-build "$build" --islands .staging/sequoia-panel-islands.plasmoid
+```
+
 ## Try it
 
 From the repository root:
@@ -185,12 +224,13 @@ opaque fill. Interior content islands remain opaque. Gwenview's custom floating
 surfaces detect the trial style and use the same tint plus a layered rim; their
 normal style behavior is unchanged.
 
-`tools/glass_surfaces.py` builds a separate Plasma theme with 24px widget/popup
-corners, a 1px outer highlight, a 2px inner shoulder and a faint inset shade.
-Popup tint is 42% light / 44% dark; desktop widget tint is 28% / 30%. Opaque
-fallbacks and panel assets are copied unchanged. Popup windows get actual
-backdrop refraction from the KWin effect. Desktop widgets retain Plasma's
-wallpaper blur: the SVG rim does not independently refract the desktop texture.
+`tools/glass_surfaces.py` uses the Plasma style generator in `tools/build.py`.
+A soft six-pixel falloff leads to a single directional hairline. Panel tiles
+fit thin bars, with a one-pixel inset blur mask. Widgets and dialogs use 24px
+corners. Liquid Glass panel tint is 15% in light mode and 35% in dark mode.
+Dialogs use 51% and 53%, and wallpaper-blurred widgets use 34% and 44%.
+Opaque fallbacks remain opaque. KWin refracts the backdrop behind panels
+and popup windows. Plasma supplies wallpaper blur for desktop widgets.
 The Quick toolbar patch paints only a rim and sheen over the already tinted
 application canvas, avoiding accumulated alpha.
 

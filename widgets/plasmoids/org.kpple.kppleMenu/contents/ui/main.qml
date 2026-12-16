@@ -71,9 +71,18 @@ PlasmoidItem  {
     fullRepresentation: Item {
         id: fullRoot
         
-        readonly property double iwSize: Kirigami.Units.gridUnit * 12.6 // item width
-        readonly property double shSize: 1.1 // separator height
-        
+        component MenuDivider: MenuSeparator {
+            Layout.fillWidth: true
+            Layout.leftMargin: Kirigami.Units.gridUnit
+            Layout.rightMargin: Kirigami.Units.gridUnit
+            padding: 0
+            verticalPadding: 5
+            contentItem: Rectangle {
+                implicitHeight: 1
+                color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
+            }
+        }
+
         // config var
         readonly property string aboutThisComputerCMD: plasmoid.configuration.aboutThisComputerSettings
         readonly property string systemPreferencesCMD: "0"
@@ -106,17 +115,7 @@ PlasmoidItem  {
                 }
             }
             
-            MenuSeparator {
-                id: s1
-                padding: 0
-                topPadding: 5
-                bottomPadding: 5
-                contentItem: Rectangle {
-                    implicitWidth: iwSize
-                    implicitHeight: shSize
-                    color: "#1E000000"
-                }
-            }
+            MenuDivider {}
             
             ListDelegate {
                 id: systemPreferencesItem
@@ -134,17 +133,7 @@ PlasmoidItem  {
                 }
             }
             
-            MenuSeparator {
-                id: s2
-                padding: 0
-                topPadding: 5
-                bottomPadding: 5
-                contentItem: Rectangle {
-                    implicitWidth: iwSize
-                    implicitHeight: 1.5
-                    color: "#1E000000"
-                }
-            }
+            MenuDivider {}
             
             ListDelegate { 
                 id: forceQuitItem
@@ -155,17 +144,7 @@ PlasmoidItem  {
                 }
             }
             
-            MenuSeparator {
-                id: s3
-                padding: 0
-                topPadding: 5
-                bottomPadding: 5
-                contentItem: Rectangle {
-                    implicitWidth: iwSize
-                    implicitHeight: shSize
-                    color: "#1E000000"
-                }
-            }
+            MenuDivider {}
             
             ListDelegate { 
                 id: sleepItem
@@ -191,17 +170,7 @@ PlasmoidItem  {
                 }
             }
             
-            MenuSeparator {
-                id: s4
-                padding: 0
-                topPadding: 5
-                bottomPadding: 5
-                contentItem: Rectangle {
-                    implicitWidth: iwSize
-                    implicitHeight: shSize
-                    color: "#1E000000"
-                }
-            }
+            MenuDivider {}
             
             ListDelegate { 
                 id: lockScreenItem

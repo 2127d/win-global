@@ -31,11 +31,23 @@ def style_notification_history(destination, replace):
                 nextFocusItem: list
             }
             PlasmaComponents3.Label {
-                Layout.fillWidth: true
+                id: recentActivity
+                objectName: "notificationActivityHeading"
                 visible: fullRepresentationRoot.historyModel.count > 0
+                Layout.alignment: Qt.AlignLeft
+                Layout.maximumWidth: fullRepresentationRoot.width
+                leftPadding: 12; rightPadding: 12
+                topPadding: 5; bottomPadding: 5
                 text: i18n("Recent activity")
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
                 font.weight: Font.DemiBold
-                color: Kirigami.Theme.disabledTextColor
+                color: Kirigami.Theme.textColor
+                // This heading sits directly above the wallpaper in island mode.
+                background: Details.DetailSurface {
+                    radius: height / 2
+                    color: Qt.alpha(base, 0.78)
+                }
             }
         }
     }

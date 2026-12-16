@@ -68,6 +68,37 @@ static void start() {
         require(eval(content, "sidebar.backgroundHints === PlasmaCore.Dialog.NoBackground").toBool(), "no shared background");
         require(eval(content, "Math.abs(sidebar.x + sidebar.width + 12 - sidebar.availableRect.x - sidebar.availableRect.width) < 2").toBool(), "right edge placement");
         require(named(view, "sidebarClockCard") && named(view, "sidebarCalendarCard") && named(view, "sidebarScheduleCard"), "widget cards loaded");
+        // Exercise both materials even in the private compositor without the effect.
+        const bool glassActive = view->property("sidebarGlass").toBool();
+        view->setProperty("sidebarGlass", true);
+        auto surface = named(view, "sidebarGlassSurface");
+        require(surface && surface->property("islandGlass").toBool()
+                && named(view, "sidebarClockCard")->property("islandGlass").toBool()
+                && named(view, "sidebarEmptyCard")->property("islandGlass").toBool(),
+                "clock and notifications share Control Center's island material");
+        for (const char *name : {"sidebarSettingsButton", "sidebarCloseButton"}) {
+            auto action = named(view, name);
+            require(action, "sidebar header action exists");
+            QTest::mouseMove(view, action->mapToScene(action->boundingRect().center()).toPoint());
+            QTest::qWait(50);
+            auto highlight = action->property("background").value<QQuickItem *>();
+            require(highlight && highlight->isVisible() && highlight->property("islandGlass").toBool()
+                    && !highlight->property("sequoiaSidebarBlur").toBool(),
+                    "hover uses card material without a second blur mask");
+            require(highlight->width() > 0 && highlight->width() == highlight->height()
+                    && highlight->property("radius").toReal() * 2 == highlight->width(),
+                    "header action has a circular highlight");
+            QTest::mouseMove(view, QPoint(10, 100));
+            QTest::qWait(50);
+            require(!highlight->isVisible(), "header highlight clears on pointer exit");
+        }
+        fprintf(stderr, "PASS: round glass highlights on settings and close\n");
+        view->setProperty("sidebarGlass", false);
+        QTest::qWait(250);
+        require(!named(view, "sidebarGlassSurface")
+                && named(view, "sidebarClockCard")->property("color").value<QColor>().alphaF() > 0.6,
+                "without Liquid Glass the denser sidebar surface returns");
+        view->setProperty("sidebarGlass", glassActive);
         if (qEnvironmentVariable("QT_STYLE_OVERRIDE") == "SequoiaEleven") {
             const QRect header = view->property("sequoiaHeaderBlurRect").toRectF().toAlignedRect();
             const auto region = view->property("testHeaderBlurRegion").value<QRegion>();
@@ -212,9 +243,31 @@ static void start() {
         QTest::qWait(slideDuration + 100);
         require(!closingCard || !closingCard->isVisible(), "dismissed notification leaves the sidebar");
         fprintf(stderr, "PASS: notification dismissal slides right before delegate removal\n");
-        eval(content, "history.clear(Notifications.Notifications.ClearExpired)");
+        // Closing the collapsed group may have removed every previous notification.
+        NotificationManager::Notification expired;
+        expired.setApplicationName("Clear test");
+        expired.setDesktopEntry("org.kde.kate");
+        expired.setSummary("Expired notification");
+        expired.setExpired(true);
+        NotificationManager::Server::self().add(expired);
+        QTest::qWait(400);
+        eval(content, "cards.positionViewAtBeginning()");
+        QTest::qWait(100);
+        auto clear = named(view, "sidebarClearButton");
+        require(clear && clear->isEnabled(), "clear available for expired notifications");
+        const auto center = clear->mapToScene(clear->boundingRect().center()).toPoint();
+        view->setProperty("sidebarGlass", true);
+        QTest::mouseMove(view, center);
+        QTest::qWait(100);
+        auto pill = clear->property("background").value<QQuickItem *>();
+        require(pill && pill->isVisible() && pill->property("islandGlass").toBool()
+                && pill->width() > pill->height() && pill->property("radius").toReal() * 2 == pill->height(),
+                "Clear has a pill-shaped glass highlight");
+        QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier, center);
+        view->setProperty("sidebarGlass", glassActive);
         QTest::qWait(slideDuration + 100);
         require(eval(content, "history.count === 0").toBool(), "clear removes expired notifications");
+        require(!clear->isEnabled() && !pill->isVisible(), "empty history disables the Clear highlight");
         auto timer = named(view, "sidebarTimerCard");
         require(timer, "timer card loaded");
         QSignalSpy completed(timer, SIGNAL(finished()));

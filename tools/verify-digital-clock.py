@@ -103,7 +103,7 @@ def main():
                 result = subprocess.run(command, env=env, stdout=log, stderr=log, timeout=60)
             output = logfile.read_text()
             errors = [line for line in output.splitlines() if any(word in line for word in
-                      ('ReferenceError:', 'TypeError:', 'Cannot assign', 'is not a type', 'unavailable'))
+                      ('ReferenceError:', 'TypeError:', 'Cannot assign', 'Unable to assign [undefined]', 'Binding loop detected', 'is not a type', 'unavailable'))
                       # Plasma's nested Time Zones PageRow has no global header.
                       # Reproduced with the unmodified settings frame; insertion and
                       # removal both warn, even though the page and its controls work.

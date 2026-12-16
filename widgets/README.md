@@ -14,6 +14,44 @@ desktop snapping also require **Plasma style** from the complete installer.
 The native widget export command described below remains a separate workflow
 for its original five panel archives.
 
+## Sequoia Panel Islands
+
+Add **Sequoia Panel Islands** to a Plasma panel. Click the joined icon to
+make the panel strip fully transparent. Only the Sequoia System Tray and its
+widgets lose their outer popup background. Control Center keeps its header,
+tiles and action pills. Standalone widgets, other trays, application menus,
+context menus and tooltips keep their backgrounds.
+
+With **Liquid Glass** enabled in Appearance Hub, the tray requests glass behind
+the visible cards and pills and uses the system glass rim intensity. Gaps stay
+clear. Panel Islands 1.3 and the matching KWin Liquid Glass effect give each
+card independent refraction, smooth corners and directional edge lighting.
+Update the tray, widget and effect together to get the matching control surfaces.
+The regular panel keeps the existing button backgrounds and slider style.
+The effect follows page changes and scrolling, and updates when you
+switch materials with the tray open. The toggle leaves the global effect alone.
+
+Click the split icon to restore the original backgrounds. The toggle starts off
+and remembers its state per panel. Removing the last toggle restores that panel.
+
+The main source installer builds this widget under **Desktop widgets**. For a
+standalone build, install CMake, a C++17 compiler and the development packages
+for Qt 6 Quick/QML and Widgets, PlasmaQuick and KF6 WindowSystem, then run from the project root
+
+```sh
+python3 tools/panel_islands.py
+kpackagetool6 --type Plasma/Applet --install .staging/sequoia-panel-islands.plasmoid
+```
+
+Build on the target machine. The package includes a native QML extension.
+After a Plasma or Qt ABI change, rebuild and use `--upgrade` in place of
+`--install`, then reload Plasma. To test with an installed Sequoia tray in a
+private KWin session, run
+
+```sh
+python3 tools/verify-tray-popups.py --islands .staging/sequoia-panel-islands.plasmoid
+```
+
 ## Analog Clock
 
 **Sequoia Analog Clock** offers two 2×2 presets: **Sequoia** first, with a

@@ -45,7 +45,7 @@ SidebarWidget {
                 spacing: 1
                 Kirigami.Icon { source: card.weather.icon || "weather-few-clouds"; implicitWidth: 30; implicitHeight: 30; Layout.alignment: Qt.AlignRight }
                 PC.Label { text: card.weather.error || card.weather.description || qsTr("Updating…"); font.pixelSize: 10; Layout.maximumWidth: 170; wrapMode: Text.Wrap; Layout.alignment: Qt.AlignRight }
-                PC.Label { visible: card.weather.high !== undefined; text: qsTr("H: %1°  L: %2°").arg(card.weather.high ?? "—").arg(card.weather.low ?? "—"); font.pixelSize: 10; opacity: 0.65; Layout.alignment: Qt.AlignRight }
+                PC.Label { visible: card.weather.high !== undefined; text: qsTr("H: %1°  L: %2°").arg(card.weather.high ?? "—").arg(card.weather.low ?? "—"); font.pixelSize: 10; opacity: card.secondaryOpacity; Layout.alignment: Qt.AlignRight }
             }
         }
         Row {
@@ -55,7 +55,7 @@ SidebarWidget {
                 Column {
                     required property var modelData
                     width: parent.width / 6; spacing: 4
-                    PC.Label { width: parent.width; text: Qt.formatTime(new Date(2000, 0, 1, modelData.hour), Qt.locale().timeFormat(Locale.ShortFormat).replace(/[:.]?m+/g, "")); horizontalAlignment: Text.AlignHCenter; font.pixelSize: 10; opacity: 0.65 }
+                    PC.Label { width: parent.width; text: Qt.formatTime(new Date(2000, 0, 1, modelData.hour), Qt.locale().timeFormat(Locale.ShortFormat).replace(/[:.]?m+/g, "")); horizontalAlignment: Text.AlignHCenter; font.pixelSize: 10; opacity: card.secondaryOpacity }
                     Kirigami.Icon { anchors.horizontalCenter: parent.horizontalCenter; source: modelData.icon; width: 23; height: 23 }
                     PC.Label { width: parent.width; text: modelData.temperature + "°"; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 11 }
                 }
@@ -63,10 +63,10 @@ SidebarWidget {
         }
         RowLayout {
             Layout.fillWidth: true
-            PC.Label { text: card.weather.stale ? qsTr("Last available forecast") : (card.weather.unit || ""); font.pixelSize: 9; opacity: 0.6; Layout.fillWidth: true }
+            PC.Label { text: card.weather.stale ? qsTr("Last available forecast") : (card.weather.unit || ""); font.pixelSize: 9; opacity: card.secondaryOpacity - 0.05; Layout.fillWidth: true }
             PC.Label {
                 text: "<a href='https://open-meteo.com/'>Open-Meteo</a>"; font.pixelSize: 9
-                linkColor: Qt.alpha(Kirigami.Theme.textColor, 0.65)
+                linkColor: Qt.alpha(Kirigami.Theme.textColor, card.secondaryOpacity)
                 onLinkActivated: link => Qt.openUrlExternally(link)
             }
         }

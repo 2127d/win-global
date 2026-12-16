@@ -9,6 +9,17 @@ DetailNavigationStack {
     property int currentIndex: 0
     property int previousIndex: 0
     property bool ready: false
+    // Disjoint blur masks cannot slide through one another. Swap the whole
+    // page at its final position, then ease in the incoming contents.
+    property bool stationary: false
+    NumberAnimation {
+        id: reveal
+        target: deck
+        property: "opacity"
+        from: 0.72; to: 1
+        duration: Math.min(140, deck.motionDuration)
+        easing.type: Easing.OutCubic
+    }
     implicitHeight: currentItem?.implicitHeight ?? 0
 
     function selectPage() {
@@ -16,7 +27,10 @@ DetailNavigationStack {
         const operation = currentIndex >= previousIndex ? QQC2.StackView.PushTransition : QQC2.StackView.PopTransition;
         const dimensions = {width: Qt.binding(() => deck.width), height: Qt.binding(() => deck.height)};
         if (empty) push(pages[currentIndex], dimensions, QQC2.StackView.Immediate);
-        else replace(pages[currentIndex], dimensions, operation);
+        else if (stationary) {
+            replace(pages[currentIndex], dimensions, QQC2.StackView.Immediate);
+            if (visible && motionDuration > 1) reveal.restart();
+        } else replace(pages[currentIndex], dimensions, operation);
         previousIndex = currentIndex;
     }
     onCurrentIndexChanged: selectPage()

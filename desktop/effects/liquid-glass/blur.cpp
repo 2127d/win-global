@@ -19,6 +19,7 @@
 #include "scene/scene.h"
 #include "scene/surfaceitem.h"
 #include "scene/windowitem.h"
+#include "scene/shadowitem.h"
 #include "wayland/backgroundeffect_v1.h"
 #include "wayland/display.h"
 #include "wayland/surface.h"
@@ -85,12 +86,13 @@ ResilientGlassEffect::ResilientGlassEffect()
     ResilientGlassConfig::instance(effects->config());
 
     m_onscreenPass.shader = ShaderManager::instance()->generateShaderFromFile(ShaderTrait::MapTexture,
-                                                                              QStringLiteral(":/effects/sequoia_liquid_glass_v6/shaders/onscreen_rounded.vert"),
-                                                                              QStringLiteral(":/effects/sequoia_liquid_glass_v6/shaders/onscreen.frag"));
+                                                                              QStringLiteral(":/effects/sequoia_liquid_glass_v6_smooth/shaders/onscreen_rounded.vert"),
+                                                                              QStringLiteral(":/effects/sequoia_liquid_glass_v6_smooth/shaders/onscreen.frag"));
     if (!m_onscreenPass.shader) {
         qCWarning(SEQUOIA_RESILIENT) << "Failed to load onscreen pass shader";
         return;
     } else {
+        m_islandShaderReady = m_onscreenPass.shader->uniformLocation("islandOpacity") >= 0;
         m_onscreenPass.mvpMatrixLocation = m_onscreenPass.shader->uniformLocation("modelViewProjectionMatrix");
         m_onscreenPass.colorMatrixLocation = m_onscreenPass.shader->uniformLocation("colorMatrix");
         m_onscreenPass.offsetLocation = m_onscreenPass.shader->uniformLocation("offset");
@@ -98,8 +100,8 @@ ResilientGlassEffect::ResilientGlassEffect()
     }
 
     m_roundedOnscreenPass.shader = ShaderManager::instance()->generateShaderFromFile(ShaderTrait::MapTexture,
-                                                                                     QStringLiteral(":/effects/sequoia_liquid_glass_v6/shaders/onscreen_rounded.vert"),
-                                                                                     QStringLiteral(":/effects/sequoia_liquid_glass_v6/shaders/onscreen_rounded.frag"));
+                                                                                     QStringLiteral(":/effects/sequoia_liquid_glass_v6_smooth/shaders/onscreen_rounded.vert"),
+                                                                                     QStringLiteral(":/effects/sequoia_liquid_glass_v6_smooth/shaders/onscreen_rounded.frag"));
     if (!m_roundedOnscreenPass.shader) {
         qCWarning(SEQUOIA_RESILIENT) << "Failed to load onscreen pass shader";
         return;
@@ -114,8 +116,8 @@ ResilientGlassEffect::ResilientGlassEffect()
     }
 
     m_downsamplePass.shader = ShaderManager::instance()->generateShaderFromFile(ShaderTrait::MapTexture,
-                                                                                QStringLiteral(":/effects/sequoia_liquid_glass_v6/shaders/vertex.vert"),
-                                                                                QStringLiteral(":/effects/sequoia_liquid_glass_v6/shaders/downsample.frag"));
+                                                                                QStringLiteral(":/effects/sequoia_liquid_glass_v6_smooth/shaders/vertex.vert"),
+                                                                                QStringLiteral(":/effects/sequoia_liquid_glass_v6_smooth/shaders/downsample.frag"));
     if (!m_downsamplePass.shader) {
         qCWarning(SEQUOIA_RESILIENT) << "Failed to load downsampling pass shader";
         return;
@@ -126,8 +128,8 @@ ResilientGlassEffect::ResilientGlassEffect()
     }
 
     m_upsamplePass.shader = ShaderManager::instance()->generateShaderFromFile(ShaderTrait::MapTexture,
-                                                                              QStringLiteral(":/effects/sequoia_liquid_glass_v6/shaders/vertex.vert"),
-                                                                              QStringLiteral(":/effects/sequoia_liquid_glass_v6/shaders/upsample.frag"));
+                                                                              QStringLiteral(":/effects/sequoia_liquid_glass_v6_smooth/shaders/vertex.vert"),
+                                                                              QStringLiteral(":/effects/sequoia_liquid_glass_v6_smooth/shaders/upsample.frag"));
     if (!m_upsamplePass.shader) {
         qCWarning(SEQUOIA_RESILIENT) << "Failed to load upsampling pass shader";
         return;
@@ -138,8 +140,8 @@ ResilientGlassEffect::ResilientGlassEffect()
     }
 
     m_noisePass.shader = ShaderManager::instance()->generateShaderFromFile(ShaderTrait::MapTexture,
-                                                                           QStringLiteral(":/effects/sequoia_liquid_glass_v6/shaders/vertex.vert"),
-                                                                           QStringLiteral(":/effects/sequoia_liquid_glass_v6/shaders/noise.frag"));
+                                                                           QStringLiteral(":/effects/sequoia_liquid_glass_v6_smooth/shaders/vertex.vert"),
+                                                                           QStringLiteral(":/effects/sequoia_liquid_glass_v6_smooth/shaders/noise.frag"));
     if (!m_noisePass.shader) {
         qCWarning(SEQUOIA_RESILIENT) << "Failed to load noise pass shader";
         return;
@@ -554,6 +556,110 @@ GLTexture *ResilientGlassEffect::ensureNoiseTexture()
     return m_noisePass.noiseTexture.get();
 }
 
+// Some themes retain a nine-patch shadow even after Plasma clears the
+// borders. Only suppress a shadow that was actually visible; release it
+// when the popup returns to normal, the surface goes away or we unload.
+void ResilientGlassEffectData::updateIslandShadow(ShadowItem *shadow)
+{
+    if (suppressedShadow && suppressedShadow != shadow) {
+        suppressedShadow->setVisible(true);
+        suppressedShadow.clear();
+    }
+    if (shadow && shadow->isVisible()) {
+        suppressedShadow = shadow;
+        shadow->setVisible(false);
+    }
+}
+
+ResilientGlassEffectData::~ResilientGlassEffectData()
+{
+    updateIslandShadow(nullptr);
+}
+
+// Exposed in KWin's effect diagnostics for checking the active tray layout.
+int ResilientGlassEffect::islandLensCount() const
+{
+    int total = 0;
+    for (const auto &[window, data] : m_windows) {
+        if (window->window()->captionNormal() == QStringLiteral("Sequoia Control Center")) {
+            total += data.islands.size();
+        }
+    }
+    return total;
+}
+
+int ResilientGlassEffect::sidebarLensCount() const
+{
+    int total = 0;
+    for (const auto &[window, data] : m_windows) {
+        if (window->window()->captionNormal() == QStringLiteral("Sequoia Clock Sidebar")) {
+            total += data.islands.size();
+        }
+    }
+    return total;
+}
+
+// Panel Islands supplies a union of disjoint, rounded rectangles. RegionF
+// stores them as horizontal bands ordered by y, then x. Each rounded card
+// has one span per band, overlapping its own span in the preceding band.
+static QList<RegionF> splitIslands(const RegionF &mask)
+{
+    QList<QList<RectF>> cards;
+    for (const RectF &band : mask.rects()) {
+        auto card = std::find_if(cards.begin(), cards.end(), [&band](const auto &spans) {
+            const auto &last = spans.constLast();
+            return last.bottom() == band.top() && last.left() < band.right() && band.left() < last.right();
+        });
+        if (card == cards.end()) {
+            // Bound work for malformed masks or complex non-card surfaces.
+            if (cards.size() == 128) {
+                return {};
+            }
+            cards.append(QList<RectF>{band});
+        } else {
+            card->append(band);
+        }
+    }
+    QList<RegionF> lenses;
+    for (const auto &card : std::as_const(cards)) {
+        lenses.append(RegionF::fromSortedRects(card));
+    }
+    return lenses;
+}
+
+// Estimate curvature using all four corners. One pixel of rounding in the
+// first band alone makes the fitted radius jump during a resize. The area
+// missing from a rounded rectangle is (4 - pi) * radius squared.
+static float islandRadius(const RegionF &region)
+{
+    const RectF box = region.boundingRect();
+    double missing = box.width() * box.height();
+    for (const RectF &band : region.rects()) {
+        missing -= band.width() * band.height();
+    }
+    const double limit = std::min(box.width(), box.height()) * 0.5;
+    const double radius = std::sqrt(std::max(missing, 0.) / (4. - M_PI));
+    return radius >= limit - 0.75 ? limit : radius;
+}
+
+static float maskRadius(const RegionF &region)
+{
+    const RectF bounds = region.boundingRect();
+    const auto bands = region.rects();
+    if (bands.size() > 1 && !bounds.isEmpty()) {
+        const RectF first = bands.front();
+        const double inset = first.left() - bounds.left();
+        const double rightInset = bounds.right() - first.right();
+        if (inset > 0 && std::abs(inset - rightInset) <= 2.0 && first.width() > bounds.width() * 0.5) {
+            // Fit the first band to the circular arc r = x + y + sqrt(2xy).
+            const double y = first.height() * 0.5;
+            return std::clamp(inset + y + std::sqrt(2.0 * inset * y),
+                              0.0, std::min(bounds.width(), bounds.height()) * 0.5);
+        }
+    }
+    return ResilientGlassConfig::fallbackCornerRadius();
+}
+
 void ResilientGlassEffect::blur(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &deviceRegion, WindowPaintData &data)
 {
     auto it = m_windows.find(w);
@@ -567,16 +673,25 @@ void ResilientGlassEffect::blur(const RenderTarget &renderTarget, const RenderVi
         return;
     }
 
-    // Compute the effective blur shape. Note that if the window is transformed, so will be the blur shape.
-    RegionF blurShape = blurRegion(w);
-    if (data.xScale() != 1 || data.yScale() != 1) {
-        blurShape.scale(data.xScale(), data.yScale());
-    }
-    if (data.xTranslation() || data.yTranslation()) {
-        blurShape.translate(data.xTranslation(), data.yTranslation());
+    const RegionF localMask = blurRegion(w);
+    const bool frameless = m_islandShaderReady && !w->decoration() && w->window()->borderRadius().isNull();
+    const bool tray = frameless && w->window()->captionNormal() == QStringLiteral("Sequoia Control Center");
+    const bool sidebar = frameless && w->window()->captionNormal() == QStringLiteral("Sequoia Clock Sidebar");
+    const bool islandMode = tray || sidebar;
+    blurInfo.updateIslandShadow(tray ? w->windowItem()->shadowItem() : nullptr);
+    if (islandMode && blurInfo.islandMask != localMask) {
+        blurInfo.islandMask = localMask;
+        blurInfo.islands = splitIslands(localMask);
     }
 
-    blurShape.translate(w->pos());
+    auto transform = [&](RegionF region) {
+        if (data.xScale() != 1 || data.yScale() != 1) {
+            region.scale(data.xScale(), data.yScale());
+        }
+        region.translate(w->pos() + QPointF(data.xTranslation(), data.yTranslation()));
+        return region;
+    };
+    const RegionF blurShape = transform(localMask);
 
     const Rect backgroundRect = blurShape.boundingRect().rounded();
     const Rect scaledBackgroundRect = backgroundRect.scaled(viewport.scale()).rounded();
@@ -586,20 +701,54 @@ void ResilientGlassEffect::blur(const RenderTarget &renderTarget, const RenderVi
     // Get the effective shape that will be actually blurred. It's possible that all of it will be clipped.
     QList<RectF> effectiveShape;
     effectiveShape.reserve(blurShape.rects().size());
-    if (deviceRegion != Region::infinite()) {
-        for (const Rect &clipRect : deviceRegion.rects()) {
-            const RectF deviceClipRect = clipRect.translated(-deviceBackgroundRect.topLeft());
-            for (const RectF &shapeRect : blurShape.rects()) {
-                const RectF deviceShapeRect = shapeRect.translated(-backgroundRect.topLeft()).scaled(viewport.scale()).rounded();
-                if (const RectF intersected = deviceClipRect.intersected(deviceShapeRect); !intersected.isEmpty()) {
-                    effectiveShape.append(intersected);
+    struct Lens {
+        RectF frame;
+        float radius;
+        float clippedEdge;
+        int first;
+        int count;
+    };
+    QList<Lens> lenses;
+    auto appendShape = [&](const RegionF &shape) {
+        for (const RectF &rect : shape.rects()) {
+            const RectF deviceRect = rect.translated(-backgroundRect.topLeft()).scaled(viewport.scale()).rounded();
+            if (deviceRegion == Region::infinite()) {
+                effectiveShape.append(deviceRect);
+                continue;
+            }
+            for (const Rect &clipRect : deviceRegion.rects()) {
+                const RectF clip = clipRect.translated(-deviceBackgroundRect.topLeft());
+                if (const RectF visible = clip.intersected(deviceRect); !visible.isEmpty()) {
+                    effectiveShape.append(visible);
                 }
             }
         }
-    } else {
-        for (const RectF &rect : blurShape.rects()) {
-            effectiveShape.append(rect.translated(-backgroundRect.topLeft()).scaled(viewport.scale()).rounded());
+    };
+    if (islandMode && !blurInfo.islands.isEmpty()) {
+        for (const RegionF &island : std::as_const(blurInfo.islands)) {
+            const RegionF shape = transform(island);
+            const int first = effectiveShape.size();
+            // Symmetric cards need just one quad. A scroller can cut through
+            // the first or last band, so preserve those asymmetric spans and
+            // fade the clipped side along with the tray's content mask.
+            const auto bands = island.rects();
+            const double crop = bands.front().width() - bands.back().width();
+            // Qt's ellipse rasterizer can differ by several pixels between
+            // the top and bottom rows of a complete clock card. A real scroll
+            // cut has one significantly wider end. Keep clipped cards inside
+            // their original mask, without painting a new rim on the cut.
+            const bool clipped = std::abs(crop) > (sidebar ? 12 : 2);
+            appendShape(clipped ? shape : RegionF(shape.boundingRect()));
+            const int count = effectiveShape.size() - first;
+            if (count) {
+                const RectF frame = shape.boundingRect().scaled(viewport.scale()).rounded().translated(-scaledBackgroundRect.topLeft());
+                const float radius = islandRadius(island) * viewport.scale() * std::min(data.xScale(), data.yScale());
+                const float edge = !clipped ? 0.f : crop > 0 ? 1.f : -1.f;
+                lenses.append({frame, radius, edge, 6 + 6 * first, 6 * count});
+            }
         }
+    } else {
+        appendShape(blurShape);
     }
     if (effectiveShape.isEmpty()) {
         return;
@@ -807,25 +956,9 @@ void ResilientGlassEffect::blur(const RenderTarget &renderTarget, const RenderVi
     RectF opticalFrame = w->frameGeometry();
     auto glassRadius = w->window()->borderRadius().scaled(viewport.scale()).rounded().toVector();
     if (glassRadius.isNull()) {
-        const RegionF region = blurRegion(w);
-        const RectF bounds = region.boundingRect();
+        const RectF bounds = localMask.boundingRect();
         if (!bounds.isEmpty()) opticalFrame = bounds.translated(w->pos());
-        double radius = ResilientGlassConfig::fallbackCornerRadius();
-        // Fit a circular corner to the first mask band. For a point (x,y) on
-        // a rounded corner, r = x + y + sqrt(2*x*y). Ignore disconnected masks.
-        const auto bands = region.rects();
-        if (bands.size() > 1 && !bounds.isEmpty()) {
-            const RectF first = bands.front();
-            const double inset = first.left() - bounds.left();
-            const double rightInset = bounds.right() - first.right();
-            if (inset > 0 && std::abs(inset - rightInset) <= 2.0
-                && first.width() > bounds.width() * 0.5) {
-                const double y = first.height() * 0.5;
-                radius = std::clamp(inset + y + std::sqrt(2.0 * inset * y),
-                                    0.0, std::min(bounds.width(), bounds.height()) * 0.5);
-            }
-        }
-        const float scaledRadius = radius * viewport.scale();
+        const float scaledRadius = maskRadius(localMask) * viewport.scale();
         glassRadius = QVector4D(scaledRadius, scaledRadius, scaledRadius, scaledRadius);
     }
     const bool weatherTest = w->window()->resourceClass().contains(QStringLiteral("glassweathertest"), Qt::CaseInsensitive)
@@ -838,27 +971,40 @@ void ResilientGlassEffect::blur(const RenderTarget &renderTarget, const RenderVi
     const RectF glassFrame = RectF(opticalFrame.x() + data.xTranslation(), opticalFrame.y() + data.yTranslation(),
         opticalFrame.width() * data.xScale(), opticalFrame.height() * data.yScale()).scaled(viewport.scale()).rounded()
         .translated(-scaledBackgroundRect.topLeft());
-    // Stop curved-edge lighting before the distance field's interior medial
-    // axes on every surface, not just the weather prototype.
-    const float smallestRadius = std::min({glassRadius.x(), glassRadius.y(), glassRadius.z(), glassRadius.w()});
-    const float safeDepth = smallestRadius > 0 ? smallestRadius * 0.8f : 6.0f * viewport.scale();
-    const float rimWidth = std::min(float(ResilientGlassConfig::rimWidth() * viewport.scale()), safeDepth);
-    const float edgeThickness = std::min(float(ResilientGlassConfig::edgeThickness() * viewport.scale()),
-                                        std::max(float(viewport.scale()), safeDepth * 0.3f));
+    // Plasma paints its own thin directional rim. Leave the backdrop lens
+    // in place, without the broad second bevel used by application windows.
+    const bool plasmaFrame = !islandMode && (w->isDock() || w->isAppletPopup())
+        && w->window()->resourceClass() == QStringLiteral("plasmashell");
+    const bool menu = w->isMenu() || w->isPopupMenu() || w->isDropdownMenu() || w->isTooltip();
+    const bool fineRim = !islandMode && (plasmaFrame || menu);
+    const float rimWidth = float(ResilientGlassConfig::rimWidth() * viewport.scale());
+    auto setLens = [&](GLShader *shader, const RectF &frame, const QVector4D &radius) {
+        const float smallestRadius = std::min({radius.x(), radius.y(), radius.z(), radius.w()});
+        const float safeDepth = smallestRadius > 0 ? smallestRadius * 0.8f : 6.0f * viewport.scale();
+        shader->setUniform("glassFrame", QVector4D(frame.horizontalCenter(), frame.verticalCenter(), frame.width() / 2, frame.height() / 2));
+        shader->setUniform("glassRadius", radius);
+        shader->setUniform("glassRim", std::min(rimWidth, safeDepth));
+        const float thickness = std::min(float(ResilientGlassConfig::edgeThickness() * viewport.scale()),
+                                         std::max(float(viewport.scale()), safeDepth * 0.3f));
+        shader->setUniform("glassEdgeThickness", fineRim ? 0.f : thickness);
+    };
     auto setGlassUniforms = [&](GLShader *shader) {
-        shader->setUniform("glassFrame", QVector4D(glassFrame.horizontalCenter(), glassFrame.verticalCenter(), glassFrame.width() / 2, glassFrame.height() / 2));
-        shader->setUniform("glassRadius", glassRadius);
+        if (lenses.isEmpty()) {
+            setLens(shader, glassFrame, glassRadius);
+        }
+        shader->setUniform("islandOpacity", lenses.isEmpty() ? -1.f : float(opacity * opacity));
+        // Region-based menus have binary stair steps at their outer edge.
+        // Native rounded windows already apply their own analytic coverage.
+        shader->setUniform("glassFeather", fineRim && w->window()->borderRadius().isNull() && !glassRadius.isNull() ? 1.f : 0.f);
         shader->setUniform("glassTextureSize", QVector2D(scaledBackgroundRect.width(), scaledBackgroundRect.height()));
-        shader->setUniform("glassRefraction", float(ResilientGlassConfig::refraction() * viewport.scale()));
-        shader->setUniform("glassRim", rimWidth);
-        shader->setUniform("glassClarityRim", float(ResilientGlassConfig::rimWidth() * viewport.scale()));
+        shader->setUniform("glassRefraction", float(ResilientGlassConfig::refraction() * viewport.scale()) * (fineRim ? 0.52f : 1.f));
+        shader->setUniform("glassClarityRim", fineRim ? std::min(rimWidth, float(16 * viewport.scale())) : rimWidth);
         shader->setUniform("glassScale", float(viewport.scale()));
-        shader->setUniform("glassLensStrength", float(ResilientGlassConfig::lensStrength()));
+        shader->setUniform("glassLensStrength", float(ResilientGlassConfig::lensStrength()) * (fineRim ? 0.2f : 1.f));
         shader->setUniform("glassCenterClarity", weatherTest ? 0.96f : 0.12f);
         shader->setUniform("glassEdgeClarity", weatherTest ? 0.98f : float(ResilientGlassConfig::edgeClarity()));
         if (weatherTest) shader->setUniform("colorMatrix", QMatrix4x4());
-        shader->setUniform("glassEdgeThickness", edgeThickness);
-        shader->setUniform("glassLightStrength", float(ResilientGlassConfig::lightStrength()));
+        shader->setUniform("glassLightStrength", float(ResilientGlassConfig::lightStrength()) * (fineRim ? 0.2f : 1.f));
         const double azimuth = ResilientGlassConfig::lightAzimuth() * M_PI / 180.0;
         const double elevation = ResilientGlassConfig::lightElevation() * M_PI / 180.0;
         shader->setUniform("glassLight", QVector3D(std::cos(azimuth) * std::cos(elevation), std::sin(azimuth) * std::cos(elevation), std::sin(elevation)));
@@ -933,22 +1079,36 @@ void ResilientGlassEffect::blur(const RenderTarget &renderTarget, const RenderVi
 
         read->colorAttachment()->bind();
 
-        if (modulation < 1.0) {
+        if (!lenses.isEmpty()) {
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+        } else if (modulation < 1.0) {
             glEnable(GL_BLEND);
             glBlendColor(0, 0, 0, modulation);
             glBlendFunc(GL_CONSTANT_ALPHA, GL_ONE_MINUS_CONSTANT_ALPHA);
         }
 
-        vbo->draw(GL_TRIANGLES, 6, vertexCount);
+        // Share the backdrop and blur pyramid. Only the final optical pass
+        // needs a separate center, curvature and lighting for each card.
+        if (lenses.isEmpty()) {
+            vbo->draw(GL_TRIANGLES, 6, vertexCount);
+        } else {
+            for (const Lens &lens : std::as_const(lenses)) {
+                const float r = lens.radius;
+                setLens(m_onscreenPass.shader.get(), lens.frame, QVector4D(r, r, r, r));
+                m_onscreenPass.shader->setUniform("islandClip", lens.clippedEdge);
+                vbo->draw(GL_TRIANGLES, lens.first, lens.count);
+            }
+        }
 
-        if (modulation < 1.0) {
+        if (!lenses.isEmpty() || modulation < 1.0) {
             glDisable(GL_BLEND);
         }
 
         ShaderManager::instance()->popShader();
     }
 
-    if (m_noiseStrength > 0) {
+    if (m_noiseStrength > 0 && lenses.isEmpty()) {
         // Apply an additive noise onto the blurred image. The noise is useful to mask banding
         // artifacts, which often happens due to the smooth color transitions in the blurred image.
 

@@ -6066,6 +6066,35 @@ bool Style::drawMenuBarItemControl(const QStyleOption *option, QPainter *painter
 }
 
 //___________________________________________________________________________________
+// Match the clock's GlassSurface tint, sheen and soft shadow. The popup
+// already refracts the desktop, so keep the highlight inside its row.
+static void paintPlasmaGlassPill(QPainter *painter, const QRect &fill, const QPalette &palette, bool pressed)
+{
+    QColor window = palette.color(QPalette::Window);
+    window.setAlpha(255);
+    const bool dark = window.lightnessF() < 0.5;
+    const QRectF face = QRectF(fill).adjusted(0.5, 0.5, -0.5, -0.5);
+    const qreal radius = qMin(face.width(), face.height()) / 2;
+    if (radius <= 0) return;
+    auto base = KColorUtils::mix(window, Qt::white, dark ? 0.07 : 0.44);
+    if (pressed) base = KColorUtils::mix(base, palette.color(QPalette::Highlight), 0.12);
+    auto tint = KColorUtils::mix(base, dark ? QColor(2, 17, 40) : QColor(Qt::white), dark ? 0.65 : 0.33);
+    tint.setAlphaF(dark ? 0.28 : 0.33);
+    // Paint the sheen over the tint separately to preserve both alpha channels.
+    painter->setBrush(tint);
+    painter->setPen(QPen(QColor(0, 0, 0, dark ? 32 : 17), 1));
+    painter->drawRoundedRect(face, radius, radius);
+    QLinearGradient light(face.topLeft(), face.bottomLeft());
+    light.setColorAt(0, QColor(255, 255, 255, dark ? 9 : 21));
+    light.setColorAt(0.48, Qt::transparent);
+    light.setColorAt(1, QColor(0, 0, 0, dark ? 5 : 3));
+    painter->setBrush(light);
+    painter->setPen(Qt::NoPen);
+    painter->drawRoundedRect(face, radius, radius);
+    SequoiaGlass::paintRim(painter, face, radius, SequoiaGlass::Settings::instance()->intensity());
+}
+
+//___________________________________________________________________________________
 bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, const QWidget *widget) const
 {
     // cast option and check
@@ -6106,6 +6135,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
     const bool sunken(enabled && (state & (State_On | State_Sunken)));
     const bool reverseLayout(option->direction == Qt::RightToLeft);
     const bool useStrongFocus(false);
+    const bool plasmaGlass = (selected || sunken) && widget && widget->property("sequoiaPlasmaGlassMenu").toBool();
 
     _animations->inputWidgetEngine().updateState(widget, AnimationHover, selected);
     _animations->inputWidgetEngine().buttonAnimationMode(widget);
@@ -6127,7 +6157,9 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
             : rect;
         const int inset = 1;
         const QRect fill = selection.adjusted(inset, inset, -inset, -inset);
-        if (fill.isValid()) {
+        if (fill.isValid() && plasmaGlass) {
+            paintPlasmaGlassPill(painter, fill, palette, sunken);
+        } else if (fill.isValid()) {
             const bool dark = palette.color(QPalette::Window).lightnessF() < 0.5;
             const QColor accent = palette.color(QPalette::Highlight);
             auto tint = [](QColor value, qreal alpha) { value.setAlphaF(alpha); return value; };
@@ -6320,7 +6352,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
         drawItemText(painter, textRect, textFlags, palette, enabled, text, role);
 
         // render hover and focus
-        if (!useStrongFocus && (selected || sunken)) {
+        if (!plasmaGlass && !useStrongFocus && (selected || sunken)) {
             QColor outlineColor;
             if (sunken)
                 outlineColor = _helper->focusColor(palette);

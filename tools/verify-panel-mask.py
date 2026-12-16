@@ -9,16 +9,45 @@ os.environ.update(QT_QPA_PLATFORM='offscreen', QT_QUICK_BACKEND='software',
                   XDG_CACHE_HOME=temporary.name)
 
 from PySide6.QtCore import QPoint, QRect, QTimer, QUrl
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtGui import QGuiApplication, QImage, QPainter
 from PySide6.QtQml import QQmlComponent, QQmlEngine
+from PySide6.QtSvg import QSvgRenderer
+
+from glass_surfaces import build_theme
 
 ROOT = Path(__file__).resolve().parents[1]
 app = QGuiApplication([])
 engine = QQmlEngine()
 items = []
 components = []
-for path in sorted((ROOT / 'themes/plasma/desktoptheme').glob('sequoia-eleven-*/**/panel-background.svg')):
-    for width, height in ((977, 60), (1920, 36), (60, 300)):
+themes = ROOT / 'themes/plasma/desktoptheme'
+paths = list(themes.glob('sequoia-eleven-*/**/panel-background.svg'))
+for mode in ('light', 'dark'):
+    glass = Path(temporary.name) / ('sequoia-eleven-glass-' + mode)
+    build_theme(themes / ('sequoia-eleven-' + mode), glass, mode == 'dark')
+    paths.extend(glass.rglob('panel-background.svg'))
+
+
+def center_alpha(svg, element):
+    assert svg.elementExists(element), element
+    tile = QImage(32, 32, QImage.Format_ARGB32_Premultiplied)
+    tile.fill(0)
+    with QPainter(tile) as painter:
+        svg.render(painter, element)
+    return tile.pixelColor(16, 16).alpha()
+
+
+for path in sorted(paths):
+    svg = QSvgRenderer(str(path))
+    alpha = center_alpha(svg, 'center')
+    assert center_alpha(svg, 'thick-center') == alpha, path
+    if path.parent.parent.name in ('opaque', 'solid'):
+        assert alpha == 255, path
+    else:
+        assert 0 < alpha < 128, (path, alpha)
+        dialog = QSvgRenderer(str(path.parent.parent / 'dialogs/background.svg'))
+        assert alpha < center_alpha(dialog, 'center') < 255, path
+    for width, height in ((977, 60), (752, 66), (1920, 36), (60, 300), (36, 500)):
         component = QQmlComponent(engine)
         component.setData(('import QtQuick\nimport org.kde.ksvg as KSvg\n'
                            'KSvg.FrameSvgItem { width: %d; height: %d; imagePath: "%s" }'

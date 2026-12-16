@@ -6,9 +6,10 @@ and when content hints change. Back restores the user's saved Control Center
 width and height. The previous window's dimensions are never sizing inputs.
 
 `ControlPopupGeometry.qml` samples content hints after a 16 ms settling delay.
-Opening snaps to the current content size; changes while visible animate with
+Opening snaps to the current content size. In framed mode, changes animate with
 an OutCubic curve and KDE's `Kirigami.Units.longDuration`. Rapid changes retarget
-from the current interpolated size. Zero duration disables motion. Closing stops
+from the current interpolated size. Panel Islands uses zero resize duration so
+the glass masks settle with the new page in one layout pass. Closing stops
 both animations and discards queued changes, so hidden menus cannot reopen.
 
 Only the geometry component's rounded output drives native Layout constraints.

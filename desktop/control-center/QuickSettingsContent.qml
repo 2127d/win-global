@@ -88,6 +88,7 @@ ControlGlassSurface {
                                 spacing: 6
                                 Kirigami.Icon { source: "brightness-high-symbolic"; isMask: true; color: Kirigami.Theme.textColor; implicitWidth: 18; implicitHeight: 18 }
                                 ControlSlider {
+                                    islandGlass: displayCard.islandGlass
                                     objectName: "brightnessSlider:" + parent.displayName
                                     Layout.fillWidth: true
                                     from: 1; to: Math.max(1, parent.maxBrightness)
@@ -176,6 +177,7 @@ ControlGlassSurface {
                                 onClicked: content.controller.backend.toggleMute()
                             }
                             ControlSlider {
+                                islandGlass: card.islandGlass
                                 objectName: "volumeSlider"
                                 implicitHeight: 30
                                 Layout.fillWidth: true

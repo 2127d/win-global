@@ -12,11 +12,12 @@ policy changes, and adding or removing tray items.
 
 Forward navigation slides left and Back slides right using the shared
 `details/DetailNavigationStack.qml`. Contacts (including QR sharing), Network,
-Clipboard, Bluetooth details, the microphone test, and dashboard navigation use
-the same easing and KDE animation timing. `DetailPageDeck.qml` preserves native
-view instances while switching between existing pages; popup sizing still comes
-from the destination's content. Check directions, interruption, and disabled
-motion with `desktop/control-center/tests/tst_navigation.qml`.
+Clipboard, Bluetooth details, the microphone test, and the framed dashboard use
+the same easing and KDE animation timing. In Panel Islands mode, switching
+between the dashboard and applets uses a brief in-place fade. Only one page
+contributes a blur mask, even when the destination has a different size.
+`DetailPageDeck.qml` keeps native views alive across switches. Check directions,
+stationary transitions, interruption, and disabled motion with `desktop/control-center/tests/tst_navigation.qml`.
 
 Tray menus close with their owning content, window, or applet expansion state.
 `details/DetailPopupLifetime.qml` handles menus and selector popups, including

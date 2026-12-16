@@ -12,20 +12,23 @@ FocusScope {
     property Component inhibitionDetails
     objectName: "powerView"
     implicitWidth: 418
-    implicitHeight: content.implicitHeight + island.implicitHeight + 36
+    implicitHeight: content.implicitHeight + (island.visible ? island.implicitHeight + 18 : 0)
     PC.ScrollView {
         id: scroll
         objectName: "powerScroll"
-        anchors { top: parent.top; left: parent.left; right: parent.right; bottom: island.top; bottomMargin: 10 }
+        anchors { top: parent.top; left: parent.left; right: parent.right; bottom: island.visible ? island.top : parent.bottom; bottomMargin: island.visible ? 10 : 0 }
         background: null
+        // Keep the scroll bar overlaid so it cannot shift the card edges.
+        padding: 0
+        leftPadding: 0; rightPadding: 0
         PC.ScrollBar.horizontal.policy: PC.ScrollBar.AlwaysOff
         contentItem: Flickable {
             clip: true
-            contentWidth: width; contentHeight: content.implicitHeight + 12
+            contentWidth: width; contentHeight: content.implicitHeight
             boundsBehavior: Flickable.StopAtBounds
             ColumnLayout {
                 id: content
-                x: 6; y: 6; width: Math.max(0, scroll.availableWidth - 12)
+                width: scroll.availableWidth
                 spacing: 12
                 Loader { Layout.fillWidth: true; active: !!view.batteryCards; visible: active && implicitHeight > 0; sourceComponent: view.batteryCards }
                 PowerProfileCard { Layout.fillWidth: true; controller: view.controller }

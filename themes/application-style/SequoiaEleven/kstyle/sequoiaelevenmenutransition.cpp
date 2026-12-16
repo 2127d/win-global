@@ -8,6 +8,8 @@
 #include <QMenu>
 #include <QPainter>
 #include <QScreen>
+#include <QSettings>
+#include <QStandardPaths>
 #include <QWindow>
 #if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
 #include "../../../../desktop/components/popups/waylandscale.h"
@@ -120,6 +122,14 @@ bool MenuTransition::eventFilter(QObject *, QEvent *event)
     if (m_committing) return false;
     switch (event->type()) {
     case QEvent::Show:
+        // Resolve once per opening, including reused global menus. Plasma
+        // can use the glass effect with either Sequoia widget style.
+        if (QCoreApplication::applicationName() == QStringLiteral("plasmashell")) {
+            const QString path = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
+                + QStringLiteral("/kwinrc");
+            m_menu->setProperty("sequoiaPlasmaGlassMenu", QSettings(path, QSettings::IniFormat)
+                .value(QStringLiteral("Plugins/sequoia_liquid_glass_v6Enabled"), false).toBool());
+        }
         positionSubmenu(m_menu, true);
         break;
     case QEvent::Hide:

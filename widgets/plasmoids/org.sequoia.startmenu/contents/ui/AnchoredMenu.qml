@@ -3,12 +3,19 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "SequoiaPopup" as Popup
 import QtQuick.Window
+import org.kde.plasma.workspace.dbus as DBus
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PC
 import org.kde.kirigami as Kirigami
 
 PlasmaCore.Dialog {
     id: popup
+    // One effect check per popup, shared by every highlight in its list.
+    readonly property DBus.DBusPendingReply glassQuery: visible ? DBus.SessionBus.asyncCall({
+        service: "org.kde.KWin", path: "/Effects", iface: "org.kde.kwin.Effects",
+        member: "isEffectLoaded", arguments: ["sequoia_liquid_glass_v6"], signature: "(s)"
+    }) : null
+    readonly property bool liquidGlass: !!glassQuery?.isValid && glassQuery.value === true
     property Item anchor
     property bool above: false
     property real menuWidth: 220
@@ -101,10 +108,23 @@ PlasmaCore.Dialog {
                 onHoveredChanged: if (hovered) popup.currentIndex = index
                 onClicked: popup.choose(index)
                 padding: 0
-                background: Popup.MenuHighlight {
+                background: Loader {
                     visible: entry.enabled && entry.index === popup.currentIndex
-                    pressed: entry.down
-                    focused: entry.visualFocus
+                    active: visible
+                    sourceComponent: popup.liquidGlass ? glassPill : accent
+                    Component {
+                        id: glassPill
+                        Popup.GlassSurface {
+                            islandGlass: true
+                            radius: height / 2
+                            pressed: entry.down
+                            focused: entry.visualFocus
+                        }
+                    }
+                    Component {
+                        id: accent
+                        Popup.MenuHighlight { pressed: entry.down; focused: entry.visualFocus }
+                    }
                 }
                 contentItem: Item {
                     Kirigami.Icon {

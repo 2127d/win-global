@@ -9,6 +9,12 @@ Item {
         name: "PowerPresentation"; when: windowShown
         function find(name) { const item = findChild(preview, name); verify(!!item, name); return item; }
         function init() { stage.width=442; stage.height=490; preview.fixture.reset(); find("powerScroll").contentItem.contentY=0; wait(40); }
+        function test_align_cards_to_view() {
+            const view = find("powerView");
+            const card = find("powerSleepCard");
+            compare(card.mapToItem(view, 0, 0).x, 0);
+            compare(card.width, view.width);
+        }
         function test_profiles_and_external_changes() {
             mouseClick(find("powerProfile:power-saver")); compare(preview.fixture.activeProfile,"power-saver");
             compare(find("powerModeTitle").text,"Power Save"); verify(find("powerProfile:power-saver").checked);

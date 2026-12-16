@@ -9,6 +9,7 @@ import org.kde.kirigami as Kirigami
 Item {
     id: month
     required property date today
+    required property real secondaryOpacity
     required property var eventPluginsManager
     property int firstDayOfWeek: Qt.locale().firstDayOfWeek
     property date currentDate: today
@@ -49,7 +50,7 @@ Item {
                     width: parent.width / 7
                     text: Qt.locale().standaloneDayName(((month.firstDayOfWeek + index - 1 + 7) % 7) + 1, Locale.NarrowFormat)
                     horizontalAlignment: Text.AlignHCenter
-                    font.pixelSize: 10; opacity: 0.65
+                    font.pixelSize: 10; opacity: month.secondaryOpacity
                 }
             }
         }

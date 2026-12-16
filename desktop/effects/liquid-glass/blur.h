@@ -12,6 +12,7 @@
 #include "scene/item.h"
 
 #include <QList>
+#include <QPointer>
 
 #include <unordered_map>
 
@@ -19,6 +20,7 @@ namespace KWin
 {
 
 class BackgroundEffectItem;
+class ShadowItem;
 
 struct ResilientRenderData
 {
@@ -32,6 +34,13 @@ struct ResilientGlassEffectData
 {
     /// The region that should be blurred behind the window
     std::optional<RegionF> content;
+
+    // Cached before damage clipping so a partial repaint never moves a lens.
+    RegionF islandMask;
+    QList<RegionF> islands;
+    QPointer<ShadowItem> suppressedShadow;
+    void updateIslandShadow(ShadowItem *shadow);
+    ~ResilientGlassEffectData();
 
     /// The region that should be blurred behind the frame
     std::optional<RegionF> frame;
@@ -48,11 +57,16 @@ struct ResilientGlassEffectData
 class ResilientGlassEffect : public KWin::Effect
 {
     Q_OBJECT
+    Q_PROPERTY(int islandLensCount READ islandLensCount)
+    Q_PROPERTY(int sidebarLensCount READ sidebarLensCount)
+    Q_PROPERTY(bool islandShaderReady MEMBER m_islandShaderReady CONSTANT)
 
 public:
     ResilientGlassEffect();
     ~ResilientGlassEffect() override;
 
+    int islandLensCount() const;
+    int sidebarLensCount() const;
     static bool supported();
     static bool enabledByDefault();
 
@@ -100,6 +114,7 @@ private:
         int offsetLocation;
         int halfpixelLocation;
     } m_onscreenPass;
+    bool m_islandShaderReady = false;
 
     struct
     {

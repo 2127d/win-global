@@ -1,38 +1,18 @@
 """Build separate Plasma glass assets and reversible Quick toolbar file edits.
 
-The existing native compositor supplies refraction for popup windows. Desktop
-widget SVGs supply the polished rim over Plasma's existing wallpaper blur.
+The compositor supplies refraction for Plasma panels and popups. The same
+surface generator paints the rim for those windows and desktop widgets.
 """
 import base64
-import copy
 import json
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-import xml.etree.ElementTree as ET
-from build import Svg
+from build import build_surfaces
 
 ROOT=Path(__file__).resolve().parents[1]
 DATA=Path.home()/'.local/share'
-
-
-def glass_frame(svg, prefix, dark, radius=24, margin=12, widget=False):
-    tint='#141b29' if dark else '#f2f6ff'
-    opacity=(0.30 if dark else 0.28) if widget else (0.44 if dark else 0.42)
-    start=len(svg.parts)
-    svg.frame(prefix,tint,radius,'#ffffff',opacity,margin,stroke=1,border_opacity=0.48)
-    # Merge inset rings into the same nine slices. Their total bounds stay equal,
-    # so Plasma stretches only the straight edges and never distorts the corners.
-    groups={ET.fromstring(s).get('id'):i for i,s in enumerate(svg.parts[start:],start) if s.startswith('<g ')}
-    for inset,width,color,alpha in [(1,2,'#ffffff',0.14),(3,1,'#13284b',0.12)]:
-        layer=Svg();layer.frame(prefix,'#000000',radius-inset,color,0,stroke=width,inset=inset,border_opacity=alpha)
-        for fragment in layer.parts:
-            if not fragment.startswith('<g '):continue
-            element=ET.fromstring(fragment);index=groups[element.get('id')]
-            target=ET.fromstring(svg.parts[index])
-            for child in element:target.append(copy.deepcopy(child))
-            svg.parts[index]=ET.tostring(target,encoding='unicode')
 
 
 def build_theme(base, destination, dark):
@@ -41,17 +21,7 @@ def build_theme(base, destination, dark):
     metadata=json.loads((destination/'metadata.json').read_text())
     metadata['KPlugin'].update(Id=destination.name,Name='Sequoia Glass Trial '+('Dark' if dark else 'Light'))
     (destination/'metadata.json').write_text(json.dumps(metadata,indent=2)+'\n')
-    # Opaque/no-compositor fallbacks and desktop panels retain their original assets.
-    for folder in ('','translucent'):
-        for filename in ('dialogs/background','widgets/background','widgets/tooltip'):
-            s=Svg();radius=16 if filename.endswith('tooltip') else 24
-            margin=8 if radius==16 else 12
-            glass_frame(s,'',dark,radius,margin)
-            s.frame('mask','#ffffff',radius)
-            if filename=='widgets/background':
-                glass_frame(s,'blurred',dark,radius,margin,True)
-                s.frame('blurred-mask','#ffffff',radius)
-            s.shadow(radius);s.save(destination/folder/(filename+'.svg'))
+    build_surfaces(destination, 'dark' if dark else 'light', glass=True)
     return destination.name
 
 
