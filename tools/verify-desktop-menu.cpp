@@ -10,6 +10,7 @@
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QMenu>
+#include "test-support/menu-accent.h"
 #include <QStyle>
 #include <QStyleFactory>
 #include <QDesktopServices>
@@ -89,7 +90,7 @@ static void start() {
             require(eval(root, "popupOpen").toBool(), "Plasma menu opens");
             auto menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
             require(menu && menu->actions().size() == 4, "native QMenu contains all menu rows");
-            require(menu->property("sequoiaDesktopMenu").toBool(), "widget uses desktop accent rows");
+            require(hasMenuAccent(menu), "widget uses desktop accent rows");
             auto highlight = named(button, "desktopMenuHighlight");
             require(highlight && highlight->isVisible() && highlight->antialiasing()
                     && highlight->property("radius").toReal() == highlight->height() / 2, "active panel pill is antialiased");
@@ -110,7 +111,7 @@ static void start() {
                 require(eval(root, QString("popupOpen && menuIndex === %1").arg(i)).toBool(), "menu opens");
                 menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
                 require(menu && menu->actions().size() == (i == 1 ? 5 : i == 2 ? 6 : 2), "native menu rows update when changing menus");
-                require(menu->property("sequoiaDesktopMenu").toBool(), "reused menu keeps desktop accent rows");
+                require(hasMenuAccent(menu), "reused menu keeps desktop accent rows");
                 QTest::keyClick(menu, Qt::Key_Escape);
                 QTest::qWait(200);
                 require(!eval(root, "popupOpen").toBool(), "Escape dismisses native popup");

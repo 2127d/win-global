@@ -9,6 +9,8 @@ import "../details" as Details
 T.MenuItem {
     id: item
     property bool section: false
+    readonly property color rowColor: !enabled || section ? Kirigami.Theme.disabledTextColor
+        : background.visible ? "white" : Kirigami.Theme.textColor
     implicitWidth: textSize.width + 64
     implicitHeight: Math.max(section ? 28 : 36, label.implicitHeight + (section ? 8 : 14))
     leftPadding: 12; rightPadding: 12; topPadding: 7; bottomPadding: 7
@@ -25,7 +27,7 @@ T.MenuItem {
             Layout.preferredWidth: 18; Layout.preferredHeight: 18
             source: item.checked ? "checkmark-symbolic" : item.icon.name
             isMask: true
-            color: item.enabled ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+            color: item.rowColor
         }
         PC.Label {
             id: label
@@ -33,21 +35,18 @@ T.MenuItem {
             text: item.text; textFormat: Text.PlainText
             font: item.font
             elide: Text.ElideRight
-            color: item.section || !item.enabled ? Kirigami.Theme.disabledTextColor : Kirigami.Theme.textColor
+            color: item.rowColor
         }
         Kirigami.Icon {
             visible: !!item.subMenu
             Layout.preferredWidth: 16; Layout.preferredHeight: 16
             source: item.mirrored ? "go-previous-symbolic" : "go-next-symbolic"
-            isMask: true; color: Kirigami.Theme.textColor
+            isMask: true; color: item.rowColor
         }
     }
     background: Details.DetailMenuHighlight {
         objectName: "audioMenuHighlight"
-        radius: height / 2
-        visible: item.enabled && !item.section && (item.checked || item.highlighted || item.hovered || item.down || item.visualFocus)
-        pressed: item.down
-        focused: item.visualFocus
+        visible: item.enabled && !item.section && (item.highlighted || item.hovered || item.down || item.visualFocus)
     }
     PC.ToolTip { text: item.text; visible: item.hovered && label.truncated; delay: Kirigami.Units.toolTipDelay }
 }

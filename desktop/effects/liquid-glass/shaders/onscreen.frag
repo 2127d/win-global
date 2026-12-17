@@ -11,7 +11,7 @@ in vec2 vertex;
 
 out vec4 fragColor;
 
-#include "sequoia_liquid_glass_v6_smooth.glsl"
+#include "@GLASS_RESOURCE_ID@.glsl"
 
 void main(void)
 {

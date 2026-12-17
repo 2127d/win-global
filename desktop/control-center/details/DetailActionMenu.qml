@@ -82,14 +82,12 @@ DetailInsetMenu {
                     wrapMode: Text.Wrap
                     maximumLineCount: 2
                     elide: Text.ElideRight
-                    color: row.enabled ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+                    color: !row.enabled ? Kirigami.Theme.disabledTextColor
+                        : row.background.visible ? "white" : Kirigami.Theme.textColor
                 }
             }
             background: DetailMenuHighlight {
-                radius: height / 2
-                visible: row.enabled && (row.highlighted || row.hovered || row.down || row.visualFocus || row.checked)
-                pressed: row.down
-                focused: row.visualFocus
+                visible: row.enabled && (row.highlighted || row.hovered || row.down || row.visualFocus)
             }
             PC.ToolTip { text: label.text; visible: row.hovered && label.truncated; delay: Kirigami.Units.toolTipDelay }
             onTriggered: modelData.trigger()

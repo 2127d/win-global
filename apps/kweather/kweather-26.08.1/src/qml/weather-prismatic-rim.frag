@@ -8,6 +8,7 @@ layout(std140, binding = 0) uniform buf {
     float cornerRadius;
     float rimIntensity;
     float backdropAvailable;
+    float softGlass;
 };
 layout(binding = 1) uniform sampler2D source;
 void main() {
@@ -21,8 +22,13 @@ void main() {
     float depth = max(-distance,0.0);
     // Reflection color comes from the transmitted scene, never a hue palette.
     float corner = smoothstep(.02,.34,curved.x*curved.y/max(radius*radius,1.0));
-    float edge = exp(-pow((depth-1.3)/1.25,2.0));
-    float inner = .20*exp(-pow((depth-3.7)/2.1,2.0));
+    // A continuous falloff avoids a second ring at the curved corners.
+    float edge = .2 * exp(-depth / 1.7);
+    if (softGlass < .5) {
+        float outer = (depth - 1.3) / 1.25;
+        float inner = (depth - 3.7) / 2.1;
+        edge = exp(-outer * outer) + .20 * exp(-inner * inner);
+    }
     vec3 reflection = vec3(.92);
     if (backdropAvailable > .5) {
         vec4 scene = texture(source,clamp(qt_TexCoord0,vec2(.001),vec2(.999)));
@@ -31,7 +37,7 @@ void main() {
     }
     // Flat mode sees the desktop through alpha; do not sample hidden scenery
     // or pretend that the app has access to the compositor's backdrop texture.
-    float alpha = (edge+inner)*(.10+.40*corner)*clamp(rimIntensity,0.0,2.0)*coverage*qt_Opacity;
+    float alpha = edge*(.10+.40*corner)*clamp(rimIntensity,0.0,2.0)*coverage*qt_Opacity;
     alpha = min(alpha,.75*qt_Opacity);
     fragColor = vec4(reflection*alpha,alpha);
 }

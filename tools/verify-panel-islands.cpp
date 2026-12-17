@@ -42,6 +42,33 @@ static QQuickWindow *popup()
     return nullptr;
 }
 
+static void checkDirectBrightness(QQuickItem *tray)
+{
+    QQuickItem *brightness = nullptr;
+    for (auto *item : items(tray))
+        if (item->property("itemId").toString() == "org.sequoia.brightness" && item->isVisible())
+            brightness = item;
+    check(brightness, "brightness icon visible on the panel");
+    QTest::mouseClick(tray->window(), Qt::LeftButton, Qt::NoModifier,
+                      brightness->mapToScene(brightness->boundingRect().center()).toPoint());
+    QPointer<QQuickItem> navigation;
+    for (int i = 0; i < 24; ++i) {
+        QTest::qWait(10);
+        auto *window = popup();
+        if (!window) continue;
+        if (!navigation) {
+            for (auto *item : items(window->contentItem()))
+                if (item->objectName() == "controlNavigation") navigation = item;
+        }
+        if (!navigation || navigation->property("currentIndex").toInt() != 2
+            || navigation->property("busy").toBool() || navigation->opacity() != 1)
+            check(false, "brightness must appear without a dashboard slide or fade");
+    }
+    check(navigation && popup(), "brightness opens directly in island mode");
+    click(brightness);
+    check(!popup(), "brightness button closes its popup");
+}
+
 static int rimCount(QQuickWindow *popup)
 {
     int count = 0;
@@ -123,6 +150,7 @@ static void start()
             if (item->inherits("PlasmaQuick::DialogBackground") && item->opacity() == 1) framed = true;
         check(framed && calendar->property("borders").toInt() != 0, "unrelated popup keeps its background and shadow");
         click(clock);
+        checkDirectBrightness(tray);
         click(expander);
         auto *pop = popup();
         check(pop, "Control Center opened");
@@ -223,6 +251,7 @@ static void start()
         check(popup() && popup()->property("borders").toInt() != 0 && !rimCount(popup()),
               "independent clock stays framed with glass enabled");
         click(clock);
+        checkDirectBrightness(tray);
         click(expander);
         checkLenses(8);
         check(popup() == pop && rimCount(pop) == 8 && frame && frame->opacity() == 0,

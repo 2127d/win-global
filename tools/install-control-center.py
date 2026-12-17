@@ -91,8 +91,19 @@ def style_expanded_representation(text):
         configuration: Plasmoid.configuration
         sourceModel: Plasmoid.systemTrayModel
     }
+    // Only dashboard actions and Back navigate within the popup. Panel
+    // activations select their destination directly, even during a quick reopen.
+    property bool navigating: false
+    function navigateTo(applet, row) {
+        navigating = systemTrayState.expanded && dialog.visible;
+        try {
+            systemTrayState.setActiveApplet(applet, row);
+        } finally {
+            navigating = false;
+        }
+    }
     function goHome() {
-        systemTrayState.setActiveApplet(null);
+        navigateTo(null);
         showAllItems = false;
     }
     function openApplet(plugin) {
@@ -101,7 +112,7 @@ def style_expanded_representation(text):
         for (let row = 0; row < model.rowCount(); ++row) {
             const applet = model.data(model.index(row, 0), role);
             if (applet && applet.Plasmoid.pluginName === plugin) {
-                systemTrayState.setActiveApplet(applet, row);
+                navigateTo(applet, row);
                 return;
             }
         }
@@ -109,8 +120,16 @@ def style_expanded_representation(text):
     }
     Connections {
         target: systemTrayState
+        function onActiveAppletChanged() {
+            // Switching panel icons can reuse the same detail page index.
+            if (!popup.navigating) trayNavigation.finish();
+        }
         function onExpandedChanged() {
-            if (!systemTrayState.expanded) { popup.showAllItems = false; dashboard.cancelEdit(); }
+            if (!systemTrayState.expanded) {
+                trayNavigation.finish();
+                popup.showAllItems = false;
+                dashboard.cancelEdit();
+            }
         }
     }''')
     text = replace(text, 'import QtQuick.Layouts', 'import QtQuick.Layouts\nimport QtQuick.Window\nimport org.kde.kitemmodels as KItemModels')
@@ -278,8 +297,7 @@ def style_expanded_representation(text):
                    '                            headerMenu.close();\n                            configMenu.close();')
     text = replace(text, '                    model: actionsButton.actions',
                    '                    model: actionsButton.hasNativeSubmenus ? actionsButton.actions : []')
-    # Keep both pages alive for the outgoing/incoming slide. Layout margins
-    # belong to the deck; StackView owns the pages' positions and dimensions.
+    # Keep dashboard, hidden items and applet views alive in the same popup.
     start = text.index('        ControlDashboard {')
     end = text.index('\n    }\n\n    // Footer', start)
     pages = text[start:end]
@@ -288,9 +306,10 @@ def style_expanded_representation(text):
     pages = pages.replace('            visible: systemTrayState.activeApplet\n', '')
     pages = pages.replace('        }\n\n        // Grid view', '        },\n\n        // Grid view')
     pages = pages.replace('        }\n\n        // Container', '        },\n\n        // Container')
-    text = text[:start] + '''        Details.DetailPageDeck {
+    text = text[:start] + '''        ControlNavigation {
             id: trayNavigation
             objectName: "controlNavigation"
+            animateChanges: popup.navigating
             stationary: popup.islandMode
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -385,7 +404,7 @@ def build(destination):
     # The outer deck owns dashboard/detail navigation. Avoid animating a
     # stale applet into the same space when returning to the detail page.
     text = replace(text, 'const isTransitionEnabled = systemTrayState.expanded;',
-                   'const isTransitionEnabled = systemTrayState.expanded && dialog.borders !== 0'
+                   'const isTransitionEnabled = trayNavigation.animateChanges && dialog.borders !== 0'
                    ' && mainStack.visible && !mainStack.empty && !trayNavigation.busy;')
     text = replace(text, '    focus: true', '''    focus: true
     ControlScrollBars { targetItem: mainStack.currentItem }

@@ -260,13 +260,14 @@ Window {
         const QRect opaqueCard((first.width()-820)/2+306, (first.height()-540)/2+160, 440, 130);
         if(first.copy(opaqueCard)!=stock.copy(opaqueCard) || first.copy(opaqueCard)!=lit.copy(opaqueCard) || first.copy(opaqueCard)!=thin.copy(opaqueCard))
             qFatal("Opaque app content changed under the shader");
-        long changed=0,relit=0,updated=0,stale=0,warped=0,polished=0;
-        for(int y=0;y<first.height();++y)for(int x=0;x<first.width();++x){changed+=first.pixel(x,y)!=stock.pixel(x,y);polished+=first.pixel(x,y)!=thin.pixel(x,y);warped+=first.pixel(x,y)!=flat.pixel(x,y);relit+=first.pixel(x,y)!=lit.pixel(x,y);updated+=first.pixel(x,y)!=moved.pixel(x,y);stale+=first.pixel(x,y)!=restored.pixel(x,y);}
+        long changed=0,relit=0,updated=0,stale=0,warped=0,rimChanges=0;
+        for(int y=0;y<first.height();++y)for(int x=0;x<first.width();++x){changed+=first.pixel(x,y)!=stock.pixel(x,y);rimChanges+=first.pixel(x,y)!=thin.pixel(x,y);warped+=first.pixel(x,y)!=flat.pixel(x,y);relit+=first.pixel(x,y)!=lit.pixel(x,y);updated+=first.pixel(x,y)!=moved.pixel(x,y);stale+=first.pixel(x,y)!=restored.pixel(x,y);}
         printf("Shader difference: %ld pixels; lighting response: %ld; backdrop update: %ld\n",changed,relit,updated);
         printf("Opaque content unchanged; restored backdrop differs by %ld pixels\n",stale);
         printf("Refraction-only difference: %ld pixels\n",warped);
-        printf("Polished rim difference: %ld pixels\n",polished);
-        if(polished<1000 || warped<1000 || stale>200 || changed<1000 || relit<100 || updated<1000)qFatal("Glass rendering checks failed");
+        printf("Window pixels affected by island edge thickness: %ld\n",rimChanges);
+        if(rimChanges != 0)qFatal("Island edge thickness added a second bevel to an application window");
+        if(warped<1000 || stale>200 || changed<1000 || relit<100 || updated<1000)qFatal("Glass rendering checks failed");
         return 0;
     }
     return app.exec();

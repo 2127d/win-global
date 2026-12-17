@@ -23,6 +23,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--build-dir', type=Path, default=ROOT / '.staging/liquid-glass-build')
     p.add_argument('--output', type=Path, default=ROOT / 'preview/liquid-glass')
+    p.add_argument('--upgrade-from', type=Path, help='Load an older v6 plugin in the private compositor before testing the new build')
     p.add_argument('--headless', action='store_true', help='Capture and verify shader rendering using software OpenGL')
     p.add_argument('--discover', action='store_true', help='Preview the installed Discover theme against a live backdrop')
     p.add_argument('--app', choices=['discover','gwenview','kweather','popup','weather'], help='Preview a native application')
@@ -32,6 +33,10 @@ def main():
     p.add_argument('--dark', action='store_true', help='Use the dark transparent palette in Discover')
     p.add_argument('--child', action='store_true', help=argparse.SUPPRESS)
     args = p.parse_args()
+    if args.upgrade_from:
+        if not args.headless or args.discover or args.app:
+            p.error('--upgrade-from requires a headless shader test')
+        args.upgrade_from = args.upgrade_from.resolve(strict=True)
     if args.app=='weather' and not args.weather_binary:p.error('--app weather requires --weather-binary')
     if args.weather_binary:args.weather_binary=args.weather_binary.resolve()
     if args.glass_surfaces:args.app_glass=True
@@ -52,6 +57,33 @@ def main():
                     time.sleep(.1)
                 else:raise RuntimeError('Private compositor startup timed out')
                 env=dict(os.environ,QT_QPA_PLATFORM='wayland',WAYLAND_DISPLAY='sequoia-glass-test')
+                if args.upgrade_from:
+                    # Only replace the symlink created inside this test's private plugin tree.
+                    effect = 'sequoia_liquid_glass_v6'
+                    relative = Path('kwin/effects/plugins') / (effect + '.so')
+                    link = Path(os.environ['XDG_RUNTIME_DIR']) / 'plugins' / relative
+                    if not link.is_symlink() or link.resolve() != args.upgrade_from:
+                        raise RuntimeError('Private test plugin link is missing')
+                    def call(method):
+                        return subprocess.check_output(['qdbus-qt6', 'org.kde.KWin', '/Effects',
+                            'org.kde.kwin.Effects.' + method, effect], env=env, stderr=log, text=True, timeout=10).strip()
+                    for _ in range(50):
+                        # The Wayland socket can appear before the Effects D-Bus object.
+                        try:
+                            if call('isEffectLoaded') == 'true':
+                                break
+                        except subprocess.CalledProcessError:
+                            if compositor.poll() is not None:
+                                raise RuntimeError('Private compositor exited during startup')
+                        time.sleep(.1)
+                    else:
+                        raise RuntimeError('Previous Liquid Glass effect did not load')
+                    link.with_suffix('.next').symlink_to((args.build_dir / 'lib' / relative).resolve(strict=True))
+                    link.with_suffix('.next').replace(link)
+                    call('unloadEffect')
+                    if call('loadEffect') != 'true' or 'fineRimShaderReady: true' not in call('supportInformation'):
+                        raise RuntimeError('KWin did not activate the new fine rim shader after reload')
+                    print('PASS: updated both glass shaders without restarting KWin', flush=True)
                 if args.headless:env['GLASS_CAPTURE']=str(args.output)
                 if args.discover:env['GLASS_BACKDROP_ONLY']='1'
                 fixture=subprocess.Popen([str(args.build_dir/'liquid-glass-preview')],env=env,stdout=preview_log,stderr=preview_log)
@@ -102,6 +134,12 @@ def main():
         (base/'config/kwinrc').write_text('[Plugins]\n'+effect_id+'Enabled=true\nblurEnabled=false\ncontrastEnabled=false\nscaleEnabled=false\nfadingpopupsEnabled=false\n[Windows]\nPlacement=Centered\n[Effect-blur]\nBlurStrength=7\nNoiseStrength=0\nSaturation=110\n')
         env.update(QT_FORCE_STDERR_LOGGING='1',QT_QPA_PLATFORM='offscreen',QT_QPA_PLATFORMTHEME='generic',QT_STYLE_OVERRIDE='Fusion',
                    QT_PLUGIN_PATH=str(args.build_dir/'lib'),KWIN_COMPOSE='O2',KWIN_SCREENSHOT_NO_PERMISSION_CHECKS='1')
+        if args.upgrade_from:
+            plugins = base / 'runtime/plugins'
+            link = plugins / 'kwin/effects/plugins/sequoia_liquid_glass_v6.so'
+            link.parent.mkdir(parents=True)
+            link.symlink_to(args.upgrade_from)
+            env['QT_PLUGIN_PATH'] = str(plugins)
         if not args.discover:
             env['QT_QUICK_CONTROLS_STYLE']='Fusion'
             with (base/'config/kwinrc').open('a') as settings:settings.write('[Effect-sequoia_liquid_glass]\nFallbackCornerRadius=28\n')
@@ -116,6 +154,7 @@ def main():
                 (base/'config/plasmarc').write_text('[Theme]\nname='+name+'\n')
         if args.headless:env['LIBGL_ALWAYS_SOFTWARE']='1'
         subprocess.run(['dbus-run-session','--',sys.executable,__file__,'--child','--build-dir',str(args.build_dir),'--output',str(args.output),
+                        *(['--upgrade-from', str(args.upgrade_from)] if args.upgrade_from else []),
                         *(['--headless'] if args.headless else []),*(['--discover'] if args.discover else []),*(['--dark'] if args.dark else []),*(['--app-glass'] if args.app_glass else []),*(['--app',args.app] if args.app else []),*(['--glass-surfaces'] if args.glass_surfaces else []),*(['--weather-binary',str(args.weather_binary)] if args.weather_binary else [])],env=env,check=True)
 
 if __name__=='__main__':main()

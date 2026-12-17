@@ -10,14 +10,14 @@ Spectacle's recording indicator from stalling the panel and live wallpaper.
 Run `python3 tools/verify-control-items.py` to check frequent updates, visibility
 policy changes, and adding or removing tray items.
 
-Forward navigation slides left and Back slides right using the shared
-`details/DetailNavigationStack.qml`. Contacts (including QR sharing), Network,
-Clipboard, Bluetooth details, the microphone test, and the framed dashboard use
-the same easing and KDE animation timing. In Panel Islands mode, switching
-between the dashboard and applets uses a brief in-place fade. Only one page
-contributes a blur mask, even when the destination has a different size.
-`DetailPageDeck.qml` keeps native views alive across switches. Check directions,
-stationary transitions, interruption, and disabled motion with `desktop/control-center/tests/tst_navigation.qml`.
+Panel icons open their applet directly, including during a close or Back
+animation. `ControlNavigation.qml` animates only explicit navigation inside
+Control Center. Forward slides left and Back slides right in framed mode.
+Panel Islands uses a short in-place fade so only one page contributes a blur
+mask. The applets keep their own `details/DetailNavigationStack.qml` and
+`DetailPageDeck.qml` navigation. Check transitions and interruptions with
+`desktop/control-center/tests/tst_navigation.qml` and real panel clicks with
+`python3 tools/verify-tray-popups.py` and its `--islands PACKAGE` variant.
 
 Tray menus close with their owning content, window, or applet expansion state.
 `details/DetailPopupLifetime.qml` handles menus and selector popups, including

@@ -126,7 +126,7 @@ T.ComboBox {
                 property vector2d sceneSize: Qt.vector2d(control.backdropItem.width, control.backdropItem.height)
                 property vector4d sceneRect: Qt.vector4d(surface.sampleOrigin.x / sceneSize.x, surface.sampleOrigin.y / sceneSize.y, width / sceneSize.x, height / sceneSize.y)
                 property real cornerRadius: 20
-                property real refraction: control.theme.material === "glass" ? 1 : 0
+                property real refraction: control.theme.glassRefraction
                 fragmentShader: Qt.resolvedUrl("surface.frag.qsb")
             }
             Panel {

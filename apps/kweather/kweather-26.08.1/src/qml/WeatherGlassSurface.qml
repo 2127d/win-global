@@ -21,6 +21,8 @@ Rectangle {
     property real bevelWidth: 8
     property color tint: theme.buttonColor
     readonly property bool prismatic: settingsModel.prismaticGlass
+    // Keep the existing dynamic forecast treatment outside Liquid Glass.
+    readonly property real lensScale: theme.glass ? theme.glassRefraction : 1
     readonly property bool refracting: atmospheric && GraphicsInfo.api !== GraphicsInfo.Software
     // Neutral density preserves contrast without dyeing the transmitted scene.
     readonly property real tintLuminance: tint.r * 0.2126 + tint.g * 0.7152 + tint.b * 0.0722
@@ -32,7 +34,7 @@ Rectangle {
     radius: height / 2
     // One tint layer: the shader replaces the sampled scene only inside the pill.
     color: refracting || panelMaterial ? "transparent" : surfaceTint
-    border.width: panelMaterial ? 0 : 1
+    border.width: panelMaterial || theme.glass ? 0 : 1
     border.color: Qt.alpha(theme.textColor, .16)
     Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
     RectangularShadow {
@@ -70,9 +72,9 @@ Rectangle {
         property var source: backdrop
         property vector2d surfaceSize: Qt.vector2d(width, height)
         property real cornerRadius: surface.radius
-        property real refractionStrength: surface.refractionStrength
+        property real refractionStrength: surface.refractionStrength * surface.lensScale
         property real bevelWidth: surface.bevelWidth
-        property real dispersion: surface.prismatic ? 1.0 : 0.0
+        property real dispersion: surface.prismatic ? surface.lensScale : 0
         fragmentShader: "qrc:/sequoia-weather/weather-glass.frag.qsb"
     }
     Rectangle {
@@ -99,6 +101,7 @@ Rectangle {
         property vector2d surfaceSize: Qt.vector2d(width, height)
         property real cornerRadius: surface.radius
         property real rimIntensity: Glass.Settings.intensity
+        property real softGlass: surface.theme.glass ? 1 : 0
         property var source: backdrop
         property real backdropAvailable: surface.refracting ? 1.0 : 0.0
         fragmentShader: "qrc:/sequoia-weather/weather-prismatic-rim.frag.qsb"

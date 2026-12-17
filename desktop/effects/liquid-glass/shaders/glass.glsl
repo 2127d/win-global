@@ -11,7 +11,7 @@ uniform float glassScale;
 uniform float glassLensStrength;
 uniform float glassEdgeClarity;
 uniform float glassCenterClarity;
-uniform float glassEdgeThickness;
+uniform float islandEdgeThickness;
 uniform vec3 glassLight;
 uniform float glassLightStrength;
 uniform float glassFeather;
@@ -81,8 +81,8 @@ vec4 islandBackdrop(vec2 coordinate, vec2 point) {
     float key = pow(max(axis, 0.0), 3.0);
     float bounce = pow(max(-axis, 0.0), 4.0);
     float lip = 1.0 - smoothstep(0.0, 1.85 * glassScale + aa * 0.45, depth);
-    float glow = exp(-depth / max(1.0, 0.52 * glassEdgeThickness));
-    float intensity = glassLightStrength * smoothstep(0.0, glassScale, glassEdgeThickness);
+    float glow = exp(-depth / max(1.0, 0.52 * islandEdgeThickness));
+    float intensity = glassLightStrength * smoothstep(0.0, glassScale, islandEdgeThickness);
     float reflection = intensity * (lip * (0.93 + 2.10 * key + 1.82 * bounce) + glow * (0.18 + 0.54 * key + 0.16 * bounce));
     color *= 1.0 - intensity * (0.18 + 0.42 * max(-axis, 0.0)) * edge * (1.0 - lip);
     color = mix(color, vec3(1.0), 0.38 * (1.0 - exp(-reflection / 0.38)));
@@ -143,21 +143,8 @@ vec4 glassBackdrop(vec2 coordinate, vec2 point) {
     float highlight = glassLightStrength * (specular * 2.0 + edge * (0.25 + keyLight) + fresnel * bevel);
     color.rgb *= 1.0 - glassLightStrength * opposite * bevel * 0.23;
     color.rgb = mix(color.rgb, vec3(1.0), 0.40 * (1.0 - exp(-highlight / 0.40)));
-    // A polished outer lip, broad shoulder and inset shade describe solid glass
-    // thickness. The normal follows the rounded perimeter and the scene light.
-    float thickness = max(glassEdgeThickness, glassScale);
-    float enabled = smoothstep(0.0, glassScale, glassEdgeThickness);
-    float lip = 1.0 - smoothstep(0.65 * glassScale, 1.85 * glassScale, depth);
-    // pow(x, 2.0) is undefined for negative x in GLSL. Both profiles
-    // cross zero inside the bevel, so square them directly on every GPU.
-    float u = (depth - thickness * 0.36) / (thickness * 0.42);
-    float v = (depth - thickness) / (thickness * 0.30 + glassScale);
-    float shoulder = exp(-u * u);
-    float innerShade = exp(-v * v);
-    float polish = enabled * (0.55 + glassLightStrength)
-        * (lip * (0.18 + 0.48 * keyLight) + shoulder * (0.065 + 0.15 * keyLight));
-    color.rgb *= 1.0 - enabled * innerShade * (0.10 + 0.15 * opposite);
-    color.rgb = mix(color.rgb, vec3(1.0), 0.42 * (1.0 - exp(-polish / 0.42)));
+    // The client already paints the hairline. Keep a single reflected edge
+    // with no secondary highlight or inset shadow around the content.
     if (glassFeather > 0.0) {
         // Fade into the unwarped scene just INSIDE the integer mask.
         float aa = max(1.25, fwidth(distance) * 1.25);

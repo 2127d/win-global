@@ -5,20 +5,22 @@ wallpaper simulation. It captures the actual scene behind blur-requesting window
 uses KWin's Dual Kawase blur, and refracts that texture before the application is
 composed. Opaque controls, screenshots and text therefore remain sharp.
 
-The final shader uses a rounded-box surface normal, Snell refraction with IOR 1.45,
-a configurable directional light, a specular lobe and a Fresnel-weighted rim.
-The default light is above-left (azimuth 225°, elevation 50°). Refraction is 34
-logical pixels, the bevel is 96 pixels, and lighting strength is 0.22. A shallow
-aspheric lens (strength 0.09) bends the interior too; the rim preserves 75%
-full-resolution backdrop detail. Displacement is capped at 64 logical pixels
-and repaint expansion includes that sampling range. Sampling
-stays inside the captured texture. All geometric shader inputs scale with the output.
-This is a screen-space approximation: it cannot see off-screen scenery or derive
-lights and reflections from 3D geometry.
+## Shared application and menu glass
 
-Plasma panels and applet popups use a shallower lens with a 16-pixel clarity
-falloff at the edge. Their Plasma style supplies the fine rim, so the effect
-omits the second bevel and reduces the strength of the directional lighting.
+Windows, panels, dialogs, menus and other single surfaces share a shallow lens.
+The shader uses a rounded-box normal, Snell refraction (IOR 1.45) and a light
+above-left (azimuth 225°, elevation 50°). It applies 52% of the configured
+refraction and 20% of the configured lens and light strengths. The default
+inputs of 34, 0.09 and 0.22 give a 17.68 logical pixel refraction parameter,
+a 0.018 interior lens and 0.044 lighting. Clarity falls off within 16 logical
+pixels. The lens stays inside the corner radius and the captured backdrop.
+The client paints its own fine edge. The compositor adds no inset shadow.
+
+KCalc and other native apps inherit this through the window backdrop.
+Gwenview draws a single directional hairline on its floating controls.
+Qt Quick panels use the shared menu rim. Weather applies the same refraction
+scale to its local scenery and softens prismatic highlights in glass mode.
+The app still controls its own card transparency and opaque content.
 
 ## Control Center and clock sidebar
 
@@ -30,7 +32,8 @@ backdrop and one blur pyramid. The digital clock identifies its notification
 sidebar as `Sequoia Clock Sidebar`. When the effect is loaded, the clock uses
 Control Center’s glass surface, including its tint, gradient and shadow. KWin
 applies the same per-card lighting and reports the count as `sidebarLensCount`.
-Other popups use whole-window optics. Rounded menu masks fade into the
+Wayland menus and submenus share the window treatment even when Qt omits
+the popup type. Rounded menu masks fade into the
 unwarped backdrop at the outermost pixels to smooth integer region steps.
 
 Version 1.3 pairs a symmetric panel mask with a shader that computes fractional
@@ -103,10 +106,10 @@ The installed plugin remains available but disabled by default.
 ## Clearer app backgrounds (reversible trial)
 
 `python3 tools/app-glass-trial.py start` applies the gallery-inspired app preset:
-34px refraction, a 96px curved rim, broad lens strength 0.09, rim clarity 0.75,
-a 7px polished edge with an outer highlight, broad shoulder and inset shade,
-0.34 directional light strength, blur strength
-4 and 112% saturation. Existing translucent Window/Header palette roles use
+34px refraction, a 96px maximum rim, lens strength 0.09, rim clarity 0.75,
+0.34 directional light strength, blur strength 4 and 112% saturation.
+These are input values for the shared lens above. The 7px edge thickness
+setting controls lighting on individual tray, clock and OSD cards only. Existing translucent Window/Header palette roles use
 148/255 tint in light mode and 168/255 in dark mode. Opaque palettes and the
 View/Button roles are not converted to transparent surfaces.
 
@@ -157,6 +160,20 @@ a separate refractive lens.
 
 ## Verify
 
+KWin can retain the previous plugin's Qt resources during an effect reload.
+CMake assigns the shader bundle and its global GLSL include a shared content
+hash. The active effect reports `fineRimShaderReady: true` only when both
+compiled window programs use the island-only thickness uniform and omit
+the old whole-window bevel uniform.
+
+To test an upgrade, pass a previous v6 binary built for the same KWin release.
+The test switches the plugin symlink in a private session and checks the
+compiled programs before capturing the usual rendering tests.
+
+```sh
+python3 tools/preview-liquid-glass.py --headless --upgrade-from "$previous_plugin" --build-dir "$build"
+```
+
 ```sh
 python3 tools/preview-liquid-glass.py --headless
 python3 tools/preview-liquid-glass.py --headless --discover
@@ -167,7 +184,7 @@ the backdrop effect). It checks that glass differs from the matching stock blur,
 changing the light changes pixels, moving the backdrop updates the result,
 restoring the backdrop restores its pixels, and the opaque card is pixel-identical
 across blur, lighting and edge thickness changes. A zero-thickness comparison
-checks that the polished rim changes visible pixels without affecting opaque content. A zero-refraction capture keeps lighting and
+checks that the island bevel setting leaves the entire window unchanged. A zero-refraction capture keeps lighting and
 clarity fixed to isolate actual warping. Moving a small backdrop patch and then
 removing it must restore the frame exactly, checking partial repaint damage. Captures and logs go to `preview/liquid-glass/`.
 Use `--output` to retain separate light/dark captures. `--build-dir` selects a

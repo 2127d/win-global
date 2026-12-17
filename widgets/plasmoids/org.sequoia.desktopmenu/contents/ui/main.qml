@@ -222,9 +222,6 @@ PlasmoidItem {
         model: root.menus[root.menuIndex].items
         delegate: PlasmaExtras.MenuItem {
             required property var modelData
-            // Tag the native QAction so the style can distinguish this menu
-            // from other popups on the same panel without matching labels.
-            Component.onCompleted: action.objectName = "sequoiaDesktopMenuAction"
             text: modelData.text || ""
             separator: modelData.separator === true
             onClicked: root.activate(modelData)

@@ -3,19 +3,12 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "SequoiaPopup" as Popup
 import QtQuick.Window
-import org.kde.plasma.workspace.dbus as DBus
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PC
 import org.kde.kirigami as Kirigami
 
 PlasmaCore.Dialog {
     id: popup
-    // One effect check per popup, shared by every highlight in its list.
-    readonly property DBus.DBusPendingReply glassQuery: visible ? DBus.SessionBus.asyncCall({
-        service: "org.kde.KWin", path: "/Effects", iface: "org.kde.kwin.Effects",
-        member: "isEffectLoaded", arguments: ["sequoia_liquid_glass_v6"], signature: "(s)"
-    }) : null
-    readonly property bool liquidGlass: !!glassQuery?.isValid && glassQuery.value === true
     property Item anchor
     property bool above: false
     property real menuWidth: 220
@@ -108,23 +101,8 @@ PlasmaCore.Dialog {
                 onHoveredChanged: if (hovered) popup.currentIndex = index
                 onClicked: popup.choose(index)
                 padding: 0
-                background: Loader {
+                background: Popup.MenuAccent {
                     visible: entry.enabled && entry.index === popup.currentIndex
-                    active: visible
-                    sourceComponent: popup.liquidGlass ? glassPill : accent
-                    Component {
-                        id: glassPill
-                        Popup.GlassSurface {
-                            islandGlass: true
-                            radius: height / 2
-                            pressed: entry.down
-                            focused: entry.visualFocus
-                        }
-                    }
-                    Component {
-                        id: accent
-                        Popup.MenuHighlight { pressed: entry.down; focused: entry.visualFocus }
-                    }
                 }
                 contentItem: Item {
                     Kirigami.Icon {
@@ -133,7 +111,7 @@ PlasmaCore.Dialog {
                         visible: !!entry.iconName
                         source: entry.bundledFile ? Qt.resolvedUrl("../icons/" + entry.bundledFile) : entry.iconName
                         isMask: !!entry.bundledFile
-                        color: Kirigami.Theme.textColor
+                        color: entry.background.visible ? "white" : Kirigami.Theme.textColor
                         width: 18; height: 18
                         x: 8
                         anchors.verticalCenter: parent.verticalCenter
@@ -143,7 +121,7 @@ PlasmaCore.Dialog {
                         x: icon.visible ? 34 : 8
                         width: parent.width - x - 8
                         text: entry.text
-                        color: Kirigami.Theme.textColor
+                        color: entry.background.visible ? "white" : Kirigami.Theme.textColor
                         font.pixelSize: 13
                         elide: Text.ElideRight
                     }

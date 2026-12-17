@@ -48,6 +48,21 @@ static void start() {
         auto state=tray->property("systemTrayState").value<QObject *>();
         auto panel=tray->window();
         if (!state || !panel) fail("missing tray state or panel window");
+        auto checkDirectOpen = [state]() {
+            auto active = state->property("activeApplet").value<QObject *>();
+            auto full = active ? active->property("fullRepresentationItem").value<QQuickItem *>() : nullptr;
+            if (!full || !full->window() || !full->window()->isVisible()) return false;
+            QQuickItem *deck = nullptr;
+            for (auto item = full; item; item = item->parentItem()) {
+                if (item->objectName() == "controlNavigation") deck = item;
+            }
+            if (!deck) fail("requested widget is outside the tray navigation stack");
+            auto page = deck->property("currentItem").value<QQuickItem *>();
+            if (!page || !page->isVisible() || deck->property("currentIndex").toInt() != 2 || deck->property("busy").toBool()
+                || page->x() != 0 || full->x() != 0 || deck->opacity() != 1)
+                fail("panel click started an applet or dashboard transition");
+            return true;
+        };
         for (int round=0; round<3; ++round) {
             for (const auto &entry: qEnvironmentVariable("SEQUOIA_TEST_APPLETS").split(',')) {
                 const auto bytes = entry.toLatin1();
@@ -60,7 +75,14 @@ static void start() {
                 if (!icon) fail("visible tray icon not found");
                 QTest::mouseClick(panel, Qt::LeftButton, Qt::NoModifier,
                                   icon->mapToScene(QPointF(icon->width()/2,icon->height()/2)).toPoint());
-                QTest::qWait(900);
+                // Inspect the opening frames before a spurious slide can finish.
+                bool opened = false;
+                for (int sample = 0; sample < 24; ++sample) {
+                    QTest::qWait(10);
+                    if (checkDirectOpen()) opened = true;
+                }
+                if (!opened) fail("direct popup did not show its widget");
+                QTest::qWait(660);
                 bool expanded=state->property("expanded").toBool();
                 auto active=state->property("activeApplet").value<QObject *>();
                 auto applet=active ? active->property("_plasma_applet").value<QObject *>() : nullptr;
@@ -98,6 +120,15 @@ static void start() {
                           expander->mapToScene(QPointF(expander->width()/2,expander->height()/2)).toPoint());
         QTest::qWait(900);
         if (!state->property("expanded").toBool() || popups()!=1) fail("Control Center did not open one popup");
+        // Direct panel clicks must also bypass navigation with the dashboard open.
+        const auto first = qEnvironmentVariable("SEQUOIA_TEST_APPLETS").section(',', 0, 0);
+        for (auto *icon : items(tray)) {
+            if (icon->property("itemId").toString() != first || !icon->isVisible()) continue;
+            QTest::mouseClick(panel, Qt::LeftButton, Qt::NoModifier, icon->mapToScene(icon->boundingRect().center()).toPoint());
+            break;
+        }
+        QTest::qWait(30);
+        if (!checkDirectOpen()) fail("panel click while dashboard is open did not show the widget");
         fprintf(stderr,"PASS: repeated single-click opening, item switching, inside clicks, outside dismissal and one popup surface\n");
         std::_Exit(0);
     });

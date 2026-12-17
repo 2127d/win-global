@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtTest
 import "../details" as Details
+import ".." as Tray
 
 Item {
     id: host
@@ -12,6 +13,13 @@ Item {
     Component {
         id: deckComponent
         Details.DetailPageDeck {
+            width: 420; height: 400; motionDuration: 240
+            pages: [Item { implicitHeight: 240 }, Item { implicitHeight: 360 }]
+        }
+    }
+    Component {
+        id: trayComponent
+        Tray.ControlNavigation {
             width: 420; height: 400; motionDuration: 240
             pages: [Item { implicitHeight: 240 }, Item { implicitHeight: 360 }]
         }
@@ -71,6 +79,36 @@ Item {
                 verify(!deck.pages[1-index].visible);
             }
             tryCompare(deck, "opacity", 1);
+        }
+        function test_direct_selection_data() {
+            return [{tag: "framed", stationary: false}, {tag: "islands", stationary: true}];
+        }
+        function test_direct_selection(data) {
+            const deck = createTemporaryObject(trayComponent, host, {stationary: data.stationary});
+            deck.animateChanges = false;
+            for (const index of [1, 0, 1]) {
+                deck.currentIndex = index;
+                compare(deck.currentItem, deck.pages[index]);
+                verify(!deck.busy);
+                compare(deck.currentItem.x, 0);
+                compare(deck.opacity, 1);
+                verify(!deck.pages[1-index].visible);
+            }
+            // A panel activation can interrupt an in-popup Back action.
+            deck.animateChanges = true;
+            deck.currentIndex = 0;
+            wait(35);
+            verify(data.stationary ? deck.opacity < 1 : deck.busy);
+            deck.animateChanges = false;
+            deck.currentIndex = 1;
+            verify(!deck.busy);
+            compare(deck.opacity, 1);
+            compare(deck.currentItem.x, 0);
+            verify(!deck.pages[0].visible);
+            wait(260);
+            compare(deck.currentItem.x, 0);
+            compare(deck.currentItem.width, deck.width);
+            compare(deck.opacity, 1);
         }
         function test_fast_back_and_reduced_motion() {
             const deck = createTemporaryObject(deckComponent, host);

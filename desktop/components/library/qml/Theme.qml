@@ -8,6 +8,8 @@ QtObject {
     property bool shaderEnabled: true
     property bool reducedMotion: false
     readonly property bool glass: material === "glass"
+    // Match the compositor's shallow menu lens for app-rendered glass.
+    readonly property real glassRefraction: glass ? .52 : 0
     readonly property bool translucent: material !== "solid"
     readonly property bool dark: mode === "dark" || (mode === "system" && K.Theme.backgroundColor.hslLightness < .5)
     readonly property color windowColor: mode === "system" ? K.Theme.backgroundColor : dark ? "#252629" : "#f2f3f5"

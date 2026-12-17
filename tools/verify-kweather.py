@@ -39,7 +39,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--binary',type=Path,default=ROOT/'.staging/kweather-build/bin/kweather')
     parser.add_argument('--mode',choices=('light','dark'),default='dark')
-    parser.add_argument('--material',choices=('solid','transparent'),default='solid')
+    parser.add_argument('--material',choices=('solid','transparent','glass'),default='solid')
     parser.add_argument('--icon-theme',default='breeze',help='Icon theme used only by the isolated test session')
     parser.add_argument('--compositing',action='store_true',help='Stress material switching and check modal scrim pixels at the client edges')
     parser.add_argument('--empty',action='store_true')
@@ -73,7 +73,11 @@ def main():
         if args.empty:
             import shutil
             shutil.rmtree(base/'cache/kweather/cache')
-        (base/'config/kdeglobals').write_text((ROOT/f'themes/color-schemes/SequoiaEleven{args.mode.title()}{args.material.title()}.colors').read_text()+'\n[Icons]\nTheme='+args.icon_theme+'\n')
+        scheme = args.mode.title() + args.material.title()
+        if args.material == 'glass':
+            (base/'config/kwinrc').write_text('[Plugins]\nsequoia_liquid_glass_v6Enabled=true\n')
+            if args.mode == 'dark': scheme = 'DarkTransparent'
+        (base/'config/kdeglobals').write_text((ROOT/f'themes/color-schemes/SequoiaEleven{scheme}.colors').read_text()+'\n[Icons]\nTheme='+args.icon_theme+'\n')
         env.update(QT_QPA_PLATFORM='offscreen',QT_QPA_PLATFORMTHEME='kde',QT_STYLE_OVERRIDE='Fusion',QT_QUICK_BACKEND='software',
             QT_FORCE_STDERR_LOGGING='1',XDG_DATA_DIRS=str(Path.home()/'.local/share')+':/usr/local/share:/usr/share',WEATHER_CAPTURE=str(output),WEATHER_MATERIAL=args.material,LC_ALL='C.UTF-8')
         env.pop('LD_PRELOAD',None)

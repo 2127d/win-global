@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 
 from preview_session import ensure_private_session
+from plasma_menu_overlay import build
 
 ensure_private_session()
 parser = argparse.ArgumentParser(description=__doc__)
@@ -25,6 +26,8 @@ families = (
 )
 with tempfile.TemporaryDirectory(prefix='sequoia-menu-bounds-') as directory:
     fixture = Path(directory)
+    overlay = fixture / 'qml'
+    build(overlay, Path.home() / '.local/share/sequoia-eleven/motion/qml')
     imports, components, cases = [], [], []
     for index, (plugin, menu, path) in enumerate(families):
         folder = args.packages.resolve() / ('org.sequoia.' + plugin) / 'contents' / path
@@ -53,8 +56,25 @@ Item {
         record: devices[0]
         controller: ({})
     } }
+    Component { id: plasmaRow; PC.MenuItem { width: 240; text: "Plasma menu" } }
+    Component { id: desktopRow; QQC.MenuItem { width: 240; text: "Desktop menu" } }
     TestCase {
         name: "MenuContainment"
+        function test_standardMenus() {
+            mouseMove(host, 300, 190);
+            for (const component of [plasmaRow, desktopRow]) {
+                const row = createTemporaryObject(component, host);
+                verify(row);
+                row.highlighted = true;
+                tryCompare(row.background, "visible", true);
+                compare(row.background.radius, 8);
+                verify(row.background.antialiasing);
+                compare(row.menuForeground, Qt.rgba(1, 1, 1, 1));
+                compare(row.background.color.a, 1);
+                row.enabled = false;
+                tryCompare(row.background, "visible", false);
+            }
+        }
         when: windowShown
         function test_selectors_data() { return [
             { tag: "audio-routing", component: audioSelector, inset: 8 },
@@ -105,6 +125,10 @@ Item {
                 mouseMove(row, row.width / 2, row.height / 2);
                 tryCompare(row, "hovered", true);
                 verify(inside(bounds(row.background)), "Hover exceeds frame at row " + i);
+                compare(row.background.radius, 8);
+                verify(row.background.antialiasing);
+                compare(row.background.color.a, 1);
+                compare(row.rowColor, Qt.rgba(1, 1, 1, 1));
             }
             menu.close();
             tryCompare(menu, "visible", false);
@@ -145,7 +169,8 @@ Item {
         palette.write(handle, space_around_delimiters=False)
     env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_BACKEND='software',
                QT_QPA_PLATFORMTHEME='kde', QT_QUICK_CONTROLS_STYLE='org.kde.desktop',
-               QML_IMPORT_PATH=str(Path.home() / '.local/share/sequoia-eleven/motion/qml'))
+               QML_IMPORT_PATH=str(overlay))
+    env.pop('QML2_IMPORT_PATH', None)
     env.update(QT_STYLE_OVERRIDE='SequoiaEleven', QT_PLUGIN_PATH=str(args.style_plugins.resolve()))
     subprocess.run([qt_root / 'qmltestrunner', '-input', fixture, '-o', '-,txt'], env=env, check=True)
 

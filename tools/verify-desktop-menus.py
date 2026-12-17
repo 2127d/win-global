@@ -10,8 +10,10 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument('--plugins', type=Path, required=True)
+p.add_argument('--overlay', type=Path, help='Plasma-specific QML import root')
 p.add_argument('--output', type=Path, required=True)
 p.add_argument('--glass', action='store_true', help='Use Liquid Glass instead of stock Blur')
+p.add_argument('--light', action='store_true', help='Use the light glass color scheme')
 a = p.parse_args(); a.output.mkdir(parents=True, exist_ok=True)
 probe = a.output.resolve() / 'desktop-menu-check.so'
 flags = shlex.split(subprocess.check_output(['pkg-config','--cflags','--libs','Qt6Widgets','Qt6Test','Qt6DBus'],text=True))
@@ -24,14 +26,19 @@ with tempfile.TemporaryDirectory(prefix='gwenview-test-', ignore_cleanup_errors=
         env['XDG_RUNTIME_DIR' if kind=='RUNTIME' else f'XDG_{kind}_HOME']=str(path)
     for key in ('DISPLAY','WAYLAND_DISPLAY','QML2_IMPORT_PATH','QML_IMPORT_PATH','LD_PRELOAD'):
         env.pop(key,None)
-    text=(ROOT/'themes/color-schemes/SequoiaElevenDarkTransparent.colors').read_text()
+    if a.overlay:
+        env['QML_IMPORT_PATH'] = str(a.overlay.resolve())
+    scheme = 'SequoiaElevenLightGlass.colors' if a.light else 'SequoiaElevenDarkTransparent.colors'
+    text=(ROOT/'themes/color-schemes'/scheme).read_text()
+    if a.glass:
+        env.update(KWIN_COMPOSE='O2', SEQUOIA_CHECK_MENU_RIM='1')
     (base/'config/kdeglobals').write_text(text+'\n[Icons]\nTheme=breeze-dark\n')
     kwin = '[Plugins]\nblurEnabled=' + ('false' if a.glass else 'true') + '\nsequoia_liquid_glass_v6Enabled=' + ('true' if a.glass else 'false') + '\n'
     (base/'config/kwinrc').write_text(kwin)
     env.update(QT_QPA_PLATFORM='offscreen',QT_QPA_PLATFORMTHEME='kde',QT_STYLE_OVERRIDE='SequoiaElevenGlass' if a.glass else 'SequoiaEleven',
         QT_PLUGIN_PATH=str(a.plugins.resolve()), QT_FORCE_STDERR_LOGGING='1', KWIN_SCREENSHOT_NO_PERMISSION_CHECKS='1',
         KCOREADDONS_NO_XDG_DESKTOP_PORTAL='1', QT_NO_XDG_DESKTOP_PORTAL='1', SEQUOIA_GWENVIEW_NATIVE_INPUT='1',
-        SEQUOIA_DESKTOP_MENU_CHECK='1', SEQUOIA_EXPECT_GLASS_PILLS=str(int(a.glass)),
+        SEQUOIA_DESKTOP_MENU_CHECK='1',
         SEQUOIA_DESKTOP_MENU_CAPTURE=str(a.output.resolve()/'desktop-'))
     launch=base/'launch.sh'
     launch.write_text('#!/bin/sh\nexport QT_QPA_PLATFORM=wayland\nexport LD_PRELOAD='+shlex.quote(str(probe))+'\nexec plasmashell --no-respawn\n');launch.chmod(0o755)

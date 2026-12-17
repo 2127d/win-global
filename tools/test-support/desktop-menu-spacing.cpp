@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Loaded only into the isolated Plasma shell by verify-desktop-menus.py.
 #include <QApplication>
+#include <QDBusInterface>
 #include <QMenu>
+#include "menu-accent.h"
 #include <QTimer>
 #include <QTest>
 #include <QWindow>
@@ -23,6 +25,25 @@ public:
         return false;
     }
 };
+static void checkMenuRim(QMenu *menu) {
+    QDBusInterface effects("org.kde.KWin", "/Effects", "org.kde.kwin.Effects");
+    require(effects.property("loadedEffects").toStringList().contains("sequoia_liquid_glass_v6"),
+            "Liquid Glass must be loaded for the menu rim check");
+    const QImage frame = gwenviewCompositorCapture();
+    const QRect rect = menu->geometry();
+    require(frame.rect().contains(rect), "menu is visible in the compositor capture");
+    // A second bevel produces a trough six pixels inside the top edge.
+    // Sample the straight middle half, away from the outline, corners and text.
+    int shadow = 0;
+    const int samples = rect.width() / 2;
+    for (int i = 0; i < samples; ++i) {
+        const int x = rect.left() + rect.width() / 4 + i;
+        const auto luminance = [&](int depth) { return qGray(frame.pixel(x, rect.top() + depth)); };
+        shadow += (luminance(3) + luminance(10)) / 2 - luminance(6);
+    }
+    fprintf(stderr, "POPUP FRAME: mean inset shadow %.2f\n", double(shadow) / samples);
+    require(shadow < 4 * samples, "Liquid Glass menu has a second inset bevel");
+}
 static void updateOpenMenu(QMenu *menu) {
     MenuEvents events(menu);
     const QSize original = menu->size();
@@ -54,9 +75,8 @@ static void startDesktopMenuCheck() {
             ei_device_frame(input.buttons, ei_now(input.context)); input.dispatch(); QTest::qWait(450);
             auto menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
             require(menu && menu->style()->property("sequoiaSharedMenus").toBool(), "desktop right click uses shared native menu style");
-            const bool glassPills = qEnvironmentVariableIntValue("SEQUOIA_EXPECT_GLASS_PILLS");
-            require(menu->property("sequoiaPlasmaGlassMenu").toBool() == glassPills, "desktop highlight follows Liquid Glass");
-            require(menu->property("sequoiaDesktopMenu").toBool(), "desktop uses rounded accent rows");
+            require(hasMenuAccent(menu), "desktop uses rounded accent rows");
+            if (qEnvironmentVariableIsSet("SEQUOIA_CHECK_MENU_RIM")) checkMenuRim(menu);
             updateOpenMenu(menu);
             QList<QMenu *> chain{menu};
             for (int depth = 0; depth < 2; ++depth) {
@@ -68,8 +88,7 @@ static void startDesktopMenuCheck() {
                 if (!branch) break;
                 menu->setActiveAction(branch); QTest::keyClick(menu, Qt::Key_Right); QTest::qWait(250);
                 auto child = branch->menu(); require(child->isVisible(), "desktop submenu opens");
-                require(child->property("sequoiaPlasmaGlassMenu").toBool() == glassPills, "submenu uses the desktop highlight");
-                require(child->property("sequoiaDesktopMenu").toBool(), "nested desktop menu inherits accent rows");
+                require(hasMenuAccent(child), "nested desktop menu inherits accent rows");
                 updateOpenMenu(child);
                 const QRect parentRect = menu->geometry(), childRect = child->geometry();
                 const int gap = qMax(childRect.left()-parentRect.right()-1, parentRect.left()-childRect.right()-1);

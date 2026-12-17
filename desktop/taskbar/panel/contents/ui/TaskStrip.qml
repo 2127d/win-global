@@ -188,14 +188,13 @@ Item {
         Accessible.role: Accessible.MenuItem
         contentItem: PC3.Label {
             text: menuItem.text
+            color: menuItem.background.visible ? "white" : Kirigami.Theme.textColor
             font: menuItem.font
             horizontalAlignment: Text.AlignLeft
             verticalAlignment: Text.AlignVCenter
         }
-        background: Rectangle {
-            color: Kirigami.Theme.highlightColor
-            opacity: 0.15
-            visible: menuItem.enabled && (menuItem.hovered || menuItem.down || menuItem.activeFocus)
+        background: MenuAccent {
+            visible: menuItem.enabled && (menuItem.hovered || menuItem.down || menuItem.visualFocus)
         }
     }
     PlasmaCore.Dialog {

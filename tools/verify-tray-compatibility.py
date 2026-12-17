@@ -60,7 +60,8 @@ class TrayCompatibilityTests(unittest.TestCase):
                 self.assertIn('visibleActions === 1 ? actions[0] : null', text)
                 self.assertIn('popup.goHome()', text)
                 self.assertIn('actionsButton.applet?.plasmoid.internalAction("configure")?.text ?? ""', text)
-                self.assertIn('Details.DetailPageDeck {', text)
+                self.assertIn('ControlNavigation {', text)
+                self.assertIn('animateChanges: popup.navigating', text)
                 self.assertIn('actionsButton.hasNativeSubmenus ? actionsButton.actions : []', text)
                 if '6.8.3' in version:
                     self.assertIn('singleAction.alwaysShowAsMenu === true', text)

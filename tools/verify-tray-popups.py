@@ -21,7 +21,7 @@ cases.add_argument('--levels', choices=['Light','Dark'], help='Check volume and 
 cases.add_argument('--islands', type=Path, metavar='PACKAGE',
                     help='Test a Panel Islands .plasmoid against the shared Control Center popup')
 parser.add_argument('--glass-build', type=Path, help='Require independent refraction with this KWin Liquid Glass build')
-parser.add_argument('--applets', default='volume,notifications,clipboard',
+parser.add_argument('--applets', default='brightness,volume,notifications,clipboard',
                     help='Comma-separated Sequoia applets to open in the private panel')
 parser.add_argument('--child',type=Path,help=argparse.SUPPRESS)
 args=parser.parse_args()
@@ -87,7 +87,8 @@ with tempfile.TemporaryDirectory(prefix='sequoia-tray-popup-',ignore_cleanup_err
         # Pin the test layout so newly discovered system applets cannot change the result.
         tiles = ['bluetooth', 'focus', 'microphone', 'volume', 'output', 'tray:org.sequoia.clipboard']
         layout = json.dumps({'version': 1, 'tiles': [{'id': name, 'w': 4 if name in ('volume', 'output') else 3, 'h': 1} for name in tiles]})
-        policy = f'hiddenItems={enabled}\nshowAllItems=false\ncontrolCenterHeight=351\nquickSettingsLayout={layout}'
+        policy = f'shownItems=org.sequoia.brightness\nhiddenItems={enabled}\nshowAllItems=false\ncontrolCenterHeight=351\nquickSettingsLayout={layout}'
+        enabled += ',org.sequoia.brightness'
         extra = (
             '[Containments][1][Applets][3]\nplugin=org.sequoia.panelislands\n'
             '[Containments][1][Applets][4]\nplugin=org.kde.plasma.digitalclock\n'

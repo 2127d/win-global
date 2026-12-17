@@ -128,7 +128,13 @@ static void checkStylePill(QQuickItem *dashboard) {
     auto libraryPanel=find(hero,"weatherLibraryPanel");
     check(libraryPanel && libraryPanel->isVisible(),"forecast cards use the shared Appearance Hub panel");
     check(eval(hero,"tint === theme.windowColor").toBool(),"card tint follows the shared light/dark palette");
-    check(eval(libraryPanel,"border.width === 1 && border.color.a > .09").toBool(),"shared card edge remains visible without a shadow");
+    if (qEnvironmentVariable("WEATHER_MATERIAL") == "glass") {
+        auto rim = find(libraryPanel, "panelGlassRim");
+        check(rim && rim->isVisible() && eval(libraryPanel, "border.width === 0").toBool(),
+              "glass forecast card uses the shared rim without a second outline");
+    } else {
+        check(eval(libraryPanel,"border.width === 1 && border.color.a > .09").toBool(),"shared card edge remains visible without a shadow");
+    }
     check(qAbs(pill->property("radius").toDouble()-pill->height()/2)<.01,"style selector has full capsule radius");
     for(const auto name:{"weatherFlatStyle","weatherDynamicStyle"}) {
         auto button=find(dashboard,name);
@@ -168,6 +174,11 @@ static void checkBackgroundGlass(QQuickWindow *window,QQuickItem *dashboard) {
     auto hero=find(dashboard,"weatherHero");check(hero,"adaptive glass card exists");
     auto backdrop=eval(dashboard,"Qt.createQmlObject('import QtQuick; Rectangle { anchors.fill: parent; z: 100; color: \"#32843f\" }',applicationWindow().background.scenery)").value<QObject*>();
     check(backdrop,"controlled background fixture exists");
+    // Keep enough scenery visible for the color probes regardless of the
+    // reading tint chosen for the default forecast layout.
+    const int originalTransparency=eval(dashboard,"settingsModel.cardTransparency").toInt();
+    eval(dashboard,"settingsModel.cardTransparency=50");
+    QTest::qWait(250);
     for(const auto name:{"green","blue","neutral"}) {
         const QString kind=QString::fromLatin1(name);
         backdrop->setProperty("color",QColor(kind=="green"?"#32843f":kind=="blue"?"#254ac0":"#707070"));
@@ -182,6 +193,9 @@ static void checkBackgroundGlass(QQuickWindow *window,QQuickItem *dashboard) {
         }
     }
     eval(backdrop,"Qt.createQmlObject('import QtQuick; Item { anchors.fill: parent; Repeater { model: Math.ceil(parent.width / 12); Rectangle { required property int index; x: index * 12; width: 6; height: parent.height; color: \"#b0b0b0\" } } }',this)");
+    const bool glass = qEnvironmentVariable("WEATHER_MATERIAL") == "glass";
+    check(qAbs(hero->property("lensScale").toReal() - (glass ? .52 : 1.)) < .001,
+          "only Liquid Glass uses the shallow menu lens");
     const auto strength=hero->property("refractionStrength"),bevel=hero->property("bevelWidth");
     hero->setProperty("refractionStrength",18);hero->setProperty("bevelWidth",16);
     capture(window,"glass-edge-before");const auto before=window->grabWindow();
@@ -198,6 +212,7 @@ static void checkBackgroundGlass(QQuickWindow *window,QQuickItem *dashboard) {
     }
     check(changed>100,"stronger edge lens visibly displaces the striped background");
     delete backdrop;
+    eval(dashboard,QString("settingsModel.cardTransparency=%1").arg(originalTransparency));
     QTest::qWait(100);
     qInfo("PASS: glass center and rim follow green, blue and neutral backgrounds");
     qInfo("PASS: stronger edge refraction with an unchanged center");
@@ -477,8 +492,9 @@ static void run(QQuickWindow *window,QQuickItem *dashboard) {
         eval(dashboard,"settingsModel.forecastStyle='Flat'");checkStylePill(dashboard);capture(window,"flat-pill");
         eval(dashboard,"settingsModel.forecastStyle='Dynamic'");checkStylePill(dashboard);
         qInfo("Checking Settings and About navigation");
-        eval(dashboard,"applicationWindow().openSettings()");QTest::qWait(300);
-        check(qAbs(window->property("sequoiaModalAmount").toDouble()-.3)<.001,"popup reports its decoration dim amount");
+        eval(dashboard,"applicationWindow().openSettings()");
+        check(QTest::qWaitFor([&] { return qAbs(window->property("sequoiaModalAmount").toDouble()-.3)<.001; }, 3000),
+              "popup reports its decoration dim amount");
         const bool transparent=qEnvironmentVariableIntValue("WEATHER_ALPHA")<255;
         check(eval(window,"pageStack.layer.enabled && background.scenery.layer.enabled").toBool()==transparent,"settings backdrop blur follows theme transparency");
         check(qAbs(eval(window,"settingsDialogLoader.item.background.color.a").toDouble()*255-qEnvironmentVariableIntValue("WEATHER_ALPHA"))<=1,"settings surface uses the theme opacity");

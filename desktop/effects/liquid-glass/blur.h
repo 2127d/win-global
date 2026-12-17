@@ -61,6 +61,7 @@ class ResilientGlassEffect : public KWin::Effect
     Q_PROPERTY(int sidebarLensCount READ sidebarLensCount)
     Q_PROPERTY(int levelLensCount READ levelLensCount)
     Q_PROPERTY(bool islandShaderReady MEMBER m_islandShaderReady CONSTANT)
+    Q_PROPERTY(bool fineRimShaderReady MEMBER m_fineRimShaderReady CONSTANT)
 
 public:
     ResilientGlassEffect();
@@ -117,6 +118,7 @@ private:
         int halfpixelLocation;
     } m_onscreenPass;
     bool m_islandShaderReady = false;
+    bool m_fineRimShaderReady = false;
 
     struct
     {

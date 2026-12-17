@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 import QtQuick
 import QtQuick.Window
-import org.kde.plasma.workspace.dbus as DBus
 import QtQuick.Controls as QQC
 import QtQuick.Templates as T
 import org.kde.kirigami as Kirigami
@@ -10,12 +9,6 @@ import org.kde.kirigami as Kirigami
 // otherwise size that surface separately from the rows painted on top of it.
 T.Menu {
     id: menu
-    // One effect check per popup, shared by every highlight in its list.
-    readonly property DBus.DBusPendingReply glassQuery: visible ? DBus.SessionBus.asyncCall({
-        service: "org.kde.KWin", path: "/Effects", iface: "org.kde.kwin.Effects",
-        member: "isEffectLoaded", arguments: ["sequoia_liquid_glass_v6"], signature: "(s)"
-    }) : null
-    readonly property bool liquidGlass: !!glassQuery?.isValid && glassQuery.value === true
     property QtObject sequoiaLifetime: DetailPopupLifetime {
         popup: menu
         owner: menu.parent
@@ -38,7 +31,7 @@ T.Menu {
         model: menu.contentModel
         spacing: 2
         clip: true
-        layer.enabled: interactive // Clip partially scrolled glass highlights on both Qt renderers.
+        layer.enabled: interactive // Clip partially scrolled highlights on both Qt renderers.
         currentIndex: menu.currentIndex
         interactive: contentHeight > height
         boundsBehavior: Flickable.StopAtBounds

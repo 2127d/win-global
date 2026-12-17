@@ -71,13 +71,14 @@ and uses neutral highlights: it does not sample a screenshot or hidden scenery. 
 preview defaults off, preserves each mode's card transparency, and uses the shared
 glass rim intensity for its colored reflections. Disabling it restores the original
 material immediately. Software rendering retains the neutral tint and standard rim.
-Forecast cards use a stronger lens confined to an 18-pixel bevel; their central
-texture coordinates and foreground text are unchanged. The selected daily row
+In Liquid Glass mode, forecast cards use the menu's softer refraction scale
+and the shared panel rim. Prismatic reflections fade smoothly from the edge.
+The central texture coordinates and foreground text stay unchanged. The selected daily row
 uses a smaller glass surface with the shared rim intensity and a narrow accent
 marker. Per-card refraction samples Dynamic scenery; Flat desktop refraction
 remains compositor-managed.
 Pass `--prismatic` to `tools/verify-kweather.py` to exercise this preview with
-isolated preferences; add `--rendered` for native shader validation.
+isolated preferences. Add `--material glass --rendered` to test the menu-style lens.
 
 ## Build and install
 

@@ -1,4 +1,3 @@
-#include "../../../../desktop/glass-material/glassrim.h"
 /*************************************************************************
  * Copyright (C) 2014 by Hugo Pereira Da Costa <hugo.pereira@free.fr>    *
  *                                                                       *
@@ -6106,34 +6105,6 @@ static void paintMenuAccent(QPainter *painter, const QRectF &fill, const QColor 
     painter->drawPixmap(transform.inverted().mapRect(QRectF(pixels)), surface, QRectF(surface.rect()));
 }
 
-// Match the clock's GlassSurface tint, sheen and soft shadow. The popup
-// already refracts the desktop, so keep the highlight inside its row.
-static void paintPlasmaGlassPill(QPainter *painter, const QRect &fill, const QPalette &palette, bool pressed)
-{
-    QColor window = palette.color(QPalette::Window);
-    window.setAlpha(255);
-    const bool dark = window.lightnessF() < 0.5;
-    const QRectF face = QRectF(fill).adjusted(0.5, 0.5, -0.5, -0.5);
-    const qreal radius = qMin(face.width(), face.height()) / 2;
-    if (radius <= 0) return;
-    auto base = KColorUtils::mix(window, Qt::white, dark ? 0.07 : 0.44);
-    if (pressed) base = KColorUtils::mix(base, palette.color(QPalette::Highlight), 0.12);
-    auto tint = KColorUtils::mix(base, dark ? QColor(2, 17, 40) : QColor(Qt::white), dark ? 0.65 : 0.33);
-    tint.setAlphaF(dark ? 0.28 : 0.33);
-    // Paint the sheen over the tint separately to preserve both alpha channels.
-    painter->setBrush(tint);
-    painter->setPen(QPen(QColor(0, 0, 0, dark ? 32 : 17), 1));
-    painter->drawRoundedRect(face, radius, radius);
-    QLinearGradient light(face.topLeft(), face.bottomLeft());
-    light.setColorAt(0, QColor(255, 255, 255, dark ? 9 : 21));
-    light.setColorAt(0.48, Qt::transparent);
-    light.setColorAt(1, QColor(0, 0, 0, dark ? 5 : 3));
-    painter->setBrush(light);
-    painter->setPen(Qt::NoPen);
-    painter->drawRoundedRect(face, radius, radius);
-    SequoiaGlass::paintRim(painter, face, radius, SequoiaGlass::Settings::instance()->intensity());
-}
-
 //___________________________________________________________________________________
 bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, const QWidget *widget) const
 {
@@ -6174,8 +6145,10 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
     const bool selected(enabled && (state & State_Selected));
     const bool sunken(enabled && (state & (State_On | State_Sunken)));
     const bool reverseLayout(option->direction == Qt::RightToLeft);
-    const bool useStrongFocus = (selected || sunken) && widget
-        && (widget->property("sequoiaGlobalMenu").toBool() || widget->property("sequoiaDesktopMenu").toBool());
+    // Use the same selection in native menus and nested popups, regardless
+    // of the popup material. Leave item views and other applications alone.
+    const bool useStrongFocus = (selected || sunken)
+        && (_isPlasma || _isDolphin || (widget && widget->property("sequoiaGlobalMenu").toBool()));
     if (useStrongFocus) {
         QColor accent = palette.color(QPalette::Highlight);
         accent.setAlpha(255);
@@ -6188,7 +6161,6 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
         palette.setColor(QPalette::Highlight, accent);
         palette.setColor(QPalette::HighlightedText, Qt::white);
     }
-    const bool plasmaGlass = (selected || sunken) && widget && widget->property("sequoiaPlasmaGlassMenu").toBool();
 
     _animations->inputWidgetEngine().updateState(widget, AnimationHover, selected);
     _animations->inputWidgetEngine().buttonAnimationMode(widget);
@@ -6212,8 +6184,6 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
         const QRect fill = selection.adjusted(inset, inset, -inset, -inset);
         if (fill.isValid() && useStrongFocus) {
             paintMenuAccent(painter, fill, palette.color(QPalette::Highlight));
-        } else if (fill.isValid() && plasmaGlass) {
-            paintPlasmaGlassPill(painter, fill, palette, sunken);
         } else if (fill.isValid()) {
             const bool dark = palette.color(QPalette::Window).lightnessF() < 0.5;
             const QColor accent = palette.color(QPalette::Highlight);
@@ -6406,7 +6376,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
         drawItemText(painter, textRect, textFlags, palette, enabled, text, role);
 
         // render hover and focus
-        if (!plasmaGlass && !useStrongFocus && (selected || sunken)) {
+        if (!useStrongFocus && (selected || sunken)) {
             QColor outlineColor;
             if (sunken)
                 outlineColor = _helper->focusColor(palette);

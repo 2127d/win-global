@@ -86,8 +86,8 @@ ResilientGlassEffect::ResilientGlassEffect()
     ResilientGlassConfig::instance(effects->config());
 
     m_onscreenPass.shader = ShaderManager::instance()->generateShaderFromFile(ShaderTrait::MapTexture,
-                                                                              QStringLiteral(":/effects/sequoia_liquid_glass_v6_smooth/shaders/onscreen_rounded.vert"),
-                                                                              QStringLiteral(":/effects/sequoia_liquid_glass_v6_smooth/shaders/onscreen.frag"));
+                                                                              QStringLiteral(":/effects/" GLASS_RESOURCE_ID "/shaders/onscreen_rounded.vert"),
+                                                                              QStringLiteral(":/effects/" GLASS_RESOURCE_ID "/shaders/onscreen.frag"));
     if (!m_onscreenPass.shader) {
         qCWarning(SEQUOIA_RESILIENT) << "Failed to load onscreen pass shader";
         return;
@@ -100,8 +100,8 @@ ResilientGlassEffect::ResilientGlassEffect()
     }
 
     m_roundedOnscreenPass.shader = ShaderManager::instance()->generateShaderFromFile(ShaderTrait::MapTexture,
-                                                                                     QStringLiteral(":/effects/sequoia_liquid_glass_v6_smooth/shaders/onscreen_rounded.vert"),
-                                                                                     QStringLiteral(":/effects/sequoia_liquid_glass_v6_smooth/shaders/onscreen_rounded.frag"));
+                                                                                     QStringLiteral(":/effects/" GLASS_RESOURCE_ID "/shaders/onscreen_rounded.vert"),
+                                                                                     QStringLiteral(":/effects/" GLASS_RESOURCE_ID "/shaders/onscreen_rounded.frag"));
     if (!m_roundedOnscreenPass.shader) {
         qCWarning(SEQUOIA_RESILIENT) << "Failed to load onscreen pass shader";
         return;
@@ -116,8 +116,8 @@ ResilientGlassEffect::ResilientGlassEffect()
     }
 
     m_downsamplePass.shader = ShaderManager::instance()->generateShaderFromFile(ShaderTrait::MapTexture,
-                                                                                QStringLiteral(":/effects/sequoia_liquid_glass_v6_smooth/shaders/vertex.vert"),
-                                                                                QStringLiteral(":/effects/sequoia_liquid_glass_v6_smooth/shaders/downsample.frag"));
+                                                                                QStringLiteral(":/effects/" GLASS_RESOURCE_ID "/shaders/vertex.vert"),
+                                                                                QStringLiteral(":/effects/" GLASS_RESOURCE_ID "/shaders/downsample.frag"));
     if (!m_downsamplePass.shader) {
         qCWarning(SEQUOIA_RESILIENT) << "Failed to load downsampling pass shader";
         return;
@@ -128,8 +128,8 @@ ResilientGlassEffect::ResilientGlassEffect()
     }
 
     m_upsamplePass.shader = ShaderManager::instance()->generateShaderFromFile(ShaderTrait::MapTexture,
-                                                                              QStringLiteral(":/effects/sequoia_liquid_glass_v6_smooth/shaders/vertex.vert"),
-                                                                              QStringLiteral(":/effects/sequoia_liquid_glass_v6_smooth/shaders/upsample.frag"));
+                                                                              QStringLiteral(":/effects/" GLASS_RESOURCE_ID "/shaders/vertex.vert"),
+                                                                              QStringLiteral(":/effects/" GLASS_RESOURCE_ID "/shaders/upsample.frag"));
     if (!m_upsamplePass.shader) {
         qCWarning(SEQUOIA_RESILIENT) << "Failed to load upsampling pass shader";
         return;
@@ -140,8 +140,8 @@ ResilientGlassEffect::ResilientGlassEffect()
     }
 
     m_noisePass.shader = ShaderManager::instance()->generateShaderFromFile(ShaderTrait::MapTexture,
-                                                                           QStringLiteral(":/effects/sequoia_liquid_glass_v6_smooth/shaders/vertex.vert"),
-                                                                           QStringLiteral(":/effects/sequoia_liquid_glass_v6_smooth/shaders/noise.frag"));
+                                                                           QStringLiteral(":/effects/" GLASS_RESOURCE_ID "/shaders/vertex.vert"),
+                                                                           QStringLiteral(":/effects/" GLASS_RESOURCE_ID "/shaders/noise.frag"));
     if (!m_noisePass.shader) {
         qCWarning(SEQUOIA_RESILIENT) << "Failed to load noise pass shader";
         return;
@@ -149,6 +149,13 @@ ResilientGlassEffect::ResilientGlassEffect()
         m_noisePass.mvpMatrixLocation = m_noisePass.shader->uniformLocation("modelViewProjectionMatrix");
         m_noisePass.noiseTextureSizeLocation = m_noisePass.shader->uniformLocation("noiseTextureSize");
     }
+
+    // Inspect both compiled programs, not just the plugin metadata.
+    const auto hasFineRim = [](GLShader *shader) {
+        return shader->uniformLocation("islandEdgeThickness") >= 0
+            && shader->uniformLocation("glassEdgeThickness") < 0;
+    };
+    m_fineRimShaderReady = hasFineRim(m_onscreenPass.shader.get()) && hasFineRim(m_roundedOnscreenPass.shader.get());
 
     initBlurStrengthValues();
     reconfigure(ReconfigureAll);
@@ -984,12 +991,9 @@ void ResilientGlassEffect::blur(const RenderTarget &renderTarget, const RenderVi
     const RectF glassFrame = RectF(opticalFrame.x() + data.xTranslation(), opticalFrame.y() + data.yTranslation(),
         opticalFrame.width() * data.xScale(), opticalFrame.height() * data.yScale()).scaled(viewport.scale()).rounded()
         .translated(-scaledBackgroundRect.topLeft());
-    // Plasma paints its own thin directional rim. Leave the backdrop lens
-    // in place, without the broad second bevel used by application windows.
-    const bool plasmaFrame = !islandMode && (w->isDock() || w->isAppletPopup())
-        && w->window()->resourceClass() == QStringLiteral("plasmashell");
-    const bool menu = w->isMenu() || w->isPopupMenu() || w->isDropdownMenu() || w->isTooltip();
-    const bool fineRim = !islandMode && (plasmaFrame || menu);
+    // Windows, panels and menus share one shallow lens. Only individual
+    // tray, clock and OSD cards supply their own independent lens geometry.
+    const bool fineRim = lenses.isEmpty();
     const float rimWidth = float(ResilientGlassConfig::rimWidth() * viewport.scale());
     auto setLens = [&](GLShader *shader, const RectF &frame, const QVector4D &radius) {
         const float smallestRadius = std::min({radius.x(), radius.y(), radius.z(), radius.w()});
@@ -999,14 +1003,14 @@ void ResilientGlassEffect::blur(const RenderTarget &renderTarget, const RenderVi
         shader->setUniform("glassRim", std::min(rimWidth, safeDepth));
         const float thickness = std::min(float(ResilientGlassConfig::edgeThickness() * viewport.scale()),
                                          std::max(float(viewport.scale()), safeDepth * 0.3f));
-        shader->setUniform("glassEdgeThickness", fineRim ? 0.f : thickness);
+        shader->setUniform("islandEdgeThickness", fineRim ? 0.f : thickness);
     };
     auto setGlassUniforms = [&](GLShader *shader) {
         if (lenses.isEmpty()) {
             setLens(shader, glassFrame, glassRadius);
         }
         shader->setUniform("islandOpacity", lenses.isEmpty() ? -1.f : float(opacity * opacity));
-        // Region-based menus have binary stair steps at their outer edge.
+        // Region-based masks have binary stair steps at their outer edge.
         // Native rounded windows already apply their own analytic coverage.
         shader->setUniform("glassFeather", fineRim && w->window()->borderRadius().isNull() && !glassRadius.isNull() ? 1.f : 0.f);
         shader->setUniform("glassTextureSize", QVector2D(scaledBackgroundRect.width(), scaledBackgroundRect.height()));

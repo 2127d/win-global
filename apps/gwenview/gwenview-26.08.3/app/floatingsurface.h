@@ -73,14 +73,17 @@ inline void paintPillSurface(QPainter &painter, const QRectF &bounds, qreal radi
         smooth.setPen(Qt::NoPen); smooth.setBrush(fill);
         smooth.drawRoundedRect(bounds, radius, radius);
         smooth.setBrush(Qt::NoBrush);
-        smooth.setPen(QPen(glassTrial ? QColor(255, 255, 255, 122) : Sequoia::border(palette), 1));
-        smooth.drawRoundedRect(bounds.adjusted(.5, .5, -.5, -.5), qMax(0.0, radius - .5), qMax(0.0, radius - .5));
+        // Preserve the sampled image under a single soft, directional hairline.
         if (glassTrial) {
-            smooth.setPen(QPen(QColor(255, 255, 255, 36), 2));
-            smooth.drawRoundedRect(bounds.adjusted(2, 2, -2, -2), qMax(0.0, radius - 2), qMax(0.0, radius - 2));
-            smooth.setPen(QPen(QColor(0, 0, 0, 24), 1));
-            smooth.drawRoundedRect(bounds.adjusted(3.5, 3.5, -3.5, -3.5), qMax(0.0, radius - 3.5), qMax(0.0, radius - 3.5));
+            QLinearGradient rim(bounds.topLeft(), bounds.topLeft() + QPointF(bounds.width() * .7, bounds.height() * .45));
+            rim.setColorAt(0, QColor(255, 255, 255, 48));
+            rim.setColorAt(.45, QColor(255, 255, 255, 24));
+            rim.setColorAt(1, QColor(255, 255, 255, 6));
+            smooth.setPen(QPen(rim, 1));
+        } else {
+            smooth.setPen(QPen(Sequoia::border(palette), 1));
         }
+        smooth.drawRoundedRect(bounds.adjusted(.5, .5, -.5, -.5), qMax(0.0, radius - .5), qMax(0.0, radius - .5));
     });
 }
 // Paint only the surface's shadow, never blur its contents. The compact card

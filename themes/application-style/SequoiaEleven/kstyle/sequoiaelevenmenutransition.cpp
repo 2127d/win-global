@@ -8,8 +8,6 @@
 #include <QMenu>
 #include <QPainter>
 #include <QScreen>
-#include <QSettings>
-#include <QStandardPaths>
 #include <QWindow>
 #if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
 #include "../../../../desktop/components/popups/waylandscale.h"
@@ -32,8 +30,6 @@ static void positionSubmenu(QMenu *menu, bool initialShow = false)
         auto parentMenu = qobject_cast<QMenu *>(owner);
         if (!parentMenu || !parentMenu->isVisible()
             || !parentMenu->activeAction() || parentMenu->activeAction()->menu() != menu) continue;
-        if (initialShow && parentMenu->property("sequoiaDesktopMenu").toBool())
-            menu->setProperty("sequoiaDesktopMenu", true);
         const QRect parent = parentMenu->geometry();
         const QRect screen = parentMenu->screen()->availableGeometry();
         const int right = parent.right() + 1 + Metrics::Menu_SubmenuGap;
@@ -124,22 +120,6 @@ bool MenuTransition::eventFilter(QObject *, QEvent *event)
     if (m_committing) return false;
     switch (event->type()) {
     case QEvent::Show:
-        // Resolve once per opening, including reused global menus. Plasma
-        // can use the glass effect with either Sequoia widget style.
-        if (QCoreApplication::applicationName() == QStringLiteral("plasmashell")) {
-            // Desktop context menus have no QWidget parent. The panel widget
-            // tags its own actions because its window is shared by the panel.
-            const auto window = m_menu->windowHandle();
-            const auto origin = window ? window->transientParent() : nullptr;
-            const auto actions = m_menu->actions();
-            const bool desktop = (origin && origin->inherits("DesktopView"))
-                || (!actions.isEmpty() && actions.first()->objectName() == QStringLiteral("sequoiaDesktopMenuAction"));
-            m_menu->setProperty("sequoiaDesktopMenu", desktop);
-            const QString path = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
-                + QStringLiteral("/kwinrc");
-            m_menu->setProperty("sequoiaPlasmaGlassMenu", QSettings(path, QSettings::IniFormat)
-                .value(QStringLiteral("Plugins/sequoia_liquid_glass_v6Enabled"), false).toBool());
-        }
         positionSubmenu(m_menu, true);
         break;
     case QEvent::Hide:

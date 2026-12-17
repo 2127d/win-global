@@ -24,12 +24,12 @@ with tempfile.TemporaryDirectory(prefix='sequoia-menu-glass-') as temporary:
             option.menuItemType = QStyleOptionMenuItem.Normal
             option.state = QStyle.State_Enabled | QStyle.State_Selected
             option.palette.setColor(QPalette.Window, QColor('#252629' if dark else '#f2f3f5'))
-            def render(widget=None, scale=1):
+            def render(widget=None, scale=1, renderer=style):
                 image = QImage(round(240 * scale), round(36 * scale), QImage.Format_ARGB32_Premultiplied)
                 image.setDevicePixelRatio(scale)
                 image.fill(Qt.transparent)
                 painter = QPainter(image)
-                style.drawControl(QStyle.CE_MenuItem, option, painter, widget)
+                renderer.drawControl(QStyle.CE_MenuItem, option, painter, widget)
                 painter.end()
                 return image
             for accent in ('#df3040', '#3060df'):
@@ -42,11 +42,9 @@ with tempfile.TemporaryDirectory(prefix='sequoia-menu-glass-') as temporary:
                 assert image.pixelColor(0, 0).alpha() == 0, 'Glass escapes rounded bounds'
             option.state = QStyle.State_Selected
             assert render().pixelColor(120, 18).alpha() == 0, 'Disabled row gets a highlight'
-            # Desktop and global menu rows share the same accent surface.
-            # The same painter must preserve the glass pill on other Plasma menus.
+            # Native Plasma and Dolphin menus should match the panel at every scale.
             menu = QMenu()
             menu.resize(240, 52)
-            menu.setProperty('sequoiaPlasmaGlassMenu', True)
             option.state = QStyle.State_Enabled | QStyle.State_Selected
             option.rect = QRect(0, 8, 240, 28)
             option.palette.setColor(QPalette.Highlight, QColor('#8db3ff'))
@@ -56,16 +54,23 @@ with tempfile.TemporaryDirectory(prefix='sequoia-menu-glass-') as temporary:
             assert panel.pixelColor(9, 9).alpha() < 10, 'Missing rounded corner'
             assert panel.pixelColor(11, 10).alpha() < 100, 'Panel row corners are too square'
             assert panel.pixelColor(12, 11).alpha() > 230, 'Panel row is too round'
-            assert ordinary.pixelColor(12, 11).alpha() < 64, 'Other menu lost its pill'
+            assert ordinary.pixelColor(120, 20).alpha() < 160, 'Unrelated application changed'
             assert panel.pixelColor(120, 20).blue() > panel.pixelColor(120, 20).red()
+            hosts = {}
+            original = app.applicationName()
+            for host in ('plasmashell', 'dolphin', 'kate'):
+                app.setApplicationName(host)
+                hosts[host] = QStyleFactory.create(name)
+                hosts[host].polish(app)
+            app.setApplicationName(original)
             for scale in (1, 1.25, 1.5, 1.75, 2):
                 menu.setProperty('sequoiaGlobalMenu', True)
-                menu.setProperty('sequoiaDesktopMenu', False)
                 reference = render(menu, scale)
                 menu.setProperty('sequoiaGlobalMenu', False)
-                menu.setProperty('sequoiaDesktopMenu', True)
-                desktop = render(menu, scale)
-                assert desktop == reference, (name, dark, scale, 'Desktop and global rows differ')
+                desktop = render(menu, scale, hosts['plasmashell'])
+                assert desktop == reference, (name, dark, scale, 'Plasma and global rows differ')
+                assert render(menu, scale, hosts['dolphin']) == reference, (name, dark, scale, 'Dolphin differs')
+                assert render(menu, scale, hosts['kate']) == render(menu, scale), 'Unrelated application changed'
                 # Each corner should have a smooth range of partial coverage
                 # between the clear outside and the solid accent.
                 radius = round(8 * scale)
@@ -77,8 +82,9 @@ with tempfile.TemporaryDirectory(prefix='sequoia-menu-glass-') as temporary:
                                   for x in range(radius) for y in range(radius)}
                         assert {0, 255} <= levels and len(levels) >= 8, (name, scale, edge_x, edge_y, levels)
             option.state = QStyle.State_Selected
-            assert render(menu).pixelColor(120, 20).alpha() == 0, 'Disabled desktop row selected'
-            menu.setProperty('sequoiaDesktopMenu', False)
+            for host, renderer in hosts.items():
+                assert render(menu, 1, renderer).pixelColor(120, 20).alpha() == 0, host
+                renderer.unpolish(app)
             menu.setProperty('sequoiaGlobalMenu', True)
             assert render(menu).pixelColor(120, 20).alpha() == 0, 'Disabled global row selected'
     fixture = Path(temporary) / 'tst_glass.qml'
