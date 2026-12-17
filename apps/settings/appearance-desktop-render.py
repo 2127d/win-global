@@ -36,6 +36,13 @@ def set_entry(cfg, group, key, value):
 def save(cfg, path):
     with path.open('w') as stream: cfg.write(stream, space_around_delimiters=False)
 
+def material_helper():
+    spec = importlib.util.spec_from_file_location('appearance_material', HERE/'appearance-material.py')
+    material = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(material)
+    return material
+
+
 def prepare(root, args, source_config, source_data):
     for kind in ('config', 'data', 'cache', 'state', 'runtime'):
         (root/kind).mkdir(mode=0o700)
@@ -72,8 +79,7 @@ def prepare(root, args, source_config, source_data):
         if layout.getint(section, 'lastScreen', fallback=-1) >= 0:
             set_entry(layout, section, 'lastScreen', 0)
     save(layout, root/'config/plasma-org.kde.plasma.desktop-appletsrc')
-    spec = importlib.util.spec_from_file_location('appearance_material', HERE/'appearance-material.py')
-    material = importlib.util.module_from_spec(spec); spec.loader.exec_module(material)
+    material = material_helper()
     material.CONFIG, material.DATA = root/'config', source_data
     files = {}
     colors=config(root/'config/kdeglobals')
@@ -330,8 +336,12 @@ def inside(request_path):
             time.sleep(.05)
         effects = dbus.Interface(bus.get_object('org.kde.KWin','/Effects'),'org.freedesktop.DBus.Properties')
         loaded = list(effects.Get('org.kde.kwin.Effects','loadedEffects'))
-        if request['material']=='glass' and 'sequoia_liquid_glass_v6' not in loaded:
-            raise RuntimeError('Liquid Glass did not load in the renderer.')
+        if request['material'] == 'glass':
+            material = material_helper()
+            if material.EFFECT not in loaded or 'blur' in loaded:
+                raise RuntimeError('Liquid Glass did not load exclusively in the renderer.')
+            provider = dbus.Interface(bus.get_object('org.kde.KWin','/Effects'), 'org.kde.kwin.Effects')
+            material.verify_glass(provider.supportInformation(material.EFFECT))
         with tempfile.TemporaryFile() as stream:
             capture = dbus.Interface(bus.get_object('org.kde.KWin.ScreenShot2','/org/kde/KWin/ScreenShot2'),'org.kde.KWin.ScreenShot2')
             result = capture.CaptureWorkspace(dbus.Dictionary({'include-cursor':False},signature='sv'),dbus.types.UnixFd(stream.fileno()))

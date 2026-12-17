@@ -326,11 +326,17 @@ An interrupted pending transaction is recovered on the next preview launch.
 Restoration only touches keys still equal to the trial's values, preserving later
 manual edits. Receipts live in `$XDG_STATE_HOME/sequoia-eleven/appearance-hub`.
 
-The trial changes widget style, window/header tint alpha, decoration library,
-Plasma theme, menu opacity and the V6-glass/blur effect flags. Selecting Light or
-Dark also applies the matching Sequoia palette and disables automatic switching;
-those palette keys are journaled and restored by Revert/Undo. A material-only
-change preserves the existing RGB palette. Both preserve wallpaper, panel/widget
+Switching between Transparent and Liquid Glass selects the installed Qt style,
+window decoration, Plasma theme and KWin blur provider. The switch leaves
+the existing palette, window and header opacity, native menu settings and
+glass tuning intact. The preview and Apply both verify KWin's fine rim and
+island shaders. If a previous effect is still loaded, Apply restores the
+prior material. Reselecting the active look preserves the last Undo.
+
+Entering or leaving Solid also changes background alpha and menu opacity.
+Explicitly selecting Light or Dark loads the matching Sequoia palette and
+disables automatic switching. Revert and Undo restore the changed keys.
+Both preserve wallpaper, panel/widget
 layout, fonts, icons, window-button
 placement, decoration scale and glass-rim intensity. It does not claim universal
 coverage: GTK/Electron/custom-rendered apps and per-app overrides can retain their

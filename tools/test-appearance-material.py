@@ -19,7 +19,7 @@ HELPER = ROOT / 'apps/settings/appearance-material.py'
 CHILD = '''import importlib.util,sys
 spec=importlib.util.spec_from_file_location("material",sys.argv.pop(1))
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
-m.refresh=lambda:None
+m.refresh=lambda **kwargs:None
 m.main()
 '''
 
@@ -70,8 +70,8 @@ class TrialTests(unittest.TestCase):
         themes = self.base / 'data/plasma'; themes.mkdir()
         (themes / 'desktoptheme').symlink_to(Path.home()/'.local/share/plasma/desktoptheme')
         (self.base/'config/kdeglobals').write_text('[Colors:Window]\nBackgroundNormal=31,34,39,150\n[KDE]\nwidgetStyle=SequoiaElevenGlass\n[Icons]\nTheme=keep-icons\n[General]\nfont=keep-font\nColorScheme=SequoiaElevenDarkTransparent\nAccentColor=120,80,160\n')
-        (self.base/'config/kwinrc').write_text('[Plugins]\nsequoia_liquid_glass_v6Enabled=true\nblurEnabled=false\n[org.kde.kdecoration2]\nlibrary=org.kde.sequoiaeleven.glass-adjustable\nButtonsOnLeft=XIA\n')
-        (self.base/'config/sequoiaelevenrc').write_text('[Windeco]\nGlassRimIntensity=67\nDecorationScale=115\n')
+        (self.base/'config/kwinrc').write_text('[Plugins]\nsequoia_liquid_glass_v6Enabled=true\nblurEnabled=false\n[org.kde.kdecoration2]\nlibrary=org.kde.sequoiaeleven.glass-adjustable\nButtonsOnLeft=XIA\n[Effect-sequoia_liquid_glass]\nRefraction=26\nLightStrength=0.19\n')
+        (self.base/'config/sequoiaelevenrc').write_text('[Windeco]\nGlassRimIntensity=67\nDecorationScale=115\n[Style]\nMenuOpacity=53\n')
         (self.base/'config/plasmarc').write_text('[Theme]\nname=sequoia-eleven-glass-dark\n')
         (self.base/'config/plasma-org.kde.plasma.desktop-appletsrc').write_text('unchanged-layout-wallpaper')
         self.before = self.values()
@@ -100,8 +100,12 @@ class TrialTests(unittest.TestCase):
         self.assertEqual(self.values(),self.before)
         self.assertEqual((self.base/'config/plasma-org.kde.plasma.desktop-appletsrc').read_text(),'unchanged-layout-wallpaper')
     def test_explicit_revert_each_material(self):
-        for material in ('solid','transparent','glass'):
+        for material in ('solid','transparent'):
             p=self.start(material);self.ready(p);self.finish(p,'revert');self.restored()
+        p=self.start('transparent');self.ready(p);self.finish(p,'keep')
+        transparent=self.values()
+        p=self.start('glass');self.ready(p);self.finish(p,'revert')
+        self.assertEqual(self.values(),transparent)
     def test_light_dark_color_trials_restore_every_key(self):
         for mode in ('light','dark'):
             p=self.start('glass',mode);self.ready(p)
@@ -111,17 +115,58 @@ class TrialTests(unittest.TestCase):
             self.assertEqual(values['kdeglobals'][('KDE','AutomaticLookAndFeel')],'false')
             self.assertEqual(values['kdeglobals'][('General','font')],'keep-font')
             self.finish(p,'revert');self.restored()
-    def test_current_color_material_keeps_menu_preset_and_palette_in_sync(self):
-        for material in ('solid', 'transparent', 'glass'):
-            p=self.start(material);self.ready(p)
+    def test_solid_preserves_accent_and_reverts(self):
+        p=self.start('solid');self.ready(p)
+        values=self.values()
+        self.assertEqual(values['kdeglobals'][('General','ColorScheme')], 'SequoiaElevenDarkSolid')
+        self.assertEqual(values['kdeglobals'][('Colors:Window','BackgroundNormal')], '31,34,39,255')
+        self.assertEqual(values['kdeglobals'][('General','AccentColor')], '120,80,160')
+        self.assertEqual(values['sequoiaelevenrc'][('Style','MenuOpacity')], '100')
+        self.finish(p,'revert');self.restored()
+
+    def test_glass_transparent_only_switch_installed_components(self):
+        style=self.base/'config/sequoiaelevenrc'
+        original=(style.read_bytes(),style.stat().st_mtime_ns)
+        for material in ('transparent','glass','transparent','glass'):
+            p=self.start(material);self.ready(p);self.finish(p,'keep')
             values=self.values()
-            self.assertEqual(values['kdeglobals'][('General','ColorScheme')],
-                             'SequoiaElevenDark' + ('Solid' if material=='solid' else 'Transparent'))
-            self.assertEqual(values['kdeglobals'][('Colors:Window','BackgroundNormal')].split(',')[:3], ['31','34','39'])
-            self.assertEqual(values['kdeglobals'][('General','AccentColor')], '120,80,160')
-            self.assertEqual(values['sequoiaelevenrc'][('Style','MenuOpacity')],
-                             '100' if material=='solid' else '72' if material=='transparent' else '44')
-            self.finish(p,'revert');self.restored()
+            self.assertEqual((style.read_bytes(),style.stat().st_mtime_ns),original)
+            receipt=self.base/'state/sequoia-eleven/appearance-hub/receipt.json'
+            changes=json.loads(receipt.read_text())['changes']
+            self.assertEqual({(e['file'],e['group'],e['key']) for e in changes}, {
+                ('kdeglobals','KDE','widgetStyle'), ('kwinrc','org.kde.kdecoration2','library'),
+                ('kwinrc','Plugins','sequoia_liquid_glass_v6Enabled'), ('kwinrc','Plugins','blurEnabled'),
+                ('plasmarc','Theme','name')})
+            self.assertTrue(all(e['before'] != e['after'] for e in changes))
+            if material=='glass':
+                self.restored()
+            else:
+                self.assertEqual(values['kdeglobals'][('KDE','widgetStyle')],'SequoiaEleven')
+                self.assertEqual(values['plasmarc'][('Theme','name')],'sequoia-eleven-dark')
+                self.assertEqual(values['kdeglobals'][('Colors:Window','BackgroundNormal')],'31,34,39,150')
+                transparent=values
+        # Re-selecting the active look must not replace the previous Undo.
+        kept=receipt.read_bytes()
+        self.finish(self.start('glass'))
+        self.assertEqual(receipt.read_bytes(),kept)
+        self.finish(self.start('restore'))
+        self.assertEqual(self.values(),transparent)
+
+    def test_reject_stale_glass_and_restore_transparent(self):
+        p=self.start('transparent');self.ready(p);self.finish(p,'keep')
+        transparent=self.values()
+        child=CHILD.replace('m.refresh=lambda **kwargs:None', """
+m.sync_effects=lambda: m.read('kwinrc','Plugins',m.EFFECT+'Enabled') == 'true'
+m.effect_call=lambda *args: 'islandShaderReady: true'
+original=m.subprocess.run
+def run(argv, **kwargs):
+ if argv[0]=='kwriteconfig6': return original(argv, **kwargs)
+m.subprocess.run=run""")
+        p=subprocess.run([sys.executable,'-c',child,str(HELPER),'glass'],env=self.env,input='keep\n',text=True,capture_output=True)
+        self.assertNotEqual(p.returncode,0)
+        self.assertIn('updated Sequoia Liquid Glass',p.stderr)
+        self.assertEqual(self.values(),transparent)
+
     def test_timeout(self):
         p=self.start();self.ready(p);self.finish(p);self.restored()
     def test_parent_disappears(self):
@@ -154,7 +199,6 @@ class TrialTests(unittest.TestCase):
             if method=='loadEffect':
                 self.assertFalse(loaded, 'Incoming effect loaded before outgoing provider was removed')
                 loaded.add(name);return 'true'
-            if method=='reconfigureEffect': self.assertIn(name,loaded);return ''
             self.fail('Unexpected effect operation')
         m.effect_call=effect
         for material in ['glass','transparent','solid','glass','glass','transparent','glass']:
@@ -163,8 +207,8 @@ class TrialTests(unittest.TestCase):
             self.assertEqual(loaded,{m.EFFECT} if material=='glass' else {'blur'})
 
     def test_failed_apply_restores(self):
-        child=CHILD.replace('m.refresh=lambda:None','''calls=0
-def refresh():
+        child=CHILD.replace('m.refresh=lambda **kwargs:None','''calls=0
+def refresh(**kwargs):
  global calls
  calls+=1
  if calls==1: raise RuntimeError("simulated compositor failure")

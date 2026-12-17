@@ -50,12 +50,24 @@ def write(entry, value):
             temp = path.with_suffix('.appearance-tmp'); temp.write_text(''.join(kept)); temp.replace(path)
 
 
+def changed_entries(desired):
+    # Only journal keys this switch owns. An unchanged value must never be
+    # rewritten on Apply, Undo or recovery after an interrupted preview.
+    changes = []
+    for (file, group, key), value in {(f, g, k): v for f, g, k, v in desired}.items():
+        before = read(file, group, key)
+        if before != value:
+            changes.append(dict(file=file, group=group, key=key, before=before, after=value))
+    return changes
+
 
 def plan(material, color_mode='current'):
     if material not in ('solid', 'transparent', 'glass'):
         raise ValueError('Unknown material')
     color = read('kdeglobals', 'Colors:Window', 'BackgroundNormal') or '242,243,245'
-    rgb = [int(v) for v in color.split(',')[:3]]
+    channels = color.split(',')
+    translucent = len(channels) == 4 and int(channels[3]) < 255
+    rgb = [int(v) for v in channels[:3]]
     dark = sum(rgb) < 384
     if color_mode not in ('current', 'light', 'dark'):
         raise ValueError('Unknown color mode')
@@ -84,15 +96,24 @@ def plan(material, color_mode='current'):
         raise RuntimeError(f'The Sequoia window decoration {decoration} is not installed.')
     if data_file(Path('plasma/desktoptheme') / theme / 'metadata.json') is None:
         raise RuntimeError(f'The Plasma theme {theme} is not installed. Reinstall Appearance Hub to restore its Light and Dark themes.')
-    alpha = 255 if material == 'solid' else (192 if dark else 184) if material == 'transparent' else (168 if dark else 148)
     desired = [('kdeglobals', 'KDE', 'widgetStyle', style),
                ('kwinrc', 'org.kde.kdecoration2', 'library', decoration),
                ('kwinrc', 'Plugins', EFFECT + 'Enabled', str(material == 'glass').lower()),
                # Solid applies to application surfaces. Plasma panels retain
                # translucent artwork and still need their compositor blur.
                ('kwinrc', 'Plugins', 'blurEnabled', str(material != 'glass').lower()),
-               ('plasmarc', 'Theme', 'name', theme),
-               ('sequoiaelevenrc', 'Style', 'MenuOpacity', str(100 if material == 'solid' else 72 if material == 'transparent' else 44))]
+               ('plasmarc', 'Theme', 'name', theme)]
+    # Transparent and Liquid Glass share the existing translucent canvas.
+    # Switch installed components only. Reapplying a palette here would replace
+    # custom window/header tints, and MenuOpacity belongs to the native style.
+    if translucent and material != 'solid':
+        if color_mode == 'current':
+            return changed_entries(desired)
+    else:
+        opacity = {'solid': '100', 'transparent': '72', 'glass': '44'}[material]
+        desired.append(('sequoiaelevenrc', 'Style', 'MenuOpacity', opacity))
+
+    alpha = 255 if material == 'solid' else (192 if dark else 184) if material == 'transparent' else (168 if dark else 148)
     if color_mode != 'current':
         desired.extend(('kdeglobals', group, key, value) for (group, key), value in palette.items())
         desired.extend([('kdeglobals', 'General', 'ColorScheme', scheme),
@@ -114,8 +135,7 @@ def plan(material, color_mode='current'):
     for key in ('activeBackground', 'inactiveBackground'):
         original = palette.get(('WM', key)) or read('kdeglobals', 'WM', key) or color
         desired.append(('kdeglobals', 'WM', key, ','.join(original.split(',')[:3] + [str(alpha)])))
-    unique = {(f, g, k): v for f, g, k, v in desired}
-    return [dict(file=f, group=g, key=k, before=read(f, g, k), after=v) for (f, g, k), v in unique.items()]
+    return changed_entries(desired)
 
 
 def effect_call(method, *args):
@@ -140,21 +160,32 @@ def sync_effects():
     actual = set(effect_call('loadedEffects').splitlines()) & providers
     if actual != desired:
         raise RuntimeError('KWin material providers did not reach the requested state.')
-    if glass:
-        effect_call('reconfigureEffect', EFFECT)
+    return glass
 
 
-def refresh():
-    sync_effects()
-    subprocess.run([QDBUS, 'org.kde.KWin', '/KWin', 'org.kde.KWin.reconfigure'], check=True, timeout=8, stdout=subprocess.DEVNULL)
-    # Recheck after configuration reload rather than trusting a load request.
-    sync_effects()
+def verify_glass(info):
+    # Older plugins use the same v6 ID. Check the actual compiled programs.
+    if not {'fineRimShaderReady: true', 'islandShaderReady: true'} <= set(info.splitlines()):
+        raise RuntimeError('KWin needs the updated Sequoia Liquid Glass effect with the soft window and panel edges.')
+
+
+def refresh(*, material=None, unchanged=False):
+    glass = sync_effects()
+    if not unchanged:
+        subprocess.run([QDBUS, 'org.kde.KWin', '/KWin', 'org.kde.KWin.reconfigure'], check=True, timeout=8, stdout=subprocess.DEVNULL)
+        glass = sync_effects()
+    # Verify the requested provider after KWin reloads. During rollback the
+    # previous provider must remain restorable, even if it is an older build.
+    if material is not None:
+        if glass != (material == 'glass'):
+            raise RuntimeError('KWin did not activate the selected material.')
+        if glass:
+            verify_glass(effect_call('supportInformation', EFFECT))
+    if unchanged:
+        return
     subprocess.run(['dbus-send', '--session', '--type=signal', '/KGlobalSettings', 'org.kde.KGlobalSettings.notifyChange', 'int32:0', 'int32:0'], check=True, timeout=5)
     subprocess.run(['dbus-send', '--session', '--type=signal', '/KGlobalSettings', 'org.kde.KGlobalSettings.notifyChange', 'int32:2', 'int32:0'], check=True, timeout=5)
     subprocess.run(['dbus-send', '--session', '--type=signal', '/SequoiaElevenStyle', 'org.kde.SequoiaEleven.Style.reparseConfiguration'], check=True, timeout=5)
-    theme = read('plasmarc', 'Theme', 'name')
-    if theme:
-        subprocess.run(['plasma-apply-desktoptheme', theme], check=True, timeout=10, stdout=subprocess.DEVNULL)
 
 
 def save(state):
@@ -200,6 +231,10 @@ def main():
             if not previous or previous['status'] == 'restored': emit('No pending material test to restore.')
             return
         state = dict(version=1, config=str(CONFIG), status='pending', changes=plan(args.material, args.mode))
+        if not state['changes']:
+            refresh(material=args.material, unchanged=True)
+            emit('The selected material is already active.')
+            return
         save(state)  # Journal before the first mutation, including interrupted application.
         canceled = False
         def stop(signum, frame):
@@ -210,7 +245,7 @@ def main():
         try:
             for entry in state['changes']:
                 write(entry, entry['after'])
-            refresh()
+            refresh(material=args.material)
             selector = selectors.DefaultSelector()
             selector.register(sys.stdin, selectors.EVENT_READ)
             deadline = time.monotonic() + 15
