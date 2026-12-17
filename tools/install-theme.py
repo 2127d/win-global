@@ -20,6 +20,7 @@ import widget_payload
 import panel_islands
 import shell_overrides
 import modal_dimming
+import liquid_glass
 import gtk_icons
 import spectacle_pacing
 from login_payload import FILES as LOGIN_FILES, stage as stage_login
@@ -50,7 +51,8 @@ _FEDORA_NATIVE_FILES = NATIVE_FILES.copy()
 LIBDIR, PLUGINDIR = native_layout()
 NATIVE_FILES = {name.replace('usr/lib64/qt6/plugins', 'usr/' + PLUGINDIR)
                .replace('usr/lib64/cmake', 'usr/' + LIBDIR + '/cmake') for name in NATIVE_FILES}
-SYSTEM_FILES = NATIVE_FILES | LOGIN_FILES | {modal_dimming.plugin_path(PLUGINDIR)}
+GLASS_FILES = liquid_glass.system_files(PLUGINDIR)
+SYSTEM_FILES = NATIVE_FILES | GLASS_FILES | LOGIN_FILES | {modal_dimming.plugin_path(PLUGINDIR)}
 # Accept earlier receipts so upgrades/removal can retire the old login wallpapers.
 SYSTEM_ALLOWED_FILES = SYSTEM_FILES | _FEDORA_NATIVE_FILES | {
     f'usr/local/share/sequoia-eleven/login-screen/assets/wallpaper-{mode}.png'
@@ -101,7 +103,8 @@ def user_allowed(name):
     # main receipt. Keep accepting them without claiming the separate overlay.
     legacy_shared = {'sequoia-eleven/newstuff/qml/org/sequoia/components/' + item
                      for item in ('GlassPillSurface.qml', 'GlassPillSwitcher.qml', 'GlassPillTab.qml')}
-    return (name in COLOR_FILES or name in legacy_shared or name in {'applications/' + app for app in APP_FILES}
+    return (any(name.startswith(tree + '/') for tree in liquid_glass.THEMES)
+            or name in COLOR_FILES or name in legacy_shared or name in {'applications/' + app for app in APP_FILES}
             or name.startswith('plasma/plasmoids/org.sequoia.downloads/')
             or any(name.startswith(tree + '/') for tree in USER_TREES | RETIRED_USER_TREES))
 
@@ -119,6 +122,8 @@ def dependencies(distro=None, components=None):
 
 
 def component_for(name):
+    if name in GLASS_FILES or any(name.startswith(tree + '/') for tree in liquid_glass.THEMES):
+        return 'liquid-glass'
     if name == modal_dimming.plugin_path(PLUGINDIR):
         return 'modal-dimming'
     if name in LOGIN_FILES or name.startswith('usr/local/share/sequoia-eleven/login-screen/'):
@@ -201,6 +206,8 @@ def stage_user(stage, prefix, components=None):
         if 'colors' in components:
             (stage / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(asset_source(name, ROOT), stage / name)
+    if 'liquid-glass' in components:
+        liquid_glass.stage_themes(stage)
     if 'plasma-style' in components:
         for mode in ('light', 'dark'):
             (stage / f'plasma/desktoptheme/sequoia-eleven-{mode}/colors').unlink(missing_ok=True)
@@ -238,7 +245,9 @@ def original_user_files(stage, temporary):
     # Theme-specific paths also adopt old manual installations. Desktop launchers
     # are shared with KDE applications: restore the originals kept by the Quick
     # installer, including originals saved before this unified installer existed.
-    originals = dict.fromkeys(payload_files(stage))
+    # The standalone Hub may already have supplied Glass artwork. Restore
+    # those files on removal, including pre-existing local customizations.
+    originals = dict.fromkeys(name for name in payload_files(stage) if component_for(name) != 'liquid-glass')
     marker = stage / 'sequoia-eleven/quick-islands/installation.json'
     launchers = json.loads(marker.read_text())['launchers'] if marker.exists() else {}
     for name, entry in launchers.items():
@@ -390,6 +399,8 @@ def main():
         raise RuntimeError('Run this script as the desktop user, without sudo. '
                            'It requests sudo only for dependencies and shared theme/login files.')
     if action == 'install':
+        if 'liquid-glass' in args.components:
+            liquid_glass.require_supported()
         if 'login' in args.components and not login_available():
             raise RuntimeError('The login theme requires Plasma Login Manager. Deselect the login screen on systems using SDDM.')
         if 'capture-fix' in args.components and not spectacle_pacing.applicable():
@@ -408,9 +419,13 @@ def main():
         perform(args)
 
 
-def archive_native_style_overrides(prefix, system_root):
+def archive_native_style_overrides(prefix, system_root, components=('application-style',)):
     """Retire old preview copies that shadow the newly installed native style."""
-    relative = ('styles/sequoiaeleven6.so', 'kstyle_config/sequoiaelevenstyleconfig.so')
+    relative = []
+    if 'application-style' in components:
+        relative.extend(('styles/sequoiaeleven6.so', 'kstyle_config/sequoiaelevenstyleconfig.so'))
+    if 'liquid-glass' in components:
+        relative.extend(liquid_glass.PLUGINS)
     directory = prefix / 'sequoia-eleven/downloads-style'
     targets = []
     for name in relative:
@@ -455,7 +470,7 @@ def perform(args):
                                       removing=args.components)
                 receipt.validate(payload_files(Path(temporary)), force=args.force,
                                  scope=shell_overrides.is_shell)
-        shared = not args.keep_system and bool(set(args.components) & (NATIVE | {'widgets', 'login', 'modal-dimming'}))
+        shared = not args.keep_system and bool(set(args.components) & (NATIVE | {'widgets', 'login', 'modal-dimming', 'liquid-glass'}))
         shared = shared and (args.system_root / SYSTEM_STATE).exists()
         # Check both receipts before starting removal so local edits fail early.
         if shared:
@@ -516,6 +531,8 @@ def perform(args):
             for name, path in payload_files(native).items():
                 if component_for(name) not in components:
                     path.unlink()
+        if 'liquid-glass' in components:
+            liquid_glass.stage_native(native, PLUGINDIR)
         if 'modal-dimming' in components:
             modal_dimming.stage(native, PLUGINDIR)
         if 'login' in components:
@@ -531,8 +548,8 @@ def perform(args):
             receipt.target(name)
         if payload_files(native):
             system_action('install', args, native)
-            if 'application-style' in components:
-                archive_native_style_overrides(args.prefix, args.system_root)
+            if components & {'application-style', 'liquid-glass'}:
+                archive_native_style_overrides(args.prefix, args.system_root, components)
         if payload_files(user):
             receipt.install(user, force=args.force,
                             original_overrides=original_user_files(user, stage), obsolete=obsolete,
@@ -570,6 +587,8 @@ def perform(args):
     if 'icons' in components and not getattr(args, 'protect_edits', False) and gtk_icons.live_install(args.prefix, args.system_root):
         gtk_icons.activate(args.prefix)
     refresh(args.prefix)
+    if 'liquid-glass' in components:
+        print('Liquid Glass installed. Sign out and back in to refresh loaded KWin plugins, then choose Liquid Glass in Appearance Hub.')
     print('Installed. Select the installed theme components in System Settings. '
           'Close and reopen applications to load their new style. '
           + ('Reboot for the login theme. ' if 'login' in components else '')

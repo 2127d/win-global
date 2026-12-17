@@ -8,6 +8,7 @@ import subprocess
 
 from installer_platform import APPS, COMPONENTS, app_problem, gwenview_library
 from runtime_checks import APP_BINARIES, inspect_runtime
+import liquid_glass
 import shell_overrides
 from theme_files import Receipt, fingerprint
 from widget_payload import module
@@ -47,6 +48,11 @@ def check_app(key, folder, data, bins, add):
     binary = data / 'sequoia-eleven' / APP_BINARIES[key]
     if not os.access(binary, os.X_OK):
         add(key, 'Application binary is missing or not executable.')
+    if key == 'appearance-hub':
+        source = Path(__file__).resolve().parents[1] / 'apps/settings'
+        for helper in ('appearance-material.py', 'appearance-desktop-render.py'):
+            if not (folder / helper).is_file() or digest(folder / helper) != digest(source / helper):
+                add(key, f'Update Appearance Hub material controls ({helper}).')
     manifest = folder / 'build.json'
     if not manifest.is_file():
         add(key, 'Missing application build record.')
@@ -112,6 +118,12 @@ def scan(data=None, bins=None, plugins=None):
             return THEME.component_for(name)
 
         check_files(data, receipt.state, files, owner, add)
+        if 'liquid-glass' in results:
+            if not liquid_glass.available():
+                add('liquid-glass', 'The installed KWin version is unsupported by this Glass build.', True)
+            for name in liquid_glass.PLUGINS:
+                if not (plugins / name).is_file():
+                    add('liquid-glass', f'Missing Liquid Glass plugin: {name}')
         # Both layers share a complete Plasma shell. Refreshing one can
         # overwrite an independently customized lock screen or widget picker.
         if 'shell' in results and results['shell']['reasons']:

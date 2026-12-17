@@ -209,6 +209,16 @@ upgrade the launcher can fall back to System Settings until you rebuild the beta
 Select the same entry in the uninstaller to remove it. If you had the earlier
 preview installed, removal restores its files.
 
+On KWin 6.8.2–6.8.4, choose **Global Theme** and **Appearance Hub (BETA)** for
+all three material choices. Global Theme includes the Liquid Glass app style,
+window decoration, rim controls, KWin effect and light and dark Plasma artwork.
+On other KWin versions the installer skips Glass and keeps the standard styles
+available. To update just the Glass files on an existing Sequoia installation,
+choose **Liquid Glass**. Install **Appearance Hub (BETA)** again to update its
+preview and switching controls. Sign out and back in to reload any active KWin
+plugins. Switching between Transparent and Liquid Glass in the Hub preserves
+your current tint, opacity and rim settings.
+
 For the animated wallpaper, choose **Sequoia Blue Hour live wallpaper**.
 In Desktop and Wallpaper, set the wallpaper type to **Sequoia Eleven — Blue Hour**,
 then choose **Colors** and **Appearance**. **Blue Hour (Still)** is also available

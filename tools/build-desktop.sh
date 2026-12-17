@@ -3,6 +3,13 @@ set -euo pipefail
 project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 source_dir="$project_dir/themes/application-style/SequoiaEleven"
 build_dir="$project_dir/build/desktop"
+glass=OFF
+style=sequoiaeleven6
+if [[ "${1:-}" == --glass ]]; then
+    glass=ON
+    style=sequoiaeleven_glass6
+    build_dir="$project_dir/build/desktop-glass"
+fi
 jobs=$(/usr/bin/python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); from installer_platform import build_jobs; print(build_jobs())' "$project_dir/tools")
 printf 'Building desktop theme with %s parallel jobs.\n' "$jobs"
 
@@ -24,11 +31,11 @@ read -r library_dir plugin_dir < <(/usr/bin/python3 -c 'import sys; sys.path.ins
 # the host toolchain and dependencies instead of trusting either cached case.
 cmake --fresh -S "$source_dir" -B "$build_dir" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DBUILD_QT5=OFF -DBUILD_QT6=ON -DBUILD_TESTING=OFF \
-    -DWITH_DECORATIONS="${SEQUOIA_WITH_DECORATIONS:-ON}" \
+    -DSEQUOIA_GLASS_TRIAL="$glass" -DWITH_DECORATIONS="${SEQUOIA_WITH_DECORATIONS:-ON}" \
     -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_LIBDIR="$library_dir" \
     -DKDE_INSTALL_QTPLUGINDIR="$plugin_dir"
 cmake --build "$build_dir" --parallel "$jobs"
-if [[ -f "$build_dir/bin/sequoiaeleven6.so" ]] && command -v readelf >/dev/null; then
-    /usr/bin/python3 "$project_dir/tools/check-runtime.py" --public-qt "$build_dir/bin/sequoiaeleven6.so"
+if [[ -f "$build_dir/bin/$style.so" ]] && command -v readelf >/dev/null; then
+    /usr/bin/python3 "$project_dir/tools/check-runtime.py" --public-qt "$build_dir/bin/$style.so"
 fi
 DESTDIR="${SEQUOIA_STAGE_DIR:-$project_dir/.staging/desktop}" cmake --install "$build_dir"

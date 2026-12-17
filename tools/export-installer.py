@@ -20,7 +20,7 @@ PAYLOAD = (
     'themes/plasma', 'themes/wallpapers', 'themes/union',
     'apps/settings', 'apps/gwenview', 'apps/kcalc', 'apps/kweather', 'apps/qrca', 'apps/merkuro',
 )
-EXCLUDED = {'.git', '.staging', '__pycache__', 'CMakeFiles', 'CMakeCache.txt'}
+EXCLUDED = {'.git', '.staging', '__pycache__', '.gradle', 'CMakeFiles', 'CMakeCache.txt'}
 # These source trees are bundled in the checkout. Also accept legacy development
 # links when exporting, embedding their contents as real directories.
 EMBEDDED_SOURCES = ('desktop/components/library', 'apps/qrca', 'apps/merkuro')
@@ -78,6 +78,10 @@ and adaptive grid test widget are included. The Digital Clock review package's
 sources and standalone builder are included too. Native widgets are built for the destination machine. Pinned applications must be
 installed separately. Folder Stack uses your own Downloads folder. Choose Appearance Hub (BETA) to install a separate
 settings launcher alongside System Settings. The Settings makeover is optional.
+On KWin 6.8.2–6.8.4 Global Theme includes Liquid Glass. Choose the Liquid Glass
+page to upgrade just the glass plugins and light and dark panel artwork. Sign
+out and back in to reload existing plugins. Appearance Hub keeps your tint and
+opacity when you switch between Transparent and Liquid Glass.
 
 Choose Sequoia Blue Hour live wallpaper or install Global Theme. Set the wallpaper
 type to Sequoia Eleven — Blue Hour. Choose Blue Hour, Violet, Rose, Amber, Emerald,

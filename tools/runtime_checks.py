@@ -37,7 +37,8 @@ def inspect_runtime(data, plugins, info=print, present=None):
     checked = set()
     for name in (*STYLES, *EFFECTS, *RETIRED):
         effect = name not in STYLES
-        key = {'sequoiaeleven6': 'application-style', 'sequoia_modal_dimming': 'modal-dimming'}.get(name, 'plugins')
+        key = {'sequoiaeleven6': 'application-style', 'sequoia_modal_dimming': 'modal-dimming',
+               'sequoiaeleven_glass6': 'liquid-glass', 'sequoia_liquid_glass_v6': 'liquid-glass'}.get(name, 'plugins')
         relative = Path('kwin/effects/plugins' if effect else 'styles') / (name + '.so')
         system, local = plugins / relative, data / 'downloads-style' / relative
         if local.is_file() and system.is_file() and not local.samefile(system):
@@ -59,6 +60,8 @@ def inspect_runtime(data, plugins, info=print, present=None):
                 yield key, f'Cannot read Qt plugin metadata: {path}', True
             elif effect and metadata.get('IID') != 'org.kde.kwin.EffectPluginFactory' + kwin:
                 yield key, f'{path.name} needs rebuilding for KWin {kwin}', manual
+            elif name == 'sequoia_liquid_glass_v6' and b'fineRimShaderReady' not in path.read_bytes():
+                yield key, f'{path.name} needs the updated Liquid Glass shaders', manual
             elif not effect:
                 keys = metadata.get('MetaData', {}).get('Keys', [])
                 if metadata.get('IID') != 'org.qt-project.Qt.QStyleFactoryInterface' or STYLES[name] not in keys:

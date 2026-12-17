@@ -161,7 +161,7 @@ class UninstallerWindow(QMainWindow):
             self.start_removal()
         else:
             components, apps = self.selection()
-            shared = bool(set(components) & (NATIVE | {'widgets', 'login'}))
+            shared = bool(set(components) & (NATIVE | {'widgets', 'login', 'modal-dimming', 'liquid-glass'}))
             lines = ['Theme components:'] + (['  • ' + COMPONENTS[c][0] for c in components] or ['  None'])
             lines += ['', 'App makeovers:'] + (['  • ' + APPS[a][0] for a in apps] or ['  None'])
             lines += ['', f'User data: {self.destinations.prefix.absolute()}',

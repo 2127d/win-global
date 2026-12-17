@@ -15,6 +15,7 @@ DISTROS = {'arch': 'Arch Linux', 'fedora': 'Fedora 45', 'ubuntu': 'Ubuntu', 'deb
 COMPONENTS = {
     'application-style': ('Application style', 'Native controls, menus and floating surfaces.'),
     'decorations': ('Window decorations', 'Rounded title bars and window buttons.'),
+    'liquid-glass': ('Liquid Glass', 'Soft panel artwork, app style, window decoration and refraction for KWin 6.8.2–6.8.4.'),
     'plasma-style': ('Plasma style', 'Panel, widget and switch artwork.'),
     'colors': ('Color schemes', 'Light and dark, solid and transparent palettes.'),
     'icons': ('Icons', 'Sequoia Tahoe for KDE; default Adwaita icons for native and Flatpak GTK apps. Disables KDE-to-GTK appearance syncing; removal restores it.'),
@@ -63,6 +64,11 @@ def resolve_components(components):
     unknown = selected - COMPONENTS.keys()
     if unknown:
         raise ValueError('Unknown components: ' + ', '.join(sorted(unknown)))
+    # Optional enhancement, not a hard dependency of the standard presets.
+    if 'global-theme' in selected:
+        from liquid_glass import available
+        if available():
+            selected.add('liquid-glass')
     while True:
         expanded = selected | set().union(*(COMPONENT_REQUIRES.get(c, set()) for c in selected))
         if expanded == selected:
@@ -85,7 +91,9 @@ def resolve_removals(components):
         selected = expanded
 
 def default_components():
-    return [c for c in COMPONENTS if c not in OPTIONAL_COMPONENTS and (c != 'login' or login_available())]
+    from liquid_glass import available
+    return [c for c in COMPONENTS if c not in OPTIONAL_COMPONENTS and (c != 'login' or login_available())
+            and (c != 'liquid-glass' or available())]
 
 def detected_distro():
     try:
@@ -156,7 +164,7 @@ def packages_for(distro, components, apps=()):
     selected = set(resolve_components(components))
     apps = set(apps)
     packages = []
-    if selected & NATIVE or selected & {'login', 'widgets', 'modal-dimming', 'capture-fix', 'quick-style'} or apps:
+    if selected & NATIVE or selected & {'login', 'widgets', 'modal-dimming', 'liquid-glass', 'capture-fix', 'quick-style'} or apps:
         packages += BUILD[distro] + ['gettext']
     if 'capture-fix' in selected:
         packages += {
@@ -169,12 +177,14 @@ def packages_for(distro, components, apps=()):
             'debian': ['patch', 'libavcodec-dev', 'libavutil-dev', 'libavformat-dev', 'libavfilter-dev',
                        'libswscale-dev', 'libpipewire-0.3-dev', 'libva-dev', 'libgbm-dev', 'libepoxy-dev', 'libdrm-dev', 'libegl-dev'],
         }[distro]
-    if 'modal-dimming' in selected:
+    if 'liquid-glass' in selected:
+        packages += GUI_PACKAGES[distro]
+    if selected & {'modal-dimming', 'liquid-glass'}:
         packages += {'fedora': ['kwin-devel', 'libepoxy-devel', 'libdrm-devel', 'vulkan-loader-devel', 'qt6-qttools'],
                      'arch': ['kwin', 'libepoxy', 'libdrm', 'vulkan-headers', 'qt6-tools'],
                      'ubuntu': ['kwin-dev', 'libepoxy-dev', 'libdrm-dev', 'libvulkan-dev', 'qdbus-qt6'],
                      'debian': ['kwin-dev', 'libepoxy-dev', 'libdrm-dev', 'libvulkan-dev', 'qdbus-qt6']}[distro]
-    if selected & {'decorations', 'modal-dimming'}:
+    if selected & {'decorations', 'modal-dimming', 'liquid-glass'}:
         packages += [{'fedora': 'kdecoration-devel', 'arch': 'kdecoration',
                       'ubuntu': 'libkdecorations3-dev', 'debian': 'libkdecorations3-dev'}[distro]]
     if 'widgets' in selected:

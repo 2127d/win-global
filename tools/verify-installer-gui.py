@@ -74,6 +74,18 @@ class WizardTests(unittest.TestCase):
         self.assertEqual([step.key for step in window.install_steps],
                          ['global-theme', *[key for key in platform.COMPONENTS if key != 'global-theme'], *platform.APPS])
 
+    def test_glass_included_only_with_supported_kwin(self):
+        for version, supported in [('6.8.2', True), ('6.8.4', True), ('6.9.0', False), ('unknown', False)]:
+            with self.subTest(version=version), patch.object(gui.liquid_glass, 'kwin_version', return_value=version):
+                step = self.visit('global-theme')
+                self.assertEqual('liquid-glass' in self.window.selection(step)[0], supported)
+                self.assertEqual('liquid-glass' in platform.default_components(), supported)
+                self.assertTrue(self.window.install.isEnabled())
+                self.visit('liquid-glass')
+                self.assertEqual(self.window.install.isEnabled(), supported)
+        self.assertIn('kwin-devel', platform.packages_for('fedora', ['liquid-glass']))
+        self.assertNotIn('kwin-devel', platform.packages_for('fedora', ['application-style']))
+
     def test_hub_beta_and_blue_hour_pages(self):
         hub = self.visit('appearance-hub')
         self.assertEqual(hub.title, 'Appearance Hub (BETA)')

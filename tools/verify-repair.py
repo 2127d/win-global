@@ -80,6 +80,31 @@ class RepairTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(target.read_text(), 'edited after selection')
 
+    def test_glass_repair_checks_managed_native_plugins(self):
+        self.put(repair.liquid_glass.THEMES[0] + '/metadata.json')
+        self.receipt.install(self.stage)
+        with patch.object(repair.liquid_glass, 'available', return_value=True):
+            self.assertEqual(self.rows()['liquid-glass']['status'], 'repair')
+            for plugin in repair.liquid_glass.PLUGINS:
+                path = self.plugins / plugin
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+            self.assertEqual(self.rows()['liquid-glass']['status'], 'ok')
+        with patch.object(repair.liquid_glass, 'available', return_value=False):
+            self.assertEqual(self.rows()['liquid-glass']['status'], 'review')
+
+    def test_hub_older_helpers_are_repairable_but_user_edits_need_review(self):
+        folder = 'data/sequoia-eleven/settings-hub-preview'
+        self.put(folder + '/systemsettings')
+        (self.stage / folder / 'systemsettings').chmod(0o755)
+        self.put(folder + '/build.json', json.dumps({'upstream_sha256': 'test'}))
+        self.put(folder + '/appearance-material.py', 'old')
+        Receipt(self.root, folder + '/installation', lambda name: True).install(self.stage)
+        with patch.object(repair, 'app_problem', return_value=''), patch.object(repair, 'digest', return_value='test'):
+            self.assertEqual(self.rows()['appearance-hub']['status'], 'repair')
+            (self.root / folder / 'appearance-material.py').write_text('edited')
+            self.assertEqual(self.rows()['appearance-hub']['status'], 'review')
+
     def test_shared_shell_requires_review(self):
         name = repair.shell_overrides.SHELL + '/contents/lockscreen/MainBlock.qml'
         self.put(name)

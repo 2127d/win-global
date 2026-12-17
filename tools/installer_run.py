@@ -36,6 +36,9 @@ def main():
                                'Reopen Spectacle' if args.components else 'Reopen repaired apps' if args.repair else 'Open Appearance Hub (BETA)'))
         return
     # Reject incompatible forks before any packages or theme files are changed.
+    if 'liquid-glass' in args.components:
+        from liquid_glass import require_supported
+        require_supported()
     if 'login' in args.components and not login_available():
         raise RuntimeError('The login theme requires Plasma Login Manager. Deselect the login screen on systems using SDDM.')
     for app in args.apps:

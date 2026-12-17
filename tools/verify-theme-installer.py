@@ -21,6 +21,25 @@ spec.loader.exec_module(installer)
 
 
 class ThemeTests(unittest.TestCase):
+    def test_glass_payload_is_separate_and_restores_hub_artwork(self):
+        files = installer.selected_system_files({'liquid-glass'})
+        self.assertEqual(files, installer.GLASS_FILES)
+        self.assertFalse(files & installer.NATIVE_FILES)
+        for name in files:
+            self.assertTrue(installer.system_allowed(name))
+        installer.stage_user(self.stage, self.live, {'liquid-glass'})
+        panels = [tree + '/widgets/panel-background.svg' for tree in installer.liquid_glass.THEMES]
+        for name in panels:
+            self.assertTrue((self.stage / name).is_file())
+            self.assertEqual(installer.component_for(name), 'liquid-glass')
+        original = self.put(self.live, panels[0], 'existing Hub artwork')
+        receipt = Receipt(self.live, installer.USER_STATE, installer.user_allowed)
+        receipt.install(self.stage, original_overrides=installer.original_user_files(self.stage, self.base))
+        self.assertEqual(original.read_bytes(), (self.stage / panels[0]).read_bytes())
+        receipt.uninstall()
+        self.assertEqual(original.read_text(), 'existing Hub artwork')
+        self.assertFalse((self.live / panels[1]).exists())
+
     def test_native_install_retires_shadowing_preview_plugins(self):
         system = self.base / 'system'
         names = ('styles/sequoiaeleven6.so', 'kstyle_config/sequoiaelevenstyleconfig.so')
@@ -611,6 +630,11 @@ class FullInstallationTest(unittest.TestCase):
                 self.assertEqual(result.returncode == 0, success, result.stdout[-1000:] + result.stderr[-4000:])
 
             run('install', '--skip-deps')
+            if installer.liquid_glass.available():
+                for name in installer.GLASS_FILES:
+                    self.assertTrue((system / name).is_file(), name)
+                for tree in installer.liquid_glass.THEMES:
+                    self.assertTrue((data / tree / 'widgets/panel-background.svg').is_file())
             for name in installer.widget_payload.REQUIRED:
                 self.assertTrue((system / 'usr/share/plasma/plasmoids' / name / 'metadata.json').is_file(), name)
                 self.assertTrue((system / 'usr' / installer.PLUGINDIR / 'plasma/applets' / (name + '.so')).is_file(), name)

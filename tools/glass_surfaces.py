@@ -19,7 +19,7 @@ def build_theme(base, destination, dark):
     if destination.exists():shutil.rmtree(destination)
     shutil.copytree(base,destination)
     metadata=json.loads((destination/'metadata.json').read_text())
-    metadata['KPlugin'].update(Id=destination.name,Name='Sequoia Glass Trial '+('Dark' if dark else 'Light'))
+    metadata['KPlugin'].update(Id=destination.name,Name='Sequoia Eleven Liquid Glass '+('Dark' if dark else 'Light'))
     (destination/'metadata.json').write_text(json.dumps(metadata,indent=2)+'\n')
     build_surfaces(destination, 'dark' if dark else 'light', glass=True)
     return destination.name

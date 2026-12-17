@@ -1,5 +1,6 @@
 """Page-by-page Qt installer; each component runs in its own subprocess."""
 import codecs
+import liquid_glass
 from dataclasses import dataclass, field
 import os
 from pathlib import Path
@@ -28,6 +29,11 @@ DETAILS = {
     'decorations': ('Install rounded window borders and title-bar buttons, including solid and transparent finishes. '
                     'This builds a native decoration plugin and requests administrator permission.\n\n'
                     'Choose a Sequoia Eleven decoration in System Settings → Window Decorations.'),
+    'liquid-glass': ('Build the Liquid Glass application style, window decoration, rim controls and KWin effect. '
+                     'Install soft light and dark panel artwork without activating a new theme. '
+                     'Requires KWin 6.8.2–6.8.4 and administrator permission.\n\n'
+                     'For all material choices install Global Theme and Appearance Hub (BETA). '
+                     'Sign out and back in after updating loaded plugins, then select Liquid Glass in Appearance Hub.'),
     'plasma-style': ('Install the panel and widget artwork, launcher geometry, and centered widget picker. '
                      'Your panel arrangement stays in place.\n\n'
                      'Choose Sequoia Eleven in System Settings → Plasma Style. The desktop shell restarts after installation.'),
@@ -38,7 +44,7 @@ DETAILS = {
               'Choose Sequoia Tahoe in System Settings → Icons, then reopen applications.'),
     'appearance-hub': ('Install Appearance Hub (BETA) alongside KDE System Settings. The separate launcher leaves your '
                        'default settings app in place. The Settings makeover is optional.\n\n'
-                       'Pin settings, review updates and customize desktop themes. Use Global Theme for the full Sequoia look. '
+                       'Switch between Transparent and Liquid Glass while keeping your tint and opacity. Install Global Theme for the styles and the matching KWin effect on supported versions. '
                        'This beta may change as Plasma evolves. Open Appearance Hub (BETA) from the application menu.'),
     'wallpaper': ('Install the full Blue Hour Plasma wallpaper plugin. Choose Blue Hour, Violet, Rose, Amber, '
                   'Emerald, Teal or Graphite in light or dark. Preview colors and adjust animation, speed, intensity and title visibility.\n\n'
@@ -302,8 +308,9 @@ class InstallerWindow(QMainWindow):
         self.back.setEnabled(not running)
         self.report.setVisible(page > 0)
         self.install.setVisible(step is not None)
-        self.install.setEnabled(bool(step and step.state != 'installed' and not running and matches
-                                     and (step.key != 'login' or self.login_available)))
+        unavailable = step and ((step.key == 'login' and not self.login_available)
+                                or (step.key == 'liquid-glass' and not liquid_glass.available()))
+        self.install.setEnabled(bool(step and step.state != 'installed' and not running and matches and not unavailable))
         self.install.setText('Installing…' if running else 'Install')
         self.next.setEnabled(not running and (page != 0 or matches))
         self.next.setDefault(step is None)
@@ -324,6 +331,8 @@ class InstallerWindow(QMainWindow):
                                'Compatibility is checked before installing dependencies. Reopen the application after installation.')
             if step.key == 'global-theme':
                 text += '\n\nAlso installs: ' + ', '.join(COMPONENTS[key][0] for key in components if key != step.key) + '.'
+            if step.key in ('global-theme', 'liquid-glass') and not liquid_glass.available():
+                text += f'\n\nLiquid Glass unavailable for KWin {liquid_glass.kwin_version()}. Standard styles remain available.'
             if step.key == 'login' and not self.login_available:
                 text += '\n\nUnavailable on this computer: Plasma Login Manager is not installed. Choose Skip to continue.'
             packages = packages_for(distro, components, apps) if distro in DISTROS else []
@@ -336,7 +345,7 @@ class InstallerWindow(QMainWindow):
             if step.state == 'installed':
                 widgets['status'].setText('Installed' + (' with ' + step.installed_by if step.installed_by else '') + ' — choose Next')
             elif step.state == 'pending' or step.state == 'skipped':
-                widgets['status'].setText('Unavailable — choose Skip' if step.key == 'login' and not self.login_available
+                widgets['status'].setText('Unavailable — choose Skip' if unavailable
                                           else 'Ready to install' if step.state == 'pending' else 'Skipped — you can still install this component')
         else:
             self.steps.setText('Installation summary')
