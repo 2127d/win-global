@@ -158,6 +158,53 @@ class RemovalTests(unittest.TestCase):
             runner.main()
             run.assert_not_called()
 
+    def test_hub_undo_precedes_theme_cleanup(self):
+        command = self.command('--components', 'application-style', '--apps', 'appearance-hub')
+        with patch.object(sys, 'argv', command[1:]), patch.object(runner, 'run') as run:
+            runner.main()
+        calls = [call.args[0] for call in run.call_args_list]
+        self.assertEqual(['--check' in c for c in calls], [True, True, False, False])
+        self.assertEqual([Path(c[2]).name for c in calls[2:]],
+                         ['install-settings-hub-preview.py', 'install-theme.py'])
+
+    def test_cleanup_preserves_retained_assets_and_custom_values(self):
+        config = self.root / 'config'
+        settings = self.put(config, 'kdeglobals',
+                            '[KDE]\nwidgetStyle=Fusion\nLookAndFeelPackage=org.sequoia.eleven.light\n'
+                            '[Icons]\nTheme=SequoiaTahoe\n[General]\nColorScheme=SequoiaElevenDarkSolid\n')
+        defaults = self.put(config, 'kdedefaults/kdeglobals', '[General]\nColorScheme=SequoiaElevenDarkSolid\n')
+        self.put(self.stage, 'color-schemes/SequoiaElevenDarkSolid.colors', 'managed')
+        self.put(self.stage, 'icons/SequoiaTahoe/index.theme', 'managed')
+        self.put(self.stage, 'plasma/look-and-feel/org.sequoia.eleven.light/metadata.json', '{}')
+        self.receipt().install(self.stage)
+        env = dict(os.environ, XDG_DATA_HOME=str(self.data), XDG_CONFIG_HOME=str(config),
+                   XDG_DATA_DIRS=str(self.root / 'empty'), DBUS_SESSION_BUS_ADDRESS='unix:path=/nonexistent')
+        result = subprocess.run(self.command('--components', 'colors'), env=env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('widgetStyle=Fusion', settings.read_text())
+        self.assertIn('Theme=SequoiaTahoe', settings.read_text())
+        self.assertNotIn('LookAndFeelPackage', settings.read_text())
+        self.assertNotIn('ColorScheme', settings.read_text())
+        self.assertNotIn('ColorScheme', defaults.read_text() if defaults.exists() else '')
+
+    def test_cleanup_skips_restored_assets_and_alternate_prefix(self):
+        config = self.root / 'config'
+        settings = self.put(config, 'plasmarc', '[Theme]\nname=sequoia-eleven-light\n')
+        asset = 'plasma/desktoptheme/sequoia-eleven-light/metadata.json'
+        self.put(self.data, asset, 'backup')
+        self.put(self.stage, asset, 'managed')
+        self.receipt().install(self.stage)
+        with patch.dict(os.environ, XDG_DATA_HOME=str(self.data), XDG_CONFIG_HOME=str(config)):
+            candidates = installer.theme_preferences.candidates
+            args = (self.receipt().data['files'], self.system, installer.PLUGINDIR, False, lambda _: True)
+            self.assertFalse(candidates(self.root / 'alternate', *args))
+            entries = candidates(self.data, *args)
+            self.assertTrue(entries)
+            self.receipt().uninstall()
+            installer.theme_preferences.clear_removed(entries)
+        self.assertEqual((self.data / asset).read_text(), 'backup')
+        self.assertIn('name=sequoia-eleven-light', settings.read_text())
+
     def test_selected_system_edit_blocks_user_removal(self):
         self.put(self.stage, 'color-schemes/SequoiaElevenLight.colors', 'installed')
         self.receipt().install(self.stage)

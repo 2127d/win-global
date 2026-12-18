@@ -457,8 +457,8 @@ Open **Uninstall Sequoia Eleven.desktop**, or run as the same desktop user:
 The graphical uninstaller lets you select the whole theme, individual components,
 and the Settings/Gwenview/KCalc/Weather/QRCA makeovers. Review the selection before clicking
 **Remove selected components**, then follow progress and save the log if needed.
-Use **Open Appearance Settings** to select another theme first, and replace any
-Sequoia panel widgets you intend to remove. Removing a component also removes
+Replace any Sequoia panel widgets you intend to remove. To choose a specific
+replacement theme first, use **Open Appearance Settings**. Removing a component also removes
 Global Theme presets that depend on it; other installed components are preserved.
 No distribution selection or build tools are required for removal. The launcher
 can install PySide6 using the same desktop prompt as the installer if necessary.
@@ -470,6 +470,11 @@ Uninstall removes those theme files, restores original application launchers,
 and removes empty directories it created. Reinstallation preserves the original
 launcher backups. Known theme paths from older manual installations are adopted
 when installing; they are removed instead of restoring an obsolete theme version.
+When removing Appearance Hub and the theme together, the Hub restores its previous
+material first. The uninstaller then clears selections for removed Sequoia styles,
+decorations, effects, Plasma themes, presets, splash screens, icons and color schemes.
+KDE uses its defaults at the next login. Selections with an installed replacement
+or a restored backup are preserved.
 Other files, personal settings/snapshots, separately installed widgets/login files,
 and shared distribution packages are retained. Locally edited managed files stop
 removal before it begins; save those changes before enabling **Also remove locally

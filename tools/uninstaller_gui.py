@@ -82,7 +82,7 @@ class UninstallerWindow(QMainWindow):
 
     def make_choices(self):
         layout = self.page('Choose what to remove',
-                           'Choose another theme and replace Sequoia panel widgets before removing components you currently use.')
+                           'Replace any Sequoia panel widgets you plan to remove. You can choose a replacement theme below.')
         settings = QPushButton('Open Appearance Settings')
         settings.clicked.connect(self.open_settings)
         layout.addWidget(settings, alignment=Qt.AlignLeft)
@@ -174,7 +174,7 @@ class UninstallerWindow(QMainWindow):
                       'Original files and launchers are restored where backups exist.',
                       'Components you keep retain their removal records and backups.',
                       'Personal settings, separately installed widgets and distribution packages are retained.',
-                      'Choose another theme and replace Sequoia panel widgets before continuing.',
+                      'Removed theme selections will fall back to KDE defaults. Replace affected panel widgets first.',
                       'Administrator permission is requested only for shared system files.']
             self.review.setPlainText('\n'.join(lines))
             self.pages.setCurrentIndex(1)

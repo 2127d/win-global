@@ -18,6 +18,8 @@ def main():
         with tarfile.open(args.archive.resolve()) as archive:
             archive.extractall(base, filter='data')
         project = base / 'Sequoia-Eleven'
+        for pattern in ('apps/gwenview/*/lib/libjpeg-*/.clang-format', 'apps/*/*/android/build'):
+            assert not list(project.glob(pattern)), f'Development files in installer: {pattern}'
         for relative in ('themes/application-style/SequoiaEleven/CMakeLists.txt',
                          'themes/plasma/Splash.qml', 'widgets/plasmoids/org.sequoia.startmenu/metadata.json',
                          'desktop/taskbar/CMakeLists.txt', 'tools/project_paths.py', 'docs/DEPLOYMENT.md',
@@ -37,7 +39,7 @@ def main():
                          'tools/liquid_glass.py', 'tools/glass_surfaces.py', 'tools/build-desktop.sh',
                          'desktop/effects/liquid-glass/shaders/glass.glsl', 'desktop/effects/liquid-glass/liquidglass_v6.qrc',
                          'themes/application-style/SequoiaEleven/kstyle/sequoiaeleven-glass.json',
-                         'tools/install-settings-hub-preview.py', 'apps/settings/launch-hub.py',
+                         'tools/install-settings-hub-preview.py', 'tools/theme_preferences.py', 'apps/settings/launch-hub.py',
                          'apps/settings/appearance-material.py', 'apps/settings/appearance-desktop-render.py',
                          'desktop/components/popups/waylandscale.h', 'tools/check-runtime.py',
                          'apps/qrca/qrca-26.12.0.patch', 'apps/gwenview/gwenview-26.12.0.patch',

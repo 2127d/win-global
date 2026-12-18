@@ -22,6 +22,7 @@ import shell_overrides
 import modal_dimming
 import liquid_glass
 import gtk_icons
+import theme_preferences
 import spectacle_pacing
 from login_payload import FILES as LOGIN_FILES, stage as stage_login
 
@@ -484,6 +485,8 @@ def perform(args):
         if args.check:
             print('Removal checks passed.')
             return
+        preferences = theme_preferences.candidates(args.prefix, receipt.data['files'],
+                                                  args.system_root, PLUGINDIR, shared, scope)
         if 'capture-fix' in args.components:
             spectacle_pacing.remove(args.prefix, capture_config, force=args.force)
         if 'icons' in args.components and gtk_icons.live_install(args.prefix, args.system_root):
@@ -506,6 +509,7 @@ def perform(args):
             shell_overrides.prune_empty_shell(args.prefix)
         if shared:
             system_action('uninstall', args)
+        theme_preferences.clear_removed(preferences)
         refresh(args.prefix)
         print('Removed tracked theme files and restored replaced files. '
               'Shared distribution packages and separately installed widgets were retained. Reboot to reload the login screen.')

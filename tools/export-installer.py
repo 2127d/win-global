@@ -110,6 +110,9 @@ See README.md and desktop/layouts/README.md for details.
 
 def include(member):
     relative = Path(member.name).relative_to(NAME)
+    if (relative.match('apps/gwenview/*/lib/libjpeg-*/.clang-format')
+            or relative.match('apps/*/*/android/build')):
+        return None  # Vendored editor settings and generated Android build reports.
     if str(relative) == 'desktop/control-center/details/NativeMenus/libsequoiatraymenus.so':
         return None  # Built for the destination system by the tray installer.
     if any(part in EXCLUDED for part in relative.parts) or relative.suffix in ('.pyc', '.pyo'):

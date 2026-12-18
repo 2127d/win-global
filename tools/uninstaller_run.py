@@ -30,8 +30,14 @@ def removal_commands(args):
         steps.append(('Selected theme components', command))
     for app in args.apps:
         script = APP_INSTALLERS[app]
-        steps.append((APPS[app][0], [sys.executable, '-u', str(ROOT / 'tools' / script), '--remove',
-                                   '--prefix', str(args.prefix), '--bin-prefix', str(args.bin_prefix)]))
+        step = (APPS[app][0], [sys.executable, '-u', str(ROOT / 'tools' / script), '--remove',
+                              '--prefix', str(args.prefix), '--bin-prefix', str(args.bin_prefix)])
+        # Undo the last material while its plugins still exist. Theme removal
+        # can then clear any restored references to the departing components.
+        if app == 'appearance-hub':
+            steps.insert(0, step)
+        else:
+            steps.append(step)
     if args.force:
         for _, command in steps:
             command.append('--force')
