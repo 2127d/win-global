@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render installed Plasma, Gwenview and Weather in a private compositor/configuration."""
+"""Render Plasma and installed sample windows in a private compositor/configuration."""
 import argparse
 import configparser
 import ctypes
@@ -73,7 +73,10 @@ def prepare(root, args, source_config, source_data):
     for section in list(layout.sections()):
         match = re.match(r'Containments\]\[(\d+)(?:\]|$)', section)
         if match and match[1] not in keep: layout.remove_section(section)
-    if not keep: raise RuntimeError('No desktop layout was found for this display.')
+    # Before Plasma's first save the primary desktop has no containments yet.
+    # Let the private shell initialize its default layout in that case.
+    if not keep and (args.screen != 0 or (source_config/'plasma-org.kde.plasma.desktop-appletsrc').is_file()):
+        raise RuntimeError('No desktop layout was found for this display.')
     for cid in keep:
         section = f'Containments][{cid}'
         if layout.getint(section, 'lastScreen', fallback=-1) >= 0:
@@ -115,10 +118,24 @@ def sample_applications(data):
     roots = [data, *(Path(path) for path in os.environ.get('XDG_DATA_DIRS', '/usr/local/share:/usr/share').split(':') if path)]
     def installed(relative):
         for root in roots:
-            if (root/relative).is_file(): return root/relative
-        raise RuntimeError('The preview scene needs the installed Sequoia Gwenview and Weather applications: ' + relative)
+            if (root/relative).is_file() and os.access(root/relative, os.X_OK):
+                return root/relative
+        return None
+
     gwenview = installed('sequoia-eleven/gwenview/gwenview')
-    weather = installed('sequoia-eleven/kweather/bin/kweather').parent.parent
+    weather_binary = installed('sequoia-eleven/kweather/bin/kweather')
+    if not (gwenview and weather_binary):
+        # App makeovers are optional. The Hub is already installed, and
+        # disabling its renderer prevents recursive preview sessions.
+        hub = HERE/'systemsettings'
+        if not hub.is_file():
+            hub = installed('sequoia-eleven/settings-hub-preview/systemsettings')
+        if not hub:
+            raise RuntimeError('Install Appearance Hub to render the desktop sample.')
+        return [dict(name='hub', command=[str(hub)], geometry=[.14, .12, .72, .76],
+                     environment={'SEQUOIA_APPEARANCE_HUB': '1', 'SEQUOIA_DESKTOP_RENDERING': '0'})]
+
+    weather = weather_binary.parent.parent
     return [
         dict(name='gwenview', command=[str(gwenview)], geometry=[.07, .14, .42, .756], environment={}),
         dict(name='weather', command=[str(weather/'bin/kweather')], geometry=[.505, .14, .42, .756],
@@ -329,7 +346,7 @@ def inside(request_path):
             app.processEvents()
             if probe.payload and len(probe.payload) == len(applications): break
             time.sleep(.05)
-        else: raise RuntimeError('The native Gwenview and Weather windows did not become ready.')
+        else: raise RuntimeError('The desktop preview windows did not become ready.')
         for attempt in range(60):
             check_cancelled()
             app.processEvents()
@@ -356,7 +373,7 @@ def inside(request_path):
             temporary=request['output']+'.new.png'
             if image.isNull() or not image.save(temporary): raise RuntimeError('Could not save rendered desktop.')
             os.replace(temporary,request['output'])
-        Path(request['output']+'.json').write_text(json.dumps({'material':request['material'],'mode':request['mode'],'width':width,'height':height,'desktop':inventory,'renderer':'KWin + Plasma + Gwenview + Weather','effects':loaded,'applications':probe.payload,'palette':QGuiApplication.palette().window().color().getRgb()}))
+        Path(request['output']+'.json').write_text(json.dumps({'material':request['material'],'mode':request['mode'],'width':width,'height':height,'desktop':inventory,'renderer':'KWin + Plasma + ' + ('Appearance Hub' if 'hub' in probe.payload else 'Gwenview + Weather'),'effects':loaded,'applications':probe.payload,'palette':QGuiApplication.palette().window().color().getRgb()}))
     finally:
         # Repeated refresh/close requests must not interrupt this sequence.
         signal.signal(signal.SIGTERM, signal.SIG_IGN)

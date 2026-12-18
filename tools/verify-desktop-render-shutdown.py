@@ -25,6 +25,8 @@ kwin = renderer.config(Path.home()/'.config/kwinrc')
 material = 'solid' if len(rgba) < 4 or int(rgba[3]) == 255 else 'glass' if kwin.getboolean('Plugins', 'sequoia_liquid_glass_v6Enabled', fallback=False) else 'transparent'
 started = datetime.datetime.now().astimezone().isoformat(timespec='seconds')
 all_pids = set()
+scene = renderer.sample_applications(Path(os.environ.get('XDG_DATA_HOME') or Path.home()/'.local/share'))
+apps = [Path(entry['command'][0]).name for entry in reversed(scene)]
 
 
 def processes():
@@ -44,7 +46,7 @@ def processes():
 with tempfile.TemporaryDirectory(prefix='preview-shutdown-check-') as temporary:
     directory = Path(temporary)
     for name, trigger in [('complete', None), ('startup', 'dbus-daemon'),
-                          ('shell', 'plasmashell'), ('applications', 'kweather'),
+                          ('shell', 'plasmashell'), ('applications', apps[0]),
                           ('refresh-again', 'plasmashell'), ('hung-worker', 'plasmashell')]:
         output = directory/(name+'.png')
         tracked = {}
@@ -93,7 +95,7 @@ with tempfile.TemporaryDirectory(prefix='preview-shutdown-check-') as temporary:
                 for text in (inner, supervisor):
                     assert 'exit=-6' not in text and '_dbus_abort' not in text, text[-3000:]
                 stopped = re.findall(r'preview-stop: (\S+) pid=\d+ exit=', inner)
-                expected = ['kweather', 'gwenview', 'plasmashell', 'kactivitymanagerd']
+                expected = [*apps, 'plasmashell', 'kactivitymanagerd']
                 assert stopped == [process for process in expected if process in stopped], stopped
                 outer = re.findall(r'preview-stop: (\S+) pid=\d+ exit=', supervisor)
                 assert outer[-1:] == ['dbus-daemon'], outer
@@ -103,7 +105,7 @@ with tempfile.TemporaryDirectory(prefix='preview-shutdown-check-') as temporary:
                     assert stopped == expected, stopped
                     assert output.is_file() and output.stat().st_size > 10000
                     metadata = json.loads(Path(str(output)+'.json').read_text())
-                    assert set(metadata['applications']) == {'weather', 'gwenview'}
+                    assert set(metadata['applications']) == {entry['name'] for entry in scene}
                 print(f'PASS {name}: exit {worker.returncode}, no remaining preview processes; stopped {stopped}', flush=True)
             except BaseException:
                 log.seek(0)

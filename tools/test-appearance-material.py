@@ -24,6 +24,29 @@ m.main()
 '''
 
 class ThemeTests(unittest.TestCase):
+    def test_preview_does_not_require_optional_makeovers(self):
+        spec = importlib.util.spec_from_file_location('desktop_render', HELPER.with_name('appearance-desktop-render.py'))
+        renderer = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(renderer)
+        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, XDG_DATA_DIRS=''):
+            data = Path(temp)
+            renderer.HERE = data / 'sequoia-eleven/settings-hub-preview'
+            binaries = [renderer.HERE / 'systemsettings', data / 'sequoia-eleven/gwenview/gwenview',
+                        data / 'sequoia-eleven/kweather/bin/kweather']
+            for binary in binaries:
+                binary.parent.mkdir(parents=True)
+                binary.touch(mode=0o755)
+            for gwenview, weather in [(False, False), (True, False), (False, True), (True, True)]:
+                with self.subTest(gwenview=gwenview, weather=weather):
+                    binaries[1].chmod(0o755 if gwenview else 0o644)
+                    binaries[2].chmod(0o755 if weather else 0o644)
+                    scene = renderer.sample_applications(data)
+                    if gwenview and weather:
+                        self.assertEqual([app['name'] for app in scene], ['gwenview', 'weather'])
+                    else:
+                        self.assertEqual([app['command'] for app in scene], [[str(binaries[0])]])
+                        self.assertEqual(scene[0]['environment']['SEQUOIA_DESKTOP_RENDERING'], '0')
+
     def test_install_supplies_both_modes_and_preserves_existing_assets(self):
         with tempfile.TemporaryDirectory() as temp:
             data = Path(temp)

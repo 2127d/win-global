@@ -769,7 +769,8 @@ static void startup()
             QQuickPaintedItem *image=nullptr;
             for(auto quick:window->findChildren<QQuickWidget *>())
                 for(auto item:quick->rootObject()->findChildren<QQuickPaintedItem *>())
-                    if(item->objectName()==QStringLiteral("actualDesktopImage")) image=item;
+                    // Home has a hidden preview dialog with the same image name.
+                    if(item->isVisible() && item->objectName()==QStringLiteral("actualDesktopImage")) image=item;
             for(auto quick:window->findChildren<QQuickWidget *>())
                 for(auto card:items(quick->rootObject())) if(card->objectName().startsWith("material-")) {
                     for(auto child:items(card)) if(child->objectName()=="materialDesktopImage") {
@@ -1000,7 +1001,9 @@ static void startup()
             window->resize(1100,790);QTest::qWait(200);
             clickRelated();QTest::keyClick(related->window(),Qt::Key_Escape);QTest::qWait(180);
             require(!relatedMenu->property("visible").toBool(),"Escape did not dismiss Related settings");
-            clickRelated();QTest::mouseClick(related->window(),Qt::LeftButton,Qt::NoModifier,QPoint(5,5));QTest::qWait(180);
+            clickRelated();
+            require(relatedMenu->property("visible").toBool(),"Related menu did not reopen after Escape");
+            QTest::mouseClick(related->window(),Qt::LeftButton,Qt::NoModifier,QPoint(5,5));QTest::qWait(180);
             require(!relatedMenu->property("visible").toBool(),"Outside click did not dismiss Related settings");
             fprintf(stderr,"PASS: Related settings pill, below/above placement, repeated toggle, Escape and outside dismissal\n");
             mainFlick->setProperty("contentY",0);QTest::qWait(200);
@@ -1276,7 +1279,7 @@ static void startup()
                 QTest::qWait(1400);
                 const auto loaded=loadedProviders();
                 require(loaded.contains(QStringLiteral("sequoia_liquid_glass_v6"))==(material==QStringLiteral("glass")),"Wrong glass provider state after transition");
-                require(loaded.contains(QStringLiteral("blur"))==(material==QStringLiteral("transparent")),"Wrong standard blur state after transition");
+                require(loaded.contains(QStringLiteral("blur"))==(material!=QStringLiteral("glass")),"Wrong standard blur state after transition");
                 require(window->property("appearanceBlurRequested").toBool()==(material!=QStringLiteral("solid")),"Preview backdrop request did not follow material");
                 capture(QStringLiteral("material-")+material);
             }

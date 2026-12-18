@@ -294,12 +294,13 @@ using the `org.kde.desktop` Quick Controls style.
 
 
 The desktop preview and Solid / Transparent / Liquid Glass cards use real rendered
-frames from the installed KWin, Plasma, Gwenview, and Weather. A private D-Bus session,
+frames from the installed KWin and Plasma. A private D-Bus session,
 Wayland compositor, and temporary XDG configuration clone the primary desktop's
 wallpaper, panels, icons, fonts, application style, and decoration. An unchanged
 selection preserves custom components and colors; staged choices use the same
-material/color recipe as Apply. Gwenview and Weather sit side by side, matching
-the reference scene. Recent images, saved weather locations, window state, and
+material/color recipe as Apply. The preview shows the installed Hub with nested
+rendering disabled. If both the Gwenview and Weather makeovers are installed,
+they appear side by side instead. Recent images, saved weather locations, window state, and
 forecast caches are copied into the private session; Weather uses its Flat view.
 These are cached snapshots, not a feed of currently open windows.
 Both image sizes have antialiased rounded corners and preserve the full frame.

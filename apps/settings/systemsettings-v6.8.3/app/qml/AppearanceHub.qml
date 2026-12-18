@@ -247,7 +247,7 @@ Item {
                     }
                     Item { Layout.fillWidth:true; Layout.minimumWidth:0; implicitWidth:0 }
                 }
-                C.Label { Layout.fillWidth:true; text:i18n("Your desktop layout with Gwenview and Weather · Wallpaper and layout are preserved when you apply."); wrapMode:Text.WordWrap; opacity:.65; font.pointSize:K.Theme.smallFont.pointSize }
+                C.Label { Layout.fillWidth:true; text:i18n("Applying this look keeps your wallpaper and desktop layout."); wrapMode:Text.WordWrap; opacity:.65; font.pointSize:K.Theme.smallFont.pointSize }
                 HubPanel {
                     id: componentPanel
                     objectName: "appearanceComponentsPanel"
@@ -303,6 +303,17 @@ Item {
                                 id: relatedMenu; objectName: "appearanceRelatedMenu"
                                 width: Math.min(implicitWidth, hub.width)
                                 trigger: relatedButton; backdropItem: hub
+                                // The surrounding scroll view can take an outside press.
+                                // Finish dismissal on tap without reopening the trigger.
+                                TapHandler {
+                                    parent: relatedButton.C.Overlay.overlay
+                                    enabled: relatedMenu.visible
+                                    onTapped: eventPoint => {
+                                        const surface = relatedMenu.background;
+                                        if (!surface.contains(surface.mapFromItem(parent, eventPoint.position)))
+                                            relatedMenu.close();
+                                    }
+                                }
                                 AppearancePillMenuItem { text:i18n("Desktop Effects"); onTriggered:navigation.open("kcm_kwin_effects") }
                                 AppearancePillMenuItem { text:i18n("Task Switcher"); onTriggered:navigation.open("kcm_kwintabbox") }
                                 AppearancePillMenuItem { text:i18n("Screen Locking"); onTriggered:navigation.open("kcm_screenlocker") }
