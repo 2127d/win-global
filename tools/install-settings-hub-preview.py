@@ -79,8 +79,9 @@ def main():
         return
     if args.remove:
         if receipt.data['files'] and data == DATA.absolute():
-            # Only undo settings that still match an active trial owned by this Hub.
-            subprocess.run([sys.executable, ROOT / 'apps/settings/appearance-material.py', 'restore'], check=True)
+            # Undo the Hub's pending or kept changes even outside a Plasma session.
+            subprocess.run([sys.executable, ROOT / 'apps/settings/appearance-material.py',
+                            'restore', '--allow-offline'], check=True)
         receipt.uninstall(force=args.force)
         print('Removed the managed Appearance Hub beta. System Settings was left in place.')
         return

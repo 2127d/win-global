@@ -195,14 +195,28 @@ def save(state):
     temp.replace(STATE / 'receipt.json')
 
 
-def restore(state):
+def kwin_running():
+    from PySide6.QtDBus import QDBusConnection
+    bus = QDBusConnection.sessionBus()
+    if not bus.isConnected():
+        return False
+    reply = bus.interface().isServiceRegistered('org.kde.KWin')
+    if not reply.isValid():
+        raise RuntimeError('Could not check KWin availability: ' + reply.error().message())
+    return reply.value()
+
+
+def restore(state, *, allow_offline=False):
     if state['config'] != str(CONFIG):
         raise RuntimeError('This receipt belongs to another configuration directory.')
     for entry in reversed(state['changes']):
         # A manual edit made during the trial wins over the saved baseline.
         if read(entry['file'], entry['group'], entry['key']) == entry['after']:
             write(entry, entry['before'])
-    refresh()
+    # During removal outside Plasma the next session reads the restored files.
+    # Keep live refresh failures fatal so the journal remains retryable.
+    if not allow_offline or kwin_running():
+        refresh()
     state['status'] = 'restored'
     save(state)
 
@@ -218,14 +232,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('material', choices=('solid', 'transparent', 'glass', 'restore', 'recover'))
     parser.add_argument('--mode', choices=('current', 'light', 'dark'), default='current')
+    parser.add_argument('--allow-offline', action='store_true', help='Allow restore without a running KWin session.')
     args = parser.parse_args()
+    if args.allow_offline and args.material != 'restore':
+        parser.error('--allow-offline requires restore')
     STATE.mkdir(parents=True, exist_ok=True, mode=0o700)
     with (STATE / 'lock').open('w') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         receipt = STATE / 'receipt.json'
         previous = json.loads(receipt.read_text()) if receipt.exists() else None
         if previous and (previous['status'] == 'pending' or (args.material == 'restore' and previous['status'] == 'kept')):
-            restore(previous)
+            restore(previous, allow_offline=args.allow_offline)
             emit('Previous material restored. Some apps may need reopening.')
         if args.material in ('restore', 'recover'):
             if not previous or previous['status'] == 'restored': emit('No pending material test to restore.')

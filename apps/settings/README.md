@@ -351,6 +351,11 @@ To remove the preview and undo its last owned material test:
 python3 tools/install-settings-hub-preview.py --remove
 ```
 
+Removal also works without KWin or a session bus. The uninstaller restores
+settings that still match the Hub's last trial and preserves later edits.
+Plasma reads the restored settings at the next login. With KWin running,
+the uninstaller refreshes the desktop immediately.
+
 Validation commands:
 
 ```sh

@@ -13,6 +13,7 @@ import unittest
 from unittest.mock import patch
 
 from glass_surfaces import ensure_appearance_themes
+from theme_files import Receipt
 
 ROOT = Path(__file__).resolve().parents[1]
 HELPER = ROOT / 'apps/settings/appearance-material.py'
@@ -200,6 +201,44 @@ m.subprocess.run=run""")
         p=self.start();self.ready(p);self.finish(p,'keep')
         self.assertNotEqual(self.values(),self.before)
         p=self.start('restore');self.finish(p);self.restored()
+
+    def test_uninstall_without_kwin(self):
+        launcher = Path('bin/settings-appearance-preview')
+        stage = self.base / 'stage'
+        (stage / launcher).parent.mkdir(parents=True)
+        (stage / launcher).touch()
+        journal = self.base / 'state/sequoia-eleven/appearance-hub/receipt.json'
+        # Exercise both an empty session bus and a disconnected session.
+        env = dict(self.env, DBUS_SESSION_BUS_ADDRESS='unix:path=' + str(self.base / 'missing-bus'))
+        for prefix in (['dbus-run-session', '--'], []):
+            with self.subTest(prefix=prefix):
+                Receipt(self.base, 'data/sequoia-eleven/settings-hub-preview/installation',
+                        lambda name: Path(name) == launcher).install(stage)
+                p = self.start('transparent')
+                self.ready(p)
+                self.finish(p, 'keep')
+                self.assertNotEqual(self.values(), self.before)
+                result = subprocess.run([*prefix, sys.executable, ROOT / 'tools/install-settings-hub-preview.py',
+                                         '--remove', '--bin-prefix', self.base / 'bin'],
+                                        env=env, capture_output=True, text=True, timeout=20)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertFalse((self.base / launcher).exists())
+                self.assertEqual(json.loads(journal.read_text())['status'], 'restored')
+                self.restored()
+
+    def test_uninstall_does_not_hide_live_refresh_errors(self):
+        spec = importlib.util.spec_from_file_location('material', HELPER)
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        m.STATE = self.base / 'state'
+        m.CONFIG = self.base / 'config'
+        state = dict(config=str(m.CONFIG), status='kept', changes=[])
+        with patch.object(m, 'kwin_running', return_value=True), patch.object(
+                m, 'refresh', side_effect=RuntimeError('live refresh failed')):
+            with self.assertRaisesRegex(RuntimeError, 'live refresh failed'):
+                m.restore(state, allow_offline=True)
+        self.assertEqual(state['status'], 'kept')
+
     def test_hard_kill_recovery(self):
         p=self.start();self.ready(p);p.kill();p.wait()
         for stream in (p.stdin,p.stdout,p.stderr): stream.close()
