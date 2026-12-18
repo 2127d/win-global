@@ -142,10 +142,17 @@ def effect_call(method, *args):
     return subprocess.check_output([QDBUS, 'org.kde.KWin', '/Effects', 'org.kde.kwin.Effects.' + method, *args], text=True, timeout=8).strip()
 
 
+def loaded_effects():
+    # A bare property name makes qdbus probe a nonexistent method first.
+    command = [QDBUS, 'org.kde.KWin', '/Effects', 'org.freedesktop.DBus.Properties.Get',
+               'org.kde.kwin.Effects', 'loadedEffects']
+    return set(subprocess.check_output(command, text=True, timeout=8).splitlines())
+
+
 def sync_effects():
     # These are mutually exclusive providers. Disable the outgoing provider
     # before attempting the incoming one; Glass::supported() checks stock Blur.
-    loaded = set(effect_call('loadedEffects').splitlines())
+    loaded = loaded_effects()
     glass = read('kwinrc', 'Plugins', EFFECT + 'Enabled') == 'true'
     blur_value = read('kwinrc', 'Plugins', 'blurEnabled')
     blur = blur_value != 'false' and not glass  # Stock Blur's inherited default.
@@ -153,11 +160,11 @@ def sync_effects():
     providers = {EFFECT, 'blur'}
     for name in sorted((loaded & providers) - desired):
         effect_call('unloadEffect', name)
-    loaded = set(effect_call('loadedEffects').splitlines())
+    loaded = loaded_effects()
     for name in sorted(desired - loaded):
-        if effect_call('loadEffect', name) != 'true' and name not in effect_call('loadedEffects').splitlines():
+        if effect_call('loadEffect', name) != 'true' and name not in loaded_effects():
             raise RuntimeError('KWin could not load ' + name)
-    actual = set(effect_call('loadedEffects').splitlines()) & providers
+    actual = loaded_effects() & providers
     if actual != desired:
         raise RuntimeError('KWin material providers did not reach the requested state.')
     return glass

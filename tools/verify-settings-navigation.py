@@ -45,11 +45,12 @@ parser.add_argument('--rtl', action='store_true')
 parser.add_argument('--scale', default='1')
 args = parser.parse_args()
 helper = ROOT / '.staging/verify-settings-navigation.so'
+helper.parent.mkdir(parents=True, exist_ok=True)
 flags = shlex.split(subprocess.check_output(['pkg-config', '--cflags', '--libs', 'Qt6Widgets', 'Qt6QuickWidgets', 'Qt6Quick', 'Qt6Test', 'Qt6DBus'], text=True))
 subprocess.run(['c++', '-shared', '-fPIC', str(ROOT / 'tools/verify-settings-navigation.cpp'), '-o', str(helper), '-I/usr/include/KF6/KWindowSystem', '-lKF6WindowSystem', '-I/usr/include/Plasma', '-I/usr/include/KF6/KConfigCore', '-I/usr/include/KF6', '-I/usr/include/KF6/KConfig', '-I/usr/include/KF6/Kirigami/Platform', '-lPlasma', *flags], check=True)
 mode = 'dark' if args.dark else 'light'
 output = ROOT / 'preview' / (('settings-hub-' if args.hub else 'settings-navigation-') + mode + ('-composited' if args.composited else '') + ('-third-party' if args.third_party else '') + ('-rtl' if args.rtl else '') + ('-' + args.scale if args.scale != '1' else ''))
-output.mkdir(exist_ok=True)
+output.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory(prefix='sequoia-settings-verification-') as temp:
     folder = Path(temp)
     env = dict(os.environ)
@@ -228,6 +229,10 @@ with tempfile.TemporaryDirectory(prefix='sequoia-settings-verification-') as tem
     result = subprocess.CompletedProcess(command, process.returncode, (output / 'verification.log').read_text())
     print(result.stdout[-6000:])
     result.check_returncode()
+    if args.composited:
+        assert not any(warning in result.stdout for warning in (
+            "couldn't handle call to loadedEffects", "Could not find slot EffectsAdaptor::loadedEffects"
+        )), 'KWin received a method call for the loadedEffects property'
     if args.categories_only:
         assert 'PASS: category layouts' in result.stdout
         assert not any(error in result.stdout for error in ('TypeError:', 'ReferenceError:', 'Error loading QML', 'Unable to assign', 'Cannot assign to non-existent')), 'Categories emitted QML errors'

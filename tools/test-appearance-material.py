@@ -249,13 +249,23 @@ m.subprocess.run=run""")
         self.finish(p,'revert')
         self.before['kdeglobals'][('KDE','widgetStyle')]='Fusion'
         self.restored()
+    def test_loaded_effects_reads_dbus_property_directly(self):
+        spec = importlib.util.spec_from_file_location('material_dbus', HELPER)
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        with patch.object(subprocess, 'check_output', return_value='blur\ncontrast\n') as query:
+            self.assertEqual(m.loaded_effects(), {'blur', 'contrast'})
+            query.assert_called_once_with(
+                [m.QDBUS, 'org.kde.KWin', '/Effects', 'org.freedesktop.DBus.Properties.Get',
+                 'org.kde.kwin.Effects', 'loadedEffects'], text=True, timeout=8)
+
     def test_mutually_exclusive_provider_order(self):
         spec=importlib.util.spec_from_file_location('material_order',HELPER)
         m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
         m.CONFIG=self.base/'config'
         loaded={'blur'}
+        m.loaded_effects=loaded.copy
         def effect(method,*args):
-            if method=='loadedEffects': return '\n'.join(sorted(loaded))
             name=args[0]
             if method=='unloadEffect': loaded.discard(name);return ''
             if method=='loadEffect':
