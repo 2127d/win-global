@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import QtQuick
+import QtQuick.Controls as Controls
 import QtTest
 import org.kde.kirigami as Kirigami
 import org.kde.breeze.components
@@ -34,12 +35,16 @@ Item {
         readonly property real powerUnit: Math.max(0.85, unit * 0.8)
         property alias themeColors: appearance
         SequoiaPalette { id: appearance }
-        MainBlock {
-            id: mainBlock
+        Controls.StackView {
+            id: stack
             anchors.fill: parent
-            lockScreenUiVisible: true
-            userListModel: ListModel { ListElement { name: "test"; realName: "Test User"; icon: "" } }
-            onPasswordResult: password => root.receivedPassword = password
+            focus: true
+            initialItem: MainBlock {
+                id: mainBlock
+                lockScreenUiVisible: true
+                userListModel: ListModel { ListElement { name: "test"; realName: "Test User"; icon: "" } }
+                onPasswordResult: password => root.receivedPassword = password
+            }
         }
         Loader { id: passwordless; anchors.fill: parent; active: false; source: "NoPasswordUnlock.qml" }
     }
@@ -58,6 +63,25 @@ Item {
             mainBlock.notificationMessage = "";
             appearance.mode = "dark";
             wait(30);
+        }
+        function test_slideUp() {
+            const card = findChild(mainBlock, "unlockCard");
+            const restingY = card.y;
+            const mediaY = mainBlock.mediaArea.y;
+            const fits = mainBlock.mediaArea.visible;
+            try {
+                stack.opacity = 0;
+                verify(card.y > restingY + 100);
+                const startY = card.y;
+                stack.opacity = 0.5;
+                verify(card.y > restingY && card.y < startY);
+                fuzzyCompare(mainBlock.mediaArea.y - mediaY, card.y - restingY, 1);
+                compare(mainBlock.mediaArea.visible, fits);
+                fuzzyCompare(card.sampleRect.y, card.mapToItem(wallpaper, 0, 0).y, 1);
+            } finally {
+                stack.opacity = 1;
+            }
+            compare(card.y, restingY);
         }
         function test_passwordAndSubmission() {
             const field = mainBlock.mainPasswordBox;

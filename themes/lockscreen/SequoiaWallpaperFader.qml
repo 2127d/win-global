@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import QtQuick
+import org.kde.kirigami as Kirigami
 
 Item {
     id: fader
@@ -33,6 +34,11 @@ Item {
         }
     ]
     transitions: Transition {
-        NumberAnimation { properties: "opacity"; duration: 250; easing.type: Easing.InOutQuad }
+        enabled: Kirigami.Units.longDuration > 1
+        NumberAnimation {
+            properties: "opacity"
+            duration: Kirigami.Units.veryLongDuration
+            easing.type: Easing.OutQuad
+        }
     }
 }

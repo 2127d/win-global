@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: MIT
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls as Controls
 
 FocusScope {
     id: session
     readonly property real unit: lockScreenUi.loginUnit
+    // Follow the locker's fade so interrupted transitions stay in sync. The
+    // password field, messages and media slide together, leaving power actions fixed.
+    readonly property real slideOffset: Math.min(height * 0.26, 220 * unit)
+        * (1 - (Controls.StackView.view?.opacity ?? 1))
     readonly property var themeColors: lockScreenUi.themeColors
     property alias notificationMessage: notification.text
     property alias actionItems: actions.children
@@ -24,6 +29,7 @@ FocusScope {
         id: card
         objectName: "unlockCard"
         anchors.centerIn: parent
+        anchors.verticalCenterOffset: session.slideOffset
         width: 252 * session.unit - 4
         height: users.height + authentication.height + prompts.implicitHeight + 66 * session.unit - 4
         radius: 18 * session.unit
@@ -112,7 +118,7 @@ FocusScope {
         y: card.y + card.height + (notification.visible ? notification.height + 24 : 20) * lockScreenUi.unit
         width: Math.min(392, parent.width - 32)
         height: 156
-        visible: y + height < parent.height - 12
+        visible: y - session.slideOffset + height < parent.height - 12
     }
     SequoiaGlass {
         x: actions.x - 10 * lockScreenUi.powerUnit
