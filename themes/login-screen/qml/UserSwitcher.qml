@@ -75,9 +75,8 @@ FocusScope {
         sceneSize: Qt.size(picker.scene.width, picker.scene.height)
         sampleRect: Qt.rect(picker.x, picker.y, width, height)
         blurRadius: 32 * picker.unit
-        radius: 18 * picker.unit
-        tint: "#58121d22"
-        Rectangle { anchors.fill: parent; radius: glass.radius; color: "transparent"; border.color: "#407b929c" }
+        radius: 30 * picker.unit
+        tint: "#92101b29"
     }
     Column {
         anchors.horizontalCenter: parent.horizontalCenter

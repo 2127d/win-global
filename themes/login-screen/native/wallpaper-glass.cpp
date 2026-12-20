@@ -130,16 +130,50 @@ public:
     void paint(QPainter *painter) override {
         painter->setRenderHint(QPainter::Antialiasing);
         painter->setRenderHint(QPainter::SmoothPixmapTransform);
-        QPainterPath clip;
-        clip.addRoundedRect(boundingRect(), m_radius, m_radius);
-        painter->setClipPath(clip);
+        const QRectF bounds = boundingRect();
+        if (bounds.isEmpty()) return;
+        const qreal radius = std::clamp(m_radius, 0.0, std::min(width(), height()) / 2);
+        QPainterPath outline;
+        outline.addRoundedRect(bounds, radius, radius);
         const QImage backdrop = blurredWallpaper(m_source, m_scene, m_blur);
         if (!backdrop.isNull()) {
             const qreal sx = backdrop.width() / m_scene.width(), sy = backdrop.height() / m_scene.height();
-            painter->drawImage(boundingRect(), backdrop,
-                QRectF(m_sample.x() * sx, m_sample.y() * sy, m_sample.width() * sx, m_sample.height() * sy));
+            const QRectF sample(m_sample.x() * sx, m_sample.y() * sy, m_sample.width() * sx, m_sample.height() * sy);
+            // Gradually bend the sample inward at the perimeter. Each island
+            // has its own optical center, while sharing the cached scene blur.
+            painter->save();
+            painter->setClipPath(outline);
+            const qreal band = std::min(9.0, radius * 0.36);
+            constexpr int steps = 12;
+            for (int i = 0; i <= steps; ++i) {
+                const qreal t = qreal(i) / steps;
+                const qreal inset = band * t;
+                if (i) {
+                    QPainterPath inner;
+                    inner.addRoundedRect(bounds.adjusted(inset, inset, -inset, -inset), radius - inset, radius - inset);
+                    painter->setClipPath(inner, Qt::ReplaceClip);
+                }
+                const qreal shift = band * (1 - t) * (1 - t);
+                painter->drawImage(bounds, backdrop, sample.adjusted(shift * sx, shift * sy, -shift * sx, -shift * sy));
+                if (band < 1) break;
+            }
+            painter->restore();
         }
-        painter->fillRect(boundingRect(), m_tint);
+        painter->fillPath(outline, m_tint);
+        // Soft daylight across the face and one inset edge, including on
+        // software rendering where there is no compositor blur or shader.
+        QLinearGradient light(bounds.topLeft(), bounds.bottomLeft());
+        light.setColorAt(0, QColor(245, 250, 255, 24));
+        light.setColorAt(0.5, QColor(245, 250, 255, 3));
+        light.setColorAt(1, QColor(8, 18, 32, 15));
+        painter->fillPath(outline, light);
+        QLinearGradient edge(bounds.topLeft(), bounds.bottomRight());
+        edge.setColorAt(0, QColor(255, 255, 255, 105));
+        edge.setColorAt(0.52, QColor(235, 246, 255, 26));
+        edge.setColorAt(1, QColor(255, 255, 255, 61));
+        painter->setBrush(Qt::NoBrush);
+        painter->setPen(QPen(QBrush(edge), 1.0));
+        painter->drawRoundedRect(bounds.adjusted(0.5, 0.5, -0.5, -0.5), radius - 0.5, radius - 0.5);
     }
 signals:
     void appearanceChanged();

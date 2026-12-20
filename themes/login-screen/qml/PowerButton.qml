@@ -7,9 +7,9 @@ Controls.AbstractButton {
     id: control
     required property Item scene
     property string symbol: "shutdown"
-    readonly property real circleSize: 34 * scene.powerUnit
-    implicitWidth: 60 * scene.powerUnit
-    implicitHeight: 56 * scene.powerUnit
+    readonly property real circleSize: 38 * scene.powerUnit
+    implicitWidth: 66 * scene.powerUnit
+    implicitHeight: 61 * scene.powerUnit
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
     Accessible.name: text
@@ -26,11 +26,11 @@ Controls.AbstractButton {
             sampleRect: Qt.rect(control.parent.x + control.x + x, control.parent.y + control.y + y, width, height)
             blurRadius: 24 * control.scene.unit
             radius: width / 2
-            tint: control.down ? "#80506670" : control.hovered ? "#7044545d" : "#70121d22"
+            tint: control.down ? "#b4101b29" : control.hovered ? "#744c6275" : "#67101b29"
             Rectangle {
                 anchors.fill: parent
                 color: "transparent"; radius: width / 2
-                border.width: control.visualFocus ? 2 : 1
+                border.width: control.visualFocus ? 2 : 0
                 border.color: control.visualFocus ? "#b8dfff" : "#607b929c"
             }
         }
@@ -48,7 +48,7 @@ Controls.AbstractButton {
             anchors.horizontalCenter: parent.horizontalCenter
             y: control.circleSize + 5 * control.scene.powerUnit
             text: control.text
-            color: "white"; font.pixelSize: Math.max(10, 10 * control.scene.powerUnit)
+            color: "white"; font.pixelSize: Math.max(10, 11 * control.scene.powerUnit)
         }
     }
 }

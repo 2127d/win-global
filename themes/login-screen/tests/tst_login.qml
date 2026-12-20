@@ -221,6 +221,15 @@ Item {
             testRoot.width = data.w; testRoot.height = data.h; wait(20);
             const field = screen.passwordField.mapToItem(screen, 0, 0);
             const power = screen.powerControls;
+            const signIn = findChild(screen, "signIn");
+            const switchUser = findChild(screen, "switchUser");
+            const signPos = signIn.mapToItem(screen, 0, 0);
+            const switchPos = switchUser.mapToItem(screen, 0, 0);
+            fuzzyCompare(signPos.x, field.x, 1);
+            fuzzyCompare(switchPos.x + switchUser.width, field.x + screen.passwordField.width, 1);
+            verify(signPos.x + signIn.width < switchPos.x);
+            verify(screen.passwordField.height >= 31);
+            verify(screen.passwordField.leftPadding > 24 && screen.passwordField.rightPadding > 30);
             verify(field.y + screen.passwordField.height <= screen.height - 10);
             verify(field.x + screen.passwordField.width < power.x);
             verify(screen.loginCard.y >= 0 && screen.loginCard.y + screen.loginCard.height <= screen.height);

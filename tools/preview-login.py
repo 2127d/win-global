@@ -70,7 +70,8 @@ def capture(mode, width, height, output, renderer="software", backdrop=None, dem
         except subprocess.TimeoutExpired:
             process.terminate()
             log, _ = process.communicate(timeout=5)
-        log += subprocess.run(['journalctl', '--user', '--no-pager', '-o', 'cat', f'_PID={process.pid}'],
+        log += subprocess.run(['journalctl', '--user', '-b', '--no-pager', '-o', 'cat',
+                               '_EXE=' + str(builder.GREETER), f'_PID={process.pid}'],
                               capture_output=True, text=True).stdout
         output.with_suffix('.log').write_text(log)
         errors = [line for line in log.splitlines() if any(term in line for term in

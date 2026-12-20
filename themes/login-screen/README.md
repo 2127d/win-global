@@ -1,8 +1,9 @@
 # Sequoia Eleven login screen
 
 A Plasma Login Manager presentation with Sequoia forest wallpaper and a frosted
-central account card. It contains the actual account avatar/name, a password field
-with a lock and visibility control, a blue Sign In button and Switch User control.
+central account card. The avatar and account name sit above a pill-shaped password
+field with a lock and visibility control. The blue Sign In and translucent Switch
+User buttons align with the edges of the field.
 The live 24-hour clock/date sit at the lower left. Labeled Sleep, Restart and Shut
 Down buttons sit at the lower right; Restart retains the original icon shape in
 white. The desktop-session selector sits in the top-right tray as a monitor icon;
@@ -40,8 +41,9 @@ the close button returns to the previous form without changing the selected user
 
 The card, status strip, power-control background and each circular power button
 sample the wallpaper at their own screen coordinates. A native Qt Quick painted
-item caches a downsampled, three-pass separable blur shared by all surfaces. Rounded
-masks clip the result before tint/borders and sharp foreground controls are drawn.
+item caches a downsampled, three-pass separable blur shared by all surfaces.
+The renderer bends the wallpaper sample inward near each rounded edge,
+then adds a soft highlight and a single rim beneath the foreground controls.
 Screen resizing and layout changes update the sampling rectangle. The sharp
 wallpaper remains unchanged outside those masks.
 

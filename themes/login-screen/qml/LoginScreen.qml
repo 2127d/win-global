@@ -10,14 +10,14 @@ Item {
     required property var backend
     property url wallpaper: ""
     property var systemStatus: null
-    // Sequoia Eleven's blue accent on the light input surfaces.
+    // Consistent foreground contrast across the bright sky and forest floor.
     readonly property color accentColor: "#2463d4"
     property date currentDateTime: new Date()
     readonly property string clockText: Qt.formatTime(currentDateTime, "HH:mm")
     readonly property string dateText: Qt.formatDate(currentDateTime, "dddd, MMMM d")
     readonly property real unit: Math.max(0.65, Math.min(2, width / 1024, height / 560))
-    readonly property real loginUnit: Math.max(0.75, unit * 0.8)
-    readonly property real powerUnit: Math.max(0.85, unit * 0.8)
+    readonly property real loginUnit: Math.min(1.65, Math.max(0.84, unit * 0.96))
+    readonly property real powerUnit: Math.min(1.55, Math.max(0.85, unit * 0.9))
     readonly property var user: backend.users[backend.currentIndex] || {name: "", realName: "", icon: "", needsPassword: true}
     readonly property bool passwordRequired: backend.manual || user.needsPassword
     property alias footer: footerExtras.data
@@ -60,9 +60,9 @@ Item {
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0; color: "#00000000" }
-            GradientStop { position: 0.65; color: "#00000000" }
-            GradientStop { position: 1; color: "#50080d13" }
+            GradientStop { position: 0; color: "#24081420" }
+            GradientStop { position: 0.60; color: "#10081420" }
+            GradientStop { position: 1; color: "#74080d13" }
         }
     }
     Column {
@@ -103,23 +103,29 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.max(12 * screen.unit, Math.min((screen.height - height) / 2,
             screen.height - (Qt.inputMethod.visible ? Qt.inputMethod.keyboardRectangle.height : 0) - height - 16 * screen.unit))
-        width: 252 * screen.loginUnit - 4
-        height: panel.implicitHeight + 52 * screen.loginUnit - 4
-        radius: 18 * screen.loginUnit
+        width: Math.round(308 * screen.loginUnit)
+        height: Math.ceil(panel.implicitHeight + 48 * screen.loginUnit)
+        radius: 31 * screen.loginUnit
         source: screen.wallpaper
         sceneSize: Qt.size(screen.width, screen.height)
         sampleRect: Qt.rect(x, y, width, height)
-        blurRadius: 32 * screen.loginUnit
-        tint: "#38121d22"
-        Rectangle { anchors.fill: parent; color: "transparent"; radius: card.radius; border.color: "#407b929c"; border.width: 1 }
+        blurRadius: 24 * screen.unit
+        tint: "#81101b29"
+    }
+    component FieldSurface: Rectangle {
+        required property bool focused
+        color: focused ? "#68041120" : "#44041120"
+        radius: height / 2
+        border.width: focused ? 1.5 : 1
+        border.color: focused ? "#a5d6ff" : "#38ffffff"
     }
     Column {
         id: panel
         objectName: "loginPanel"
         parent: card
         anchors.horizontalCenter: parent.horizontalCenter
-        y: 30 * screen.loginUnit - 2
-        width: parent.width - 64 * screen.loginUnit
+        y: 24 * screen.loginUnit
+        width: parent.width - 44 * screen.loginUnit
         spacing: 14 * screen.loginUnit
         enabled: !screen.backend.busy
 
@@ -127,7 +133,7 @@ Item {
             id: profile
             objectName: "profileButton"
             anchors.horizontalCenter: parent.horizontalCenter
-            width: parent.width; height: 100 * screen.loginUnit
+            width: parent.width; height: 106 * screen.loginUnit
             text: screen.backend.manual ? qsTr("Sign in") : (screen.user.realName || screen.user.name)
             Accessible.name: text + ", " + qsTr("Choose user")
             focusPolicy: Qt.StrongFocus
@@ -136,10 +142,10 @@ Item {
                 Avatar {
                     objectName: "accountAvatar"
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 68 * screen.loginUnit; height: width
+                    width: 74 * screen.loginUnit; height: width
                     name: profile.text
                     source: screen.backend.manual ? "" : screen.user.icon
-                    Rectangle { anchors.fill: parent; color: "transparent"; radius: width / 2; border.color: profile.visualFocus ? screen.accentColor : "#a7c2c5"; border.width: 2 }
+                    Rectangle { anchors.fill: parent; color: "transparent"; radius: width / 2; border.color: profile.visualFocus ? "#acd9ff" : "#88ffffff"; border.width: profile.visualFocus ? 3 : 1.5 }
                 }
                 Text {
                     anchors.bottom: parent.bottom
@@ -147,7 +153,7 @@ Item {
                     text: profile.text
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
-                    color: "white"; font.pixelSize: 15 * screen.loginUnit
+                    color: "white"; font.pixelSize: 17 * screen.loginUnit; font.weight: Font.DemiBold
                 }
             }
             Controls.ToolTip.text: qsTr("Choose user")
@@ -158,22 +164,22 @@ Item {
             id: username
             objectName: "username"
             anchors.horizontalCenter: parent.horizontalCenter
-            width: parent.width; height: 28 * screen.loginUnit
+            width: parent.width; height: 38 * screen.loginUnit
             visible: screen.backend.manual
             text: screen.backend.username
             onTextChanged: { if (text !== screen.backend.username) screen.backend.setUsername(text); }
             placeholderText: qsTr("Username")
             Accessible.name: qsTr("Username")
-            color: "white"; placeholderTextColor: "#bfc7cb"; font.pixelSize: Math.max(10, 12 * screen.loginUnit)
+            color: "white"; placeholderTextColor: "#e0e7ef"; font.pixelSize: Math.max(11, 13 * screen.loginUnit)
             topPadding: 3 * screen.loginUnit; bottomPadding: 3 * screen.loginUnit
             leftPadding: 14 * screen.loginUnit; rightPadding: 14 * screen.loginUnit
-            background: Rectangle { color: "#30202b30"; radius: 7 * screen.loginUnit; border.color: username.activeFocus ? "#a9d5ed" : "#8099a5"; border.width: username.activeFocus ? 1.5 : 1 }
+            background: FieldSurface { focused: username.activeFocus }
             onAccepted: screen.focusPassword()
         }
         Item {
             visible: screen.passwordRequired
             anchors.horizontalCenter: parent.horizontalCenter
-            width: parent.width; height: 28 * screen.loginUnit
+            width: parent.width; height: 38 * screen.loginUnit
             Controls.TextField {
                 id: password
                 objectName: "password"
@@ -182,31 +188,38 @@ Item {
                 onTextChanged: { if (text !== screen.backend.password) screen.backend.setPassword(text); }
                 echoMode: screen.backend.showPassword ? TextInput.Normal : TextInput.Password
                 inputMethodHints: Qt.ImhHiddenText | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
-                color: "white"; placeholderText: qsTr("Password"); placeholderTextColor: "#bfc7cb"; selectionColor: screen.accentColor; selectedTextColor: "white"
-                font.pixelSize: Math.max(10, 12 * screen.loginUnit)
-                leftPadding: 28 * screen.loginUnit; rightPadding: 34 * screen.loginUnit
+                color: "white"; placeholderText: qsTr("Password"); placeholderTextColor: "#e0e7ef"; selectionColor: screen.accentColor; selectedTextColor: "white"
+                font.pixelSize: Math.max(11, 13 * screen.loginUnit)
+                leftPadding: 36 * screen.loginUnit; rightPadding: 40 * screen.loginUnit
                 topPadding: 3 * screen.loginUnit; bottomPadding: 3 * screen.loginUnit
                 Accessible.name: qsTr("Password")
-                background: Rectangle { color: "#30202b30"; radius: 7 * screen.loginUnit; border.color: password.activeFocus ? "#a9d5ed" : "#8099a5"; border.width: password.activeFocus ? 1.5 : 1 }
+                background: FieldSurface { focused: password.activeFocus }
                 onAccepted: screen.submit()
                 Keys.onEscapePressed: { screen.backend.clearPassword(); reveal.checked = false; }
             }
             Image {
-                x: 9 * screen.loginUnit; anchors.verticalCenter: parent.verticalCenter
+                x: 14 * screen.loginUnit; anchors.verticalCenter: parent.verticalCenter
                 width: 12 * screen.loginUnit; height: 15 * screen.loginUnit
                 source: "../assets/lock.svg"; sourceSize.width: width; sourceSize.height: height
             }
             Controls.AbstractButton {
                 id: reveal
                 objectName: "revealPassword"
-                anchors.right: parent.right; height: parent.height; width: 34 * screen.loginUnit
+                anchors.right: parent.right; height: parent.height; width: 40 * screen.loginUnit
                 checkable: true; checked: screen.backend.showPassword
                 onToggled: screen.backend.setShowPassword(checked)
                 text: checked ? qsTr("Hide password") : qsTr("Show password")
                 Accessible.name: text
                 focusPolicy: Qt.StrongFocus
-                contentItem: Image { source: screen.backend.showPassword ? "../assets/eye-hidden.svg" : "../assets/eye.svg"; fillMode: Image.Pad; sourceSize.width: 15 * screen.loginUnit; sourceSize.height: 15 * screen.loginUnit }
-                background: Rectangle { anchors.margins: 3; color: reveal.checked ? "#505985a3" : "transparent"; radius: height / 2; border.width: reveal.visualFocus ? 1.5 : 0; border.color: screen.accentColor }
+                contentItem: Image { source: screen.backend.showPassword ? "../assets/eye-hidden.svg" : "../assets/eye.svg"; fillMode: Image.Pad; sourceSize.width: 17 * screen.loginUnit; sourceSize.height: 17 * screen.loginUnit }
+                background: Item {
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 30 * screen.loginUnit; height: width; radius: width / 2
+                        color: reveal.checked || reveal.hovered ? "#24ffffff" : "transparent"
+                        border.width: reveal.visualFocus ? 1.5 : 0; border.color: "#acd9ff"
+                    }
+                }
                 Controls.ToolTip.text: text
                 Controls.ToolTip.visible: hovered
             }
@@ -215,21 +228,21 @@ Item {
             id: loginActions
             objectName: "loginActions"
             anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 12 * screen.loginUnit
+            spacing: 8 * screen.loginUnit
 
             Controls.Button {
                 id: signIn
                 objectName: "signIn"
-                width: signInContents.implicitWidth + 18 * screen.loginUnit
-                height: 28 * screen.loginUnit
+                width: Math.round(panel.width * 0.43)
+                height: 38 * screen.loginUnit
                 text: qsTr("Sign In")
                 Accessible.name: text
                 padding: 0
                 background: Rectangle {
-                    color: signIn.down ? "#1685da" : signIn.hovered ? "#48b4ff" : "#2da1f6"
-                    radius: 7 * screen.loginUnit
-                    border.color: signIn.visualFocus ? "#a9d5ed" : "#8099a5"
-                    border.width: 1.5
+                    color: signIn.down ? "#154aad" : signIn.hovered ? "#216aed" : screen.accentColor
+                    radius: height / 2
+                    border.color: signIn.visualFocus ? "white" : "#34ffffff"
+                    border.width: signIn.visualFocus ? 2 : 1
                 }
                 contentItem: Item {
                     Row {
@@ -238,8 +251,8 @@ Item {
                         spacing: 6 * screen.loginUnit
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: signIn.text; color: "white"
-                            font.pixelSize: Math.max(10, 12 * screen.loginUnit)
+                            text: signIn.text; color: "white"; font.weight: Font.DemiBold
+                            font.pixelSize: Math.max(11, 13 * screen.loginUnit)
                         }
                         Image {
                             anchors.verticalCenter: parent.verticalCenter
@@ -254,19 +267,24 @@ Item {
             Controls.AbstractButton {
                 id: switchUser
                 objectName: "switchUser"
-                width: switchUserContents.implicitWidth + 10 * screen.loginUnit
+                width: panel.width - signIn.width - loginActions.spacing
                 height: signIn.height
                 text: qsTr("Switch User")
                 Accessible.name: text
                 focusPolicy: Qt.StrongFocus
-                background: Rectangle { color: switchUser.hovered ? "#15ffffff" : "transparent"; radius: 6 * screen.loginUnit; border.color: "#a9d5ed"; border.width: switchUser.visualFocus ? 1 : 0 }
+                background: Rectangle {
+                    color: switchUser.down ? "#46081420" : switchUser.hovered ? "#32ffffff" : "#1bffffff"
+                    radius: height / 2
+                    border.color: switchUser.visualFocus ? "#acd9ff" : "#28ffffff"
+                    border.width: switchUser.visualFocus ? 2 : 1
+                }
                 contentItem: Item {
                     Row {
                         id: switchUserContents
                         anchors.centerIn: parent
                         spacing: 6 * screen.loginUnit
                         Image { anchors.verticalCenter: parent.verticalCenter; source: "../assets/users.svg"; width: 14 * screen.loginUnit; height: width; sourceSize.width: width; sourceSize.height: height }
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: switchUser.text; color: "#eef3f5"; font.pixelSize: Math.max(10, 12 * screen.loginUnit) }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: switchUser.text; color: "#eef3f5"; font.pixelSize: Math.max(11, 13 * screen.loginUnit) }
                     }
                 }
                 onClicked: userPicker.open()
@@ -319,7 +337,7 @@ Item {
         width: power.width + 20 * screen.powerUnit; height: power.height + 16 * screen.powerUnit
         source: screen.wallpaper; sceneSize: Qt.size(screen.width, screen.height)
         sampleRect: Qt.rect(x, y, width, height)
-        blurRadius: 24 * screen.unit; radius: 18 * screen.powerUnit; tint: "#650b171e"
+        blurRadius: 24 * screen.unit; radius: 26 * screen.powerUnit; tint: "#88101b29"
     }
     Row {
         id: power

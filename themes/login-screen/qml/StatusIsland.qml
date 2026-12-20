@@ -8,7 +8,7 @@ Item {
     id: island
     required property Item scene
     required property var status
-    readonly property real unit: Math.max(0.8, scene.loginUnit * 0.85)
+    readonly property real unit: Math.max(0.88, scene.loginUnit * 0.95)
     property string section: "clock"
     property alias popup: details
     property var sessionModel: null
@@ -34,9 +34,8 @@ Item {
         sceneSize: Qt.size(island.scene.width, island.scene.height)
         sampleRect: Qt.rect(island.x, island.y, width, height)
         blurRadius: 24 * island.scene.unit
-        radius: 13 * island.unit
-        tint: "#65121d22"
-        Rectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"; border.color: "#407b929c" }
+        radius: height / 2
+        tint: "#92101b29"
     }
     component StatusAction: Controls.AbstractButton {
         id: action
@@ -44,8 +43,8 @@ Item {
         property string label: ""
         property bool trailingSymbol: false
         property bool selected: false
-        implicitWidth: contents.implicitWidth + 16 * island.unit
-        implicitHeight: 32 * island.unit
+        implicitWidth: Math.ceil(contents.implicitWidth + 16 * island.unit)
+        implicitHeight: Math.round(32 * island.unit)
         padding: 0
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
@@ -54,7 +53,7 @@ Item {
         Controls.ToolTip.visible: hovered
         Controls.ToolTip.delay: 600
         background: Rectangle {
-            radius: 9 * island.unit
+            radius: height / 2
             color: action.down || action.selected ? "#354dabdd" : action.hovered ? "#20ffffff" : "transparent"
             border.width: action.visualFocus ? 1.5 : 0
             border.color: "#a9d5ed"
@@ -65,12 +64,13 @@ Item {
                 objectName: action.objectName + "Contents"
                 spacing: 6 * island.unit
                 layoutDirection: action.trailingSymbol ? Qt.RightToLeft : Qt.LeftToRight
+                anchors.alignWhenCentered: false
                 anchors.centerIn: parent
                 StatusGlyph {
                     visible: action.symbol.length > 0
                     symbol: action.symbol
                     batteryPercent: island.status ? island.status.batteryPercent : 0
-                    width: 16 * island.unit; height: width
+                    width: Math.round(16 * island.unit); height: width
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Text {
@@ -170,9 +170,8 @@ Item {
             sceneSize: Qt.size(island.scene.width, island.scene.height)
             sampleRect: Qt.rect(island.x + details.x, island.y + details.y, width, height)
             blurRadius: 24 * island.scene.unit
-            radius: 16 * island.unit
-            tint: "#bb121d22"
-            Rectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"; border.color: "#607b929c" }
+            radius: 22 * island.unit
+            tint: "#b0101b29"
         }
         contentItem: Column {
             spacing: 12 * island.unit
@@ -292,7 +291,7 @@ Item {
                         handle: Rectangle {
                             x: volume.leftPadding + volume.visualPosition * (volume.availableWidth - width)
                             y: volume.topPadding + volume.availableHeight / 2 - height / 2
-                            width: 16 * island.unit; height: width; radius: width / 2; color: "#f4f8fa"
+                            width: Math.round(16 * island.unit); height: width; radius: width / 2; color: "#f4f8fa"
                             border.color: volume.visualFocus ? "#2da1f6" : "#a7c2c5"; border.width: volume.visualFocus ? 2 : 1
                         }
                     }

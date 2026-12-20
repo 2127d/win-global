@@ -50,7 +50,8 @@ with tempfile.TemporaryDirectory(prefix='sequoia-login-verify-') as temporary:
         except subprocess.TimeoutExpired:
             process.terminate()
             output, _ = process.communicate(timeout=5)
-        output += subprocess.run(['journalctl', '--user', '--no-pager', '-o', 'cat', f'_PID={process.pid}'],
+        output += subprocess.run(['journalctl', '--user', '-b', '--no-pager', '-o', 'cat',
+                               '_EXE=' + str(builder.GREETER), f'_PID={process.pid}'],
                                  text=True, capture_output=True).stdout
         return output
     main = theme/'qml/Main.qml'
