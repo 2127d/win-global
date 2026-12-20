@@ -58,12 +58,12 @@ Item {
                 ColumnLayout {
                     Layout.fillWidth:true;spacing:3
                     PC.Label {Layout.fillWidth:true;text:summary.primary?.name || qsTr("Not connected");textFormat:Text.PlainText;wrapMode:Text.Wrap;maximumLineCount:2;elide:Text.ElideRight;font.pointSize:Kirigami.Theme.defaultFont.pointSize*1.3;font.weight:Font.DemiBold}
-                    PC.Label {Layout.fillWidth:true;text:summary.primary?summary.subtitle(summary.primary):qsTr("Choose a network to get online");wrapMode:Text.Wrap;color:Kirigami.Theme.disabledTextColor;font.pointSize:Kirigami.Theme.defaultFont.pointSize*0.85}
+                    PC.Label {Layout.fillWidth:true;text:summary.primary?summary.subtitle(summary.primary):qsTr("Choose a network to get online");wrapMode:Text.Wrap;color:Qt.alpha(Kirigami.Theme.textColor, 0.92);font.pointSize:Kirigami.Theme.defaultFont.pointSize*0.85}
                 }
             }
             RowLayout {
                 Layout.fillWidth:true
-                PC.Label {visible:summary.primary?.type===PlasmaNM.Enums.Wireless;Layout.fillWidth:true;wrapMode:Text.Wrap;text:(summary.primary?.secured?qsTr("Secured"):qsTr("Open network"))+" · "+summary.signalText(summary.primary || {});color:Kirigami.Theme.disabledTextColor;font.pointSize:Kirigami.Theme.defaultFont.pointSize*0.85}
+                PC.Label {visible:summary.primary?.type===PlasmaNM.Enums.Wireless;Layout.fillWidth:true;wrapMode:Text.Wrap;text:(summary.primary?.secured?qsTr("Secured"):qsTr("Open network"))+" · "+summary.signalText(summary.primary || {});color:Qt.alpha(Kirigami.Theme.textColor, 0.92);font.pointSize:Kirigami.Theme.defaultFont.pointSize*0.85}
                 NetworkActionButton {text:summary.primary?.type===PlasmaNM.Enums.Wireless?qsTr("Details"):qsTr("Connection settings");font.pointSize:Kirigami.Theme.defaultFont.pointSize*0.85;onClicked:summary.primary?.type===PlasmaNM.Enums.Wireless?summary.connectionRequested(summary.primary.row):summary.configureRequested()}
                 Item{Layout.fillWidth:true;visible:summary.primary?.type!==PlasmaNM.Enums.Wireless}
             }
@@ -110,7 +110,7 @@ Item {
                 ColumnLayout {
                     Layout.fillWidth:true;spacing:2
                     PC.Label{Layout.fillWidth:true;text:record?.name || qsTr("VPN");textFormat:Text.PlainText;elide:Text.ElideRight;font.weight:Font.DemiBold}
-                    PC.Label{Layout.fillWidth:true;text:record?(record.connecting?qsTr("Connecting…"):record.active?qsTr("Connected"):qsTr("Not connected")):qsTr("No VPN configured");elide:Text.ElideRight;color:Kirigami.Theme.disabledTextColor;font.pointSize:Kirigami.Theme.defaultFont.pointSize*0.85}
+                    PC.Label{Layout.fillWidth:true;text:record?(record.connecting?qsTr("Connecting…"):record.active?qsTr("Connected"):qsTr("Not connected")):qsTr("No VPN configured");elide:Text.ElideRight;color:Qt.alpha(Kirigami.Theme.textColor, 0.92);font.pointSize:Kirigami.Theme.defaultFont.pointSize*0.85}
                 }
                 NetworkActionButton {visible:!record;flat:true;text:qsTr("Set up");onClicked:summary.configureRequested()}
                 PC.Switch {visible:!!record;checked:!!record?.active;enabled:!!record && !record.connecting;Accessible.name:record?.name || qsTr("VPN");onToggled:{summary.vpnToggleRequested(record.row);checked=Qt.binding(()=>!!record?.active);}}
@@ -136,7 +136,7 @@ Item {
                     onClicked:summary.connectionRequested(modelData.row)
                 }
             }
-            PC.Label {visible:summary.available.length===0;Layout.fillWidth:true;Layout.margins:8;text:summary.emptyMessage;wrapMode:Text.Wrap;color:Kirigami.Theme.disabledTextColor}
+            PC.Label {visible:summary.available.length===0;Layout.fillWidth:true;Layout.margins:8;text:summary.emptyMessage;wrapMode:Text.Wrap;color:Qt.alpha(Kirigami.Theme.textColor, 0.92)}
             NetworkActionButton {objectName:"networkShowAll";Layout.fillWidth:true;flat:true;visible:summary.available.length>3;text:summary.allNetworks?qsTr("Show fewer networks"):qsTr("Show all %1 networks").arg(summary.available.length);icon.name:summary.allNetworks?"arrow-up-symbolic":"arrow-down-symbolic";onClicked:summary.allNetworks=!summary.allNetworks}
         }
     }

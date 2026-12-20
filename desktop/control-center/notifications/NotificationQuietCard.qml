@@ -84,7 +84,7 @@ Details.DetailSurface {
             ColumnLayout {
                 Layout.fillWidth: true; spacing: 3
                 PC.Label { Layout.fillWidth: true; text: qsTr("Do Not Disturb"); font.weight: Font.DemiBold; wrapMode: Text.Wrap }
-                PC.Label { Layout.fillWidth: true; text: quietCard.inhibition.inhibited ? qsTr("On") : qsTr("Off"); color: Kirigami.Theme.disabledTextColor }
+                PC.Label { Layout.fillWidth: true; text: quietCard.inhibition.inhibited ? qsTr("On") : qsTr("Off"); color: quietCard.secondaryTextColor }
             }
             PC.Switch {
                 id: dndCheck
@@ -113,7 +113,7 @@ Details.DetailSurface {
             objectName: "notificationInhibitionReason"
             Layout.fillWidth: true
             text: quietCard.reason || (quietCard.inhibition.inhibited ? qsTr("Notification banners are paused.") : qsTr("Choose how long to pause notification banners."))
-            wrapMode: Text.Wrap; textFormat: Text.PlainText; color: Kirigami.Theme.disabledTextColor
+            wrapMode: Text.Wrap; textFormat: Text.PlainText; color: quietCard.secondaryTextColor
         }
     }
     NotificationDurationMenu {

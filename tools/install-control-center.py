@@ -122,7 +122,10 @@ def style_expanded_representation(text):
         target: systemTrayState
         function onActiveAppletChanged() {
             // Switching panel icons can reuse the same detail page index.
-            if (!popup.navigating) trayNavigation.finish();
+            if (!popup.navigating) {
+                trayNavigation.finish();
+                geometry.reset();
+            }
         }
         function onExpandedChanged() {
             if (!systemTrayState.expanded) {
@@ -155,14 +158,14 @@ def style_expanded_representation(text):
         active: systemTrayState.expanded && dialog.visible
         duration: popup.islandMode ? 0 : Kirigami.Units.longDuration
     }
-    readonly property real appliedWidth: Math.round(geometry.width)
-    readonly property real appliedHeight: Math.round(geometry.height)
-    Layout.minimumWidth: appliedWidth
-    Layout.preferredWidth: appliedWidth
-    Layout.maximumWidth: appliedWidth''')
-    text = replace(text, '    Layout.minimumHeight: Kirigami.Units.gridUnit * 24', '''    Layout.minimumHeight: appliedHeight
-    Layout.preferredHeight: appliedHeight
-    Layout.maximumHeight: appliedHeight''')
+    // A moving minimum/maximum can clamp the main item to the previous
+    // page's height while Wayland has already resized its surface.
+    Layout.minimumWidth: 1
+    Layout.preferredWidth: geometry.appliedWidth
+    Layout.maximumWidth: 1600''')
+    text = replace(text, '    Layout.minimumHeight: Kirigami.Units.gridUnit * 24', '''    Layout.minimumHeight: 1
+    Layout.preferredHeight: geometry.appliedHeight
+    Layout.maximumHeight: 1600''')
     text = replace(text, 'visible: systemTrayState.activeApplet && systemTrayState.activeApplet.expanded && (popup.hiddenLayout.itemCount > 0)', 'visible: !!systemTrayState.activeApplet || popup.showAllItems')
     if 'onClicked: systemTrayState.setActiveApplet(null)' in text:
         # Plasma 6.6 has no applet backAction dispatch yet.
@@ -237,6 +240,10 @@ def style_expanded_representation(text):
     text = replace(text, 'visible: container.appletHasFooter', 'visible: false // Detail pages own their inset footer surfaces.')
     # Retain every native action and key binding, only replace button surfaces.
     text = text.replace('PlasmaComponents.ToolButton {', 'ControlHeaderButton {')
+    # Native header actions supply their own icons, bypassing ControlHeaderButton's content.
+    for button, indent in [('actionButton', ' ' * 24), ('actionsButton', ' ' * 20)]:
+        active = f'active: {button}.hovered'
+        text = replace(text, active, f'{active}\n{indent}isMask: true\n{indent}color: Kirigami.Theme.textColor')
     text = text.replace('implicitWidth: Kirigami.Units.iconSizes.smallMedium', 'implicitWidth: 18')
     text = replace(text, '            Repeater {\n                id: primaryActionButtons', '''            Loader {
                 id: widgetHeaderControl
@@ -440,14 +447,46 @@ def build(destination):
     path = tray / 'main.qml'
     text = replace(path.read_text(), 'visible: root.hiddenLayout.itemCount > 0', 'visible: true // The control center is useful even with no hidden icons.')
     text = replace(text, 'import QtQuick\n', 'import QtQuick\nimport "NativeLevels" as Levels\n')
+    text = replace(text, '            appletInterface: root', '''            appletInterface: root
+
+            // AppletPopup stops following preferred sizes after it restores a
+            // saved popupWidth/popupHeight. This window serves multiple pages.
+            // Keep the applet owner and stable layout limits, and apply the
+            // current size explicitly on open and as the page changes.
+            function fitPage() {
+                if (!visible) return;
+                const content = expandedRepresentation.Layout;
+                const w = Math.min(maximumWidth, Math.round(content.preferredWidth + leftPadding + rightPadding));
+                const h = Math.min(maximumHeight, Math.round(content.preferredHeight + topPadding + bottomPadding));
+                if (width !== w) width = w;
+                if (height !== h) height = h;
+            }
+            // Resizing can also change the borders. Recheck padding outside
+            // the resize callback to avoid a circular width/height binding.
+            onPaddingChanged: Qt.callLater(fitPage)
+            Connections {
+                target: expandedRepresentation.Layout
+                function onPreferredWidthChanged() { dialog.fitPage(); }
+                function onPreferredHeightChanged() { dialog.fitPage(); }
+            }''')
+    text = replace(text, '                    dialog.requestActivate();',
+                   '                    dialog.fitPage();\n                    dialog.requestActivate();')
     text = replace(text, 'ContainmentItem {\n    id: root', '''ContainmentItem {
     id: root
     property QtObject sequoiaLevelOsd: Levels.LevelOsd {
         delegate: Component { LevelPill {} }
     }''')
     path.write_text(text)
+    # The tooltip for the last hovered panel icon can obscure the next
+    # page. Keep tooltips for items inside the expanded overflow grid.
+    for name in ('PlasmoidItem.qml', 'StatusNotifierItem.qml'):
+        path = tray / name
+        text = replace(path.read_text(), '    active: inVisibleLayout || ',
+                       '    active: inVisibleLayout ? !systemTrayState.expanded : ')
+        path.write_text(text)
     path = tray / 'ExpanderArrow.qml'
     text = path.read_text().replace('i18n("Show hidden icons")', 'i18n("Control Center")').replace('i18n("Show all the items in the system tray in a popup")', 'i18n("Open Control Center")')
+    text = replace(text, '    id: tooltip', '    id: tooltip\n    active: !systemTrayState.expanded')
     # Animate the sliders with the native hover and popup state.
     start = text.index('    Kirigami.Icon {')
     text = text[:start] + '''    ControlCenterIcon {

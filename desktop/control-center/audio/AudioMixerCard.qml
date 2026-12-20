@@ -28,9 +28,9 @@ Details.DetailSurface {
             ColumnLayout {
                 visible: !card.master; Layout.fillWidth: true; spacing: 0
                 PC.Label { Layout.fillWidth: true; text: card.record.name; textFormat: Text.PlainText; elide: Text.ElideRight; font.weight: Font.DemiBold }
-                PC.Label { visible: card.input; text: qsTr("Microphone access"); font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.9; color: Kirigami.Theme.disabledTextColor }
+                PC.Label { visible: card.input; text: qsTr("Microphone access"); font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.9; color: card.secondaryTextColor }
             }
-            PC.Label { objectName: "audioPercent:" + card.record.id; text: card.record.muted ? qsTr("Muted") : qsTr("%1%").arg(Math.round(card.record.volume)); color: Kirigami.Theme.disabledTextColor }
+            PC.Label { objectName: "audioPercent:" + card.record.id; text: card.record.muted ? qsTr("Muted") : qsTr("%1%").arg(Math.round(card.record.volume)); color: card.secondaryTextColor }
             AudioActionButton { visible: !card.master; flat: true; text: qsTr("App audio options"); icon.name: "view-more-symbolic"; display: PC.AbstractButton.IconOnly; Accessible.name: text; onClicked: card.controller.options(card.record.id,this); PC.ToolTip { text: parent.text } }
         }
         AudioVolumeRow { Layout.fillWidth: true; record: card.record; controller: card.controller; input: card.input }

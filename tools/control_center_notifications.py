@@ -56,7 +56,7 @@ def style_notifications(destination, source, replace):
         ('spacing: Kirigami.Units.smallSpacing', 'spacing: 8'),
         ('Layout.preferredWidth: Kirigami.Units.iconSizes.small', 'Layout.preferredWidth: 24'),
         ('Layout.preferredHeight: Kirigami.Units.iconSizes.small', 'Layout.preferredHeight: 24'),
-        ('        opacity: 0.9', '        opacity: 1\n        font.family: Kirigami.Theme.smallFont.family\n        font.pointSize: Kirigami.Theme.smallFont.pointSize\n        font.weight: Font.Medium\n        color: Kirigami.Theme.disabledTextColor'),
+        ('        opacity: 0.9', '        opacity: 1\n        font.family: Kirigami.Theme.defaultFont.family\n        font.pointSize: Kirigami.Theme.defaultFont.pointSize\n        font.weight: Font.Medium\n        color: Qt.alpha(Kirigami.Theme.textColor, 0.92)'),
     ])
     edit('components/Summary.qml', [
         ('else if (jobState === NotificationManager.Notifications.JobStateStopped)', 'else if (modelInterface.jobState === NotificationManager.Notifications.JobStateStopped)'),
@@ -66,7 +66,7 @@ def style_notifications(destination, source, replace):
         ('    id: bodyLabel', '    id: bodyLabel\n    font: Kirigami.Theme.defaultFont\n    renderType: Text.NativeRendering'),
     ])
     edit('components/HeadingButtons.qml', [
-        ('        opacity: 0.9', '        opacity: 1\n        font: Kirigami.Theme.smallFont\n        color: Kirigami.Theme.disabledTextColor'),
+        ('        opacity: 0.9', '        opacity: 1\n        font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.95\n        color: Qt.alpha(Kirigami.Theme.textColor, 0.92)'),
         ('icon.name: "window-close"', 'icon.name: "window-close-symbolic"'),
     ])
     path = directory / 'components/HeadingButtons.qml'

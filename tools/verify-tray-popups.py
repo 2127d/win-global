@@ -76,19 +76,24 @@ with tempfile.TemporaryDirectory(prefix='sequoia-tray-popup-',ignore_cleanup_err
     order = '2'
     policy = f'shownItems={enabled}\nshowAllItems=true'
     extra = ''
+    saved_size = ''
     if args.islands:
         subprocess.run(['kpackagetool6', '--type', 'Plasma/Applet', '--install', args.islands.resolve()],
                        env=dict(os.environ, HOME=str(base), XDG_DATA_HOME=str(base/'data'),
                                 XDG_CONFIG_HOME=str(base/'config'), XDG_CACHE_HOME=str(base/'cache'),
                                 DBUS_SESSION_BUS_ADDRESS='unix:path='+str(base/'no-session')), check=True)
         order = '2;3;4'
-        enabled = ','.join('org.sequoia.' + name for name in (
-            'volume', 'notifications', 'clipboard', 'bluetooth', 'battery'))
+        # Reproduce an existing panel after login. AppletPopup stores these
+        # directly on the tray containment, outside the General group.
+        saved_size = 'popupWidth=320\npopupHeight=404\n'
+        enabled = ','.join('org.sequoia.' + name for name in ('volume', 'clipboard', 'bluetooth'))
+        shown = ','.join('org.sequoia.' + name for name in (
+            'brightness', 'notifications', 'weather', 'battery', 'networkmanagement', 'devicenotifier'))
         # Pin the test layout so newly discovered system applets cannot change the result.
         tiles = ['bluetooth', 'focus', 'microphone', 'volume', 'output', 'tray:org.sequoia.clipboard']
         layout = json.dumps({'version': 1, 'tiles': [{'id': name, 'w': 4 if name in ('volume', 'output') else 3, 'h': 1} for name in tiles]})
-        policy = f'shownItems=org.sequoia.brightness\nhiddenItems={enabled}\nshowAllItems=false\ncontrolCenterHeight=351\nquickSettingsLayout={layout}'
-        enabled += ',org.sequoia.brightness'
+        policy = f'shownItems={shown}\nhiddenItems={enabled}\nshowAllItems=false\ncontrolCenterHeight=351\nquickSettingsLayout={layout}'
+        enabled += ',' + shown
         extra = (
             '[Containments][1][Applets][3]\nplugin=org.sequoia.panelislands\n'
             '[Containments][1][Applets][4]\nplugin=org.kde.plasma.digitalclock\n'
@@ -100,7 +105,7 @@ with tempfile.TemporaryDirectory(prefix='sequoia-tray-popup-',ignore_cleanup_err
     (base/'config/plasma-org.kde.plasma.desktop-appletsrc').write_text(
         '[Containments][1]\nplugin=org.kde.panel\nlocation=3\nformfactor=2\nlastScreen=0\n'
         f'[Containments][1][General]\nAppletOrder={order}\n'
-        '[Containments][1][Applets][2]\nplugin=org.sequoia.systemtray\n'
+        f'[Containments][1][Applets][2]\nplugin=org.sequoia.systemtray\n{saved_size}'
         f'[Containments][1][Applets][2][General]\nknownItems={known}\nextraItems={enabled}\n{policy}\npin=false\n'
         + extra)
     (base/'config/plasmashellrc').write_text('[PlasmaViews][Panel 1]\nlengthMode=0\n[PlasmaViews][Panel 1][Defaults]\nthickness=40\n')

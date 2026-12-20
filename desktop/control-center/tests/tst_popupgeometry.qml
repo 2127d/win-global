@@ -29,9 +29,30 @@ Item {
             geometry.targetHeight=380;wait(100);compare(geometry.height,stopped);verify(!geometry.running);
             geometry.active=true;tryCompare(geometry,"ready",true);compare(geometry.height,380);verify(!geometry.running);
         }
+        function test_panel_selection_interrupts_resize() {
+            geometry.targetHeight = 650;
+            tryCompare(geometry, "running", true);
+            geometry.reset();
+            geometry.targetHeight = 300;
+            compare(geometry.appliedHeight, 300);
+            verify(!geometry.running);
+            tryCompare(geometry, "ready", true);
+            compare(geometry.appliedHeight, 300);
+        }
+        function test_islands_follow_every_target_without_waiting_for_a_timer() {
+            geometry.duration = 0;
+            tryCompare(geometry, "instant", true);
+            for (const size of [[426, 362], [332, 381], [426, 414], [297, 351]]) {
+                geometry.targetWidth = size[0];
+                geometry.targetHeight = size[1];
+                compare(geometry.appliedWidth, size[0]);
+                compare(geometry.appliedHeight, size[1]);
+                verify(!geometry.running);
+            }
+        }
         function test_reduced_motion_and_width() {
-            geometry.duration=0;geometry.targetHeight=650;tryCompare(geometry,"height",650);verify(!geometry.running);
-            geometry.duration=200;geometry.targetWidth=570;wait(60);verify(geometry.width>418 && geometry.width<570);tryCompare(geometry,"width",570);
+            geometry.duration=0;geometry.targetHeight=650;tryCompare(geometry,"appliedHeight",650);verify(!geometry.running);
+            geometry.duration=200;tryCompare(geometry,"ready",true);geometry.targetWidth=570;wait(60);verify(geometry.width>418 && geometry.width<570);tryCompare(geometry,"width",570);
         }
     }
 }

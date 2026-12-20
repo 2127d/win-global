@@ -19,7 +19,7 @@ Details.DetailSurface {
         ColumnLayout {
             Layout.fillWidth:true;spacing:0
             PC.Label {Layout.fillWidth:true;text:card.title;elide:Text.ElideRight;font.weight:Font.DemiBold;font.pointSize:Kirigami.Theme.defaultFont.pointSize*0.9}
-            PC.Label {text:card.busy?qsTr("Scanning…"):card.checked?qsTr("On"):qsTr("Off");color:Kirigami.Theme.disabledTextColor;font.pointSize:Kirigami.Theme.defaultFont.pointSize*0.8}
+            PC.Label {text:card.busy?qsTr("Scanning…"):card.checked?qsTr("On"):qsTr("Off");color:card.secondaryTextColor;font.pointSize:Kirigami.Theme.defaultFont.pointSize*0.8}
         }
         PC.Switch {
             id:toggle;objectName:card.objectName+"Switch";text:card.title;Accessible.name:card.title
@@ -29,7 +29,7 @@ Details.DetailSurface {
                 width:36;height:22;y:(toggle.height-height)/2;radius:height/2
                 color:toggle.checked?Kirigami.Theme.highlightColor:Qt.alpha(Kirigami.Theme.textColor,0.18)
                 border.width:toggle.visualFocus?2:0;border.color:Kirigami.Theme.focusColor
-                Rectangle {width:18;height:18;y:2;x:2+toggle.visualPosition*16;radius:9;color:Kirigami.Theme.backgroundColor}
+                Rectangle {width:18;height:18;y:2;x:2+toggle.visualPosition*16;radius:9;color:"white"}
             }
         }
     }

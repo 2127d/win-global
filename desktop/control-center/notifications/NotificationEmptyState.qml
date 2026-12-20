@@ -23,6 +23,6 @@ Details.DetailSurface {
             Kirigami.Icon { anchors.centerIn: parent; width: 28; height: 28; source: card.iconName; isMask: true; color: Kirigami.Theme.textColor }
         }
         PC.Label { Layout.fillWidth: true; text: card.title; font.weight: Font.DemiBold; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap }
-        PC.Label { Layout.fillWidth: true; text: card.explanation; visible: text.length > 0; color: Kirigami.Theme.disabledTextColor; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; textFormat: Text.PlainText }
+        PC.Label { Layout.fillWidth: true; text: card.explanation; visible: text.length > 0; color: card.secondaryTextColor; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; textFormat: Text.PlainText }
     }
 }

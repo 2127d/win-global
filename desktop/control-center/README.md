@@ -14,7 +14,12 @@ Panel icons open their applet directly, including during a close or Back
 animation. `ControlNavigation.qml` animates only explicit navigation inside
 Control Center. Forward slides left and Back slides right in framed mode.
 Panel Islands uses a short in-place fade so only one page contributes a blur
-mask. The applets keep their own `details/DetailNavigationStack.qml` and
+mask. Each panel selection cancels any pending resize. Floating pages supply
+their preferred size immediately, with stable window constraints so the new
+footer can land at its final position on the first frame. The shared popup
+applies the current page's preferred size on open and on size changes, even
+when Plasma has restored a previous page's saved dimensions. Panel icon
+tooltips stay hidden while the shared popup is open. The applets keep their own `details/DetailNavigationStack.qml` and
 `DetailPageDeck.qml` navigation. Check transitions and interruptions with
 `desktop/control-center/tests/tst_navigation.qml` and real panel clicks with
 `python3 tools/verify-tray-popups.py` and its `--islands PACKAGE` variant.

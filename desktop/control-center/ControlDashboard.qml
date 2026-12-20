@@ -24,7 +24,12 @@ ColumnLayout {
     property string selectedId: ""
     readonly property real gridGap: 10
     readonly property real gridWidth: Math.min(scroll.availableWidth, 482)
-    readonly property int columns: gridWidth >= 362 ? 6 : 4
+    // Repack the same saved sizes into wider cells for larger system fonts.
+    FontMetrics { id: gridFont; font: Kirigami.Theme.defaultFont }
+    // The two-row media tile reserves 28px for artwork, 26px for transport,
+    // 10px for padding and up to four lines of metadata.
+    readonly property real minMediaHeight: 64 + 4 * gridFont.height
+    readonly property int columns: gridWidth >= 3 * minMediaHeight + 2 * gridGap ? 6 : 4
     readonly property real unit: (gridWidth - (columns - 1) * gridGap) / columns
     readonly property var catalog: makeCatalog()
     readonly property var records: editing ? draft : Tiles.parse(layoutJson, catalog)
@@ -232,12 +237,11 @@ ColumnLayout {
         }
         Popup.GlassToolButton { objectName: "removeSelectedTile"; text: qsTr("Remove tile"); icon.name: "list-remove"; display: PC.AbstractButton.IconOnly; enabled: !!dashboard.selectedSpec; onClicked: dashboard.removeTile(dashboard.selectedId); PC.ToolTip { text: parent.text } }
     }
-    PC.Label {
+    Details.DetailCaption {
         Layout.fillWidth: true
         visible: dashboard.editing
         text: qsTr("Drag to move · drag the corner to resize")
         wrapMode: Text.WordWrap
-        color: Kirigami.Theme.disabledTextColor
         font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.9
     }
     Item {
@@ -312,18 +316,17 @@ ColumnLayout {
                             PC.Label { anchors.centerIn: parent; width: parent.width - 16; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: dashboard.gesturePlacement?.spec.title ?? "" }
                         }
                     }
-                    PC.Label {
+                    Details.DetailCaption {
                         Layout.fillWidth: true
                         visible: dashboard.placements.length === 0
                         text: dashboard.editing ? qsTr("Add tiles below to build your layout.") : qsTr("No tiles. Choose Edit tiles to add controls.")
                         wrapMode: Text.WordWrap
-                        color: Kirigami.Theme.disabledTextColor
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
                         visible: dashboard.editing
                         spacing: 8
-                        PC.Label { text: qsTr("Add tiles"); font.weight: Font.DemiBold }
+                        Details.DetailCaption { text: qsTr("Add tiles"); font.weight: Font.DemiBold }
                         Repeater {
                             model: dashboard.availableTiles
                             delegate: Popup.GlassButton {
@@ -336,8 +339,8 @@ ColumnLayout {
                                 onClicked: dashboard.addTile(modelData.id)
                             }
                         }
-                        PC.Label { Layout.fillWidth: true; visible: dashboard.availableTiles.length === 0; text: qsTr("All available tiles are already added."); wrapMode: Text.WordWrap; color: Kirigami.Theme.disabledTextColor }
-                        PC.Label { Layout.fillWidth: true; text: qsTr("Enable more applets in System Tray settings to make them available here."); wrapMode: Text.WordWrap; color: Kirigami.Theme.disabledTextColor; font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.9 }
+                        Details.DetailCaption { Layout.fillWidth: true; visible: dashboard.availableTiles.length === 0; text: qsTr("All available tiles are already added."); wrapMode: Text.WordWrap }
+                        Details.DetailCaption { Layout.fillWidth: true; text: qsTr("Enable more applets in System Tray settings to make them available here."); wrapMode: Text.WordWrap; font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.9 }
                         Popup.GlassButton { objectName: "resetTileLayout"; text: qsTr("Reset layout"); onClicked: dashboard.resetLayout() }
                     }
                 }
@@ -370,7 +373,7 @@ ColumnLayout {
             width: Math.min(parent.width - 8, islandActions.implicitWidth + 24)
             height: islandActions.implicitHeight + 12
             radius: height / 2
-            color: islandGlass ? islandColor : Qt.alpha(stateColor, dark ? 0.94 : 0.90)
+            color: floating ? floatingColor : Qt.alpha(stateColor, dark ? 0.94 : 0.90)
             shadow.size: 14
             shadow.yOffset: 3
             shadow.color: Qt.rgba(0, 0, 0, dark ? 0.30 : 0.16)

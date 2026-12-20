@@ -146,6 +146,21 @@ static void start() {
         evaluate(root, "expanded = true");
         root->window()->resize(440, 560);
         QTest::qWait(400);
+        // A loaded history delegate used to inherit black text in both modes.
+        bool checkedSummary = false;
+        for (auto *card : items(root->window()->contentItem())) {
+            if (!card->isVisible() || !card->objectName().startsWith("notificationHistoryCard:")) continue;
+            for (auto *label : items(card)) {
+                if (!label->isVisible() || label->property("text").toString() != "Quiet notification") continue;
+                const auto foreground = label->property("color").value<QColor>();
+                const auto background = evaluate(card, "background.color").value<QColor>();
+                if (!foreground.isValid() || !background.isValid()
+                    || qAbs(foreground.lightnessF() - background.lightnessF()) < 0.45)
+                    fail("History summary does not contrast with its card");
+                checkedSummary = true;
+            }
+        }
+        if (!checkedSummary) fail("Missing history summary");
         root->window()->grabWindow().save(qEnvironmentVariable("SEQUOIA_NOTIFICATION_CAPTURE") + "-history.png");
         qWarning("PASS: native notification delivery, single banner, action, inline reply, close, critical/long text bounds, progress layout, timeout, and DND/history");
         std::_Exit(0);

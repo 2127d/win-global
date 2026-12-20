@@ -18,9 +18,12 @@ ControlGlassSurface {
     readonly property bool iconOnly: width < 95
     readonly property bool vertical: !iconOnly && height > width * 0.7
     readonly property bool showArrow: hasDetails && !iconOnly && width >= 150
+    readonly property bool compact: width < 180 && !iconOnly && !vertical
     signal triggered()
     signal detailsRequested()
-    implicitHeight: Math.max(60, titles.implicitHeight + 20)
+    implicitHeight: Math.max(60, titleMetrics.height + subtitleMetrics.height + 20)
+    FontMetrics { id: titleMetrics; font: titleLabel.font }
+    FontMetrics { id: subtitleMetrics; font: subtitleLabel.font }
     radius: iconOnly ? Math.min(width, height) / 2 : vertical ? 24 : height / 2
     emphasized: selected
     readonly property color foreground: Kirigami.Theme.textColor
@@ -51,7 +54,7 @@ ControlGlassSurface {
                 id: iconDisc
                 x: tile.iconOnly || tile.vertical ? (parent.width - width) / 2 : 10
                 y: tile.vertical ? 14 : (parent.height - height) / 2
-                width: tile.width < 150 && !tile.iconOnly && !tile.vertical ? 24 : 32
+                width: tile.compact ? 24 : 32
                 height: width; radius: width / 2
                 color: tile.islandGlass ? (tile.selected ? "#fbfdff" : Qt.alpha(tile.foreground, 0.12))
                                         : tile.selected ? Kirigami.Theme.highlightColor : Qt.alpha(tile.foreground, 0.08)
@@ -72,11 +75,40 @@ ControlGlassSurface {
                 y: tile.vertical ? 54 : (parent.height - implicitHeight) / 2
                 width: Math.max(0, parent.width - x - (tile.showArrow ? 38 : 10))
                 spacing: 0
-                PC.Label { width: parent.width; text: tile.title; font.weight: Font.DemiBold; color: tile.foreground; elide: Text.ElideRight }
-                PC.Label { visible: tile.width >= 150 || tile.vertical; width: parent.width; text: tile.subtitle; color: tile.foreground; opacity: 0.78; font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.9; maximumLineCount: 1; elide: Text.ElideRight; textFormat: Text.PlainText }
+                readonly property real availableHeight: tile.height - (tile.vertical ? 62 : 8)
+                PC.Label {
+                    id: titleLabel
+                    width: parent.width
+                    text: tile.title
+                    font.weight: Font.DemiBold
+                    color: tile.foreground
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                    maximumLineCount: titles.availableHeight >= 2 * titleMetrics.height
+                                      + (subtitleLabel.visible ? subtitleMetrics.height : 0) ? 2 : 1
+                    elide: Text.ElideRight
+                }
+                PC.Label {
+                    id: subtitleLabel
+                    objectName: "tileSubtitle:" + tile.title
+                    visible: (tile.width >= 150 || tile.vertical) && text.length > 0
+                    width: parent.width
+                    text: tile.subtitle
+                    color: tile.secondaryTextColor
+                    font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.9
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                    maximumLineCount: titles.availableHeight >= titleLabel.implicitHeight + 2 * subtitleMetrics.height ? 2 : 1
+                    elide: Text.ElideRight
+                }
             }
         }
-        PC.ToolTip { text: tile.title + ": " + tile.subtitle }
+        PC.ToolTip {
+            text: tile.title + (tile.subtitle ? ": " + tile.subtitle : "")
+            visible: (toggle.hovered || toggle.visualFocus)
+                     && (tile.iconOnly || titleLabel.truncated || subtitleLabel.truncated
+                         || (!subtitleLabel.visible && tile.subtitle.length > 0))
+        }
     }
     Popup.GlassToolButton {
         anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter
@@ -85,7 +117,7 @@ ControlGlassSurface {
         visible: tile.showArrow
         text: qsTr("%1 details").arg(tile.title)
         display: PC.AbstractButton.IconOnly
-        contentItem: Kirigami.Icon { source: "go-next-symbolic"; color: tile.foreground; selected: tile.selected; implicitWidth: 16; implicitHeight: 16; isMask: true }
+        contentItem: Kirigami.Icon { source: "go-next-symbolic"; color: tile.foreground; implicitWidth: 16; implicitHeight: 16; isMask: true }
         onClicked: tile.detailsRequested()
         PC.ToolTip { text: parent.text }
     }

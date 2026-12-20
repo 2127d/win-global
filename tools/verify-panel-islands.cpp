@@ -69,6 +69,51 @@ static void checkDirectBrightness(QQuickItem *tray)
     check(!popup(), "brightness button closes its popup");
 }
 
+// Sample painted frames, not just settled sizes. The old popup constraints
+// left the destination's footer at the previous page's height during a switch.
+static void checkPanelSwitches(QQuickItem *tray, QQuickItem *dashboard)
+{
+    auto *window = dashboard->window();
+    auto *state = tray->property("systemTrayState").value<QObject *>();
+    int frames = 0;
+    const auto connection = QObject::connect(window, &QQuickWindow::beforeSynchronizing, window, [&] {
+        // Direct connection while the GUI thread is blocked at scene synchronization.
+        const QSize target(qRound(dashboard->property("targetWidth").toDouble()),
+                           qRound(dashboard->property("targetHeight").toDouble()));
+        if (dashboard->size().toSize() != target)
+            check(false, "destination rendered with stale popup dimensions");
+        ++frames;
+    }, Qt::DirectConnection);
+    for (const auto name : {"notifications", "weather", "notifications", "weather",
+                            "battery", "networkmanagement", "devicenotifier", "brightness",
+                            "devicenotifier", "networkmanagement", "battery"}) {
+        const QString id = QStringLiteral("org.sequoia.") + name;
+        QQuickItem *icon = nullptr;
+        for (auto *item : items(tray))
+            if (item->isVisible() && item->property("itemId").toString() == id) icon = item;
+        check(icon, qPrintable(id));
+        QTest::mouseClick(tray->window(), Qt::LeftButton, Qt::NoModifier,
+                          icon->mapToScene(icon->boundingRect().center()).toPoint());
+        QTest::qWait(75);
+        auto *active = state->property("activeApplet").value<QObject *>();
+        auto *applet = active ? active->property("_plasma_applet").value<QObject *>() : nullptr;
+        check(popup() == window && applet && applet->property("pluginName").toString() == id,
+              "rapid panel switch selects the requested widget in the same popup");
+        if (id == QStringLiteral("org.sequoia.brightness")) {
+            // Reopen on another widget before Plasma's 100 ms visibility sync.
+            QTest::mouseClick(tray->window(), Qt::LeftButton, Qt::NoModifier,
+                              icon->mapToScene(icon->boundingRect().center()).toPoint());
+            QTest::qWait(30);
+            check(!popup(), "second click closes the selected widget");
+        }
+    }
+    QMetaObject::invokeMethod(dashboard, "goHome");
+    QTest::qWait(300);
+    QObject::disconnect(connection);
+    check(frames > 0 && dashboard->property("compactDashboard").toBool(),
+          "rapid switches and Back keep island geometry synchronized");
+}
+
 static int rimCount(QQuickWindow *popup)
 {
     int count = 0;
@@ -199,6 +244,10 @@ static void start()
         QQuickItem *dashboard = nullptr;
         for (auto *item : items(pop->contentItem()))
             if (item->objectName() == "sequoiaControlCenter") dashboard = item;
+        check(dashboard, "found Control Center");
+        check(dashboard->size().toSize() == QSize(297, 351),
+              "dashboard uses its configured size instead of the saved shared popup size");
+        checkPanelSwitches(tray, dashboard);
         check(dashboard && QMetaObject::invokeMethod(dashboard, "openApplet", Q_ARG(QVariant, QVariant("org.sequoia.volume"))),
               "requested volume detail page");
         QTest::qWait(600);

@@ -49,6 +49,7 @@ FocusScope {
                 id: content; width: parent.width; spacing: 12
                 Repeater { id: devices; model: view.controller.devicesModel; delegate: view.deviceDelegate }
                 Details.DetailSurface {
+                    id: emptyCard
                     objectName: "diskEmptyCard"
                     Layout.fillWidth: true; radius: 22
                     visible: devices.count === 0
@@ -61,7 +62,7 @@ FocusScope {
                             text: view.controller.filter === "removable" ? qsTr("No removable devices attached") : qsTr("No disks available")
                         }
                         PC.Label {
-                            Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; color: Kirigami.Theme.disabledTextColor
+                            Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; color: emptyCard.secondaryTextColor
                             text: view.controller.filter === "removable" ? qsTr("Connect a drive, memory card or other storage device to get started.") : qsTr("Available storage devices will appear here.")
                         }
                     }

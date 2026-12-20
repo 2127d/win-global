@@ -36,7 +36,7 @@ Details.DetailSurface {
         id: content
         anchors.fill: parent; anchors.margins: 16
         spacing: 16
-        PC.Label { text: qsTr("Power mode"); color: Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont }
+        PC.Label { text: qsTr("Power mode"); color: card.secondaryTextColor; font: Kirigami.Theme.smallFont }
         RowLayout {
             spacing: 14
             Rectangle {
@@ -47,7 +47,7 @@ Details.DetailSurface {
             ColumnLayout {
                 Layout.fillWidth: true; spacing: 4
                 PC.Label { objectName: "powerModeTitle"; Layout.fillWidth: true; text: card.modeName; font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.25; font.weight: Font.DemiBold; wrapMode: Text.Wrap }
-                PC.Label { Layout.fillWidth: true; text: card.description; color: Kirigami.Theme.disabledTextColor; wrapMode: Text.Wrap }
+                PC.Label { Layout.fillWidth: true; text: card.description; color: card.secondaryTextColor; wrapMode: Text.Wrap }
             }
         }
         GridLayout {
@@ -75,14 +75,14 @@ Details.DetailSurface {
                 }
             }
         }
-        PC.Label { objectName: "powerConstraint"; Layout.fillWidth: true; visible: text.length > 0; text: card.constraint; wrapMode: Text.Wrap; color: Kirigami.Theme.disabledTextColor }
+        PC.Label { objectName: "powerConstraint"; Layout.fillWidth: true; visible: text.length > 0; text: card.constraint; wrapMode: Text.Wrap; color: card.secondaryTextColor }
         Repeater {
             model: card.controller.profileHolds.filter(h => h.profile === card.controller.activeProfile)
             RowLayout {
                 required property var modelData
                 Layout.fillWidth: true; spacing: 8
                 Kirigami.Icon { Layout.preferredWidth: 18; Layout.preferredHeight: 18; source: modelData.icon || "application-x-executable" }
-                PC.Label { Layout.fillWidth: true; text: qsTr("Requested by %1: %2").arg(modelData.name).arg(modelData.reason); textFormat: Text.PlainText; wrapMode: Text.Wrap; color: Kirigami.Theme.disabledTextColor }
+                PC.Label { Layout.fillWidth: true; text: qsTr("Requested by %1: %2").arg(modelData.name).arg(modelData.reason); textFormat: Text.PlainText; wrapMode: Text.Wrap; color: card.secondaryTextColor }
             }
         }
     }

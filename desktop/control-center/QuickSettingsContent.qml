@@ -102,13 +102,13 @@ ControlGlassSurface {
                                     implicitWidth: 18; implicitHeight: 18
                                     isMask: true; color: Kirigami.Theme.textColor
                                 }
-                                PC.Label { text: Math.round(100 * parent.brightness / Math.max(1, parent.maxBrightness)) + "%"; Layout.minimumWidth: 34; horizontalAlignment: Text.AlignRight; color: Kirigami.Theme.disabledTextColor }
+                                PC.Label { text: Math.round(100 * parent.brightness / Math.max(1, parent.maxBrightness)) + "%"; Layout.minimumWidth: 34; horizontalAlignment: Text.AlignRight; color: displayCard.secondaryTextColor }
                             }
                         }
                         PC.Label {
                             visible: !content.controller.backend.brightnessAvailable
                             text: qsTr("No adjustable display detected")
-                            color: Kirigami.Theme.disabledTextColor
+                            color: displayCard.secondaryTextColor
                             Layout.fillWidth: true
                             elide: Text.ElideRight
                             font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.9
@@ -126,9 +126,11 @@ ControlGlassSurface {
     objectName: "mediacontrollerCard"
     radius: 24
                 ColumnLayout {
-                    anchors.fill: parent; anchors.margins: 10
-                    spacing: 2
+                    anchors.fill: parent; anchors.margins: 8
+                    anchors.topMargin: 5; anchors.bottomMargin: 5
+                    spacing: 0
                     RowLayout {
+                        id: artworkRow
                         Rectangle {
                             implicitWidth: 28; implicitHeight: 28; radius: 10
                             color: Qt.alpha(Kirigami.Theme.highlightColor, 0.12)
@@ -139,10 +141,45 @@ ControlGlassSurface {
                         IconButton { objectName: "mediaDetails"; text: qsTr("Media players"); icon.name: "go-next-symbolic"; onClicked: content.controller.openApplet("org.kde.plasma.mediacontroller") }
                     }
                     Item { Layout.fillHeight: true }
-                    PC.Label { text: content.controller.backend.track; Layout.fillWidth: true; font.weight: Font.DemiBold; elide: Text.ElideRight; textFormat: Text.PlainText }
-                    PC.Label { text: content.controller.backend.artist; Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText; color: Kirigami.Theme.disabledTextColor; font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.9 }
+                    Column {
+                        id: metadata
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        readonly property real availableHeight: parent.height - artworkRow.implicitHeight - transport.implicitHeight
+                        FontMetrics { id: titleMetrics; font: track.font }
+                        FontMetrics { id: artistMetrics; font: artist.font }
+                        PC.Label {
+                            id: track
+                            objectName: "mediaTrack"
+                            width: parent.width
+                            text: content.controller.backend.track
+                            font.weight: Font.DemiBold
+                            textFormat: Text.PlainText
+                            wrapMode: Text.Wrap
+                            maximumLineCount: metadata.availableHeight >= 2 * titleMetrics.height + artistMetrics.height ? 2 : 1
+                            elide: Text.ElideRight
+                        }
+                        PC.Label {
+                            id: artist
+                            objectName: "mediaArtist"
+                            width: parent.width
+                            text: content.controller.backend.artist
+                            color: card.secondaryTextColor
+                            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.9
+                            textFormat: Text.PlainText
+                            wrapMode: Text.Wrap
+                            maximumLineCount: metadata.availableHeight >= track.implicitHeight + 2 * artistMetrics.height ? 2 : 1
+                            elide: Text.ElideRight
+                        }
+                        HoverHandler { id: metadataHover }
+                        PC.ToolTip {
+                            visible: metadataHover.hovered && (track.truncated || artist.truncated)
+                            text: [track.text, artist.text].join("\n")
+                        }
+                    }
                     Item { Layout.fillHeight: true }
                     RowLayout {
+                        id: transport
                         Layout.fillWidth: true
                         spacing: 0
                         IconButton { text: qsTr("Previous track"); icon.name: "media-skip-backward-symbolic"; enabled: content.controller.backend.canPrevious; onClicked: content.controller.backend.previous() }
@@ -168,7 +205,7 @@ ControlGlassSurface {
                         RowLayout {
                             Layout.leftMargin: 8; Layout.rightMargin: 8
                             PC.Label { text: qsTr("Sound"); font.weight: Font.DemiBold; Layout.fillWidth: true; elide: Text.ElideRight }
-                            PC.Label { text: content.controller.backend.muted ? qsTr("Muted") : content.controller.backend.volume + "%"; color: Kirigami.Theme.disabledTextColor; elide: Text.ElideRight }
+                            PC.Label { text: content.controller.backend.muted ? qsTr("Muted") : content.controller.backend.volume + "%"; color: card.secondaryTextColor; elide: Text.ElideRight }
                         }
                         RowLayout {
                             spacing: 4

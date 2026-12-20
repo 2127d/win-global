@@ -147,7 +147,7 @@ FocusScope {
                                         visible: view.remaining.length > 0
                                         Layout.leftMargin: 10; Layout.topMargin: 4
                                         text: qsTr("Your devices")
-                                        color: Kirigami.Theme.disabledTextColor
+                                        color: Qt.alpha(Kirigami.Theme.textColor, 0.92)
                                     }
                                     Repeater {
                                         model: view.remaining
@@ -176,7 +176,7 @@ FocusScope {
                                         onClicked: view.goBack()
                                     }
                                     PC.Label { Layout.fillWidth: true; text: view.detailDevice?.name ?? ""; textFormat: Text.PlainText; wrapMode: Text.Wrap; font.weight: Font.DemiBold; font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.2 }
-                                    PC.Label { Layout.fillWidth: true; text: view.detailDevice?.failed ? qsTr("Connection failed — try again") : view.detailDevice?.connecting ? qsTr("Connecting…") : view.detailDevice?.disconnecting ? qsTr("Disconnecting…") : view.detailDevice?.connected ? qsTr("Connected") : qsTr("Not connected"); wrapMode: Text.Wrap; color: Kirigami.Theme.disabledTextColor }
+                                    PC.Label { Layout.fillWidth: true; text: view.detailDevice?.failed ? qsTr("Connection failed — try again") : view.detailDevice?.connecting ? qsTr("Connecting…") : view.detailDevice?.disconnecting ? qsTr("Disconnecting…") : view.detailDevice?.connected ? qsTr("Connected") : qsTr("Not connected"); wrapMode: Text.Wrap; color: Qt.alpha(Kirigami.Theme.textColor, 0.92) }
                                     GridLayout {
                                         Layout.fillWidth: true; columns: 2; columnSpacing: 12; rowSpacing: 10
                                         Repeater {
@@ -188,7 +188,7 @@ FocusScope {
                                                 textFormat: Text.PlainText
                                                 Layout.fillWidth: index % 2 === 1
                                                 wrapMode: Text.WrapAnywhere
-                                                color: index % 2 ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+                                                color: index % 2 ? Kirigami.Theme.textColor : Qt.alpha(Kirigami.Theme.textColor, 0.92)
                                             }
                                         }
                                     }

@@ -33,6 +33,7 @@ FocusScope {
                 Loader { Layout.fillWidth: true; active: !!view.batteryCards; visible: active && implicitHeight > 0; sourceComponent: view.batteryCards }
                 PowerProfileCard { Layout.fillWidth: true; controller: view.controller }
                 Details.DetailSurface {
+                    id: sleepCard
                     objectName: "powerSleepCard"
                     Layout.fillWidth: true; radius: 24
                     implicitHeight: sleepContent.implicitHeight + 28
@@ -65,7 +66,7 @@ FocusScope {
                             text: view.controller.isManuallyInhibited
                                 ? qsTr("Automatic sleep and screen locking are blocked. This uses more energy.")
                                 : qsTr("Prevent automatic sleep and screen locking while you need the computer awake.")
-                            wrapMode: Text.Wrap; color: Kirigami.Theme.disabledTextColor
+                            wrapMode: Text.Wrap; color: sleepCard.secondaryTextColor
                         }
                         Loader {
                             Layout.fillWidth: true

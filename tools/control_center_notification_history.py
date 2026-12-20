@@ -87,6 +87,13 @@ def style_notification_history(destination, replace):
         leftPadding: 0; rightPadding: 0
         PlasmaComponents3.ScrollBar.horizontal.policy: PlasmaComponents3.ScrollBar.AlwaysOff
         background: null''')
+    # SwipeDelegate may supply an invalid palette. Give loaded groups and
+    # notifications the same Window foreground as their independent island.
+    text = replace(text, '                    id: delegateLoader', '''                    id: delegateLoader
+                    Kirigami.Theme.inherit: false
+                    Kirigami.Theme.colorSet: Kirigami.Theme.Window
+                    Kirigami.Theme.textColor: delegate.background.Kirigami.Theme.textColor
+                    Kirigami.Theme.backgroundColor: delegate.background.Kirigami.Theme.backgroundColor''')
     text = replace(text, '            id: list\n', '            id: list\n            objectName: "notificationHistoryList"\n            contentWidth: width\n            clip: true\n            layer.enabled: true // Keep delegate glass effects inside the scrolling viewport.\n')
     text = replace(text, 'topMargin: Kirigami.Units.largeSpacing', 'topMargin: 6')
     text = replace(text, '\n            spacing: Kirigami.Units.smallSpacing', '\n            spacing: 10')

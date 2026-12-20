@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 import QtQuick
 
-// Measurements are queued before they reach native window constraints. Animate
-// only an already-open popup; opening must not inherit the last page's size.
+// Use intrinsic dimensions from the first frame of a new panel selection.
+// Only resize an already open, framed page with motion.
 QtObject {
     id: geometry
     property real targetWidth: 418
@@ -13,14 +13,26 @@ QtObject {
     property real height: targetHeight
     property bool ready: false
     readonly property bool running: widthMotion.running || heightMotion.running
-    function schedule() { if (active) settle.restart(); }
+    // Plasma updates the popup borders during resize. Sample the resulting
+    // motion policy outside that callback to avoid a border/size binding loop.
+    property bool instant: false
+    readonly property int appliedWidth: Math.round(instant || !ready ? targetWidth : width)
+    readonly property int appliedHeight: Math.round(instant || !ready ? targetHeight : height)
+    function updateMotion() {
+        if (instant === (duration <= 0)) return;
+        instant = duration <= 0;
+        reset();
+    }
+    Component.onCompleted: updateMotion()
+    function schedule() { if (active && !instant) settle.restart(); }
     onTargetWidthChanged: schedule()
     onTargetHeightChanged: schedule()
-    onDurationChanged: schedule()
-    onActiveChanged: {
+    onDurationChanged: Qt.callLater(updateMotion)
+    onActiveChanged: reset()
+    function reset() {
         ready = false;
         widthMotion.stop(); heightMotion.stop(); settle.stop();
-        if (active) settle.restart();
+        schedule();
     }
     function retarget(animation, name, value) {
         if (Math.abs((animation.running ? animation.to : geometry[name]) - value) < 0.5) return;

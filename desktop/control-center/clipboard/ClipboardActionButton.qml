@@ -21,7 +21,6 @@ Details.DetailButton {
         hovered: button.hovered && button.enabled
         pressed: button.down
         emphasized: button.checked
-        color: button.checked ? Qt.alpha(Kirigami.Theme.highlightColor,0.24) : Qt.alpha(stateColor,dark?0.58:0.46)
         border.color: button.checked ? Qt.alpha(Kirigami.Theme.highlightColor,0.5) : Qt.rgba(1,1,1,dark?0.22:0.64)
         focused: button.visualFocus
     }

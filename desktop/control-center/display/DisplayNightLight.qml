@@ -31,9 +31,9 @@ Details.DetailSurface {
             ColumnLayout {
                 Layout.fillWidth:true;spacing:2
                 PC.Label{text:qsTr("Night Light");font.weight:Font.DemiBold}
-                PC.Label{Layout.fillWidth:true;text:card.statusText;wrapMode:Text.Wrap;color:Kirigami.Theme.disabledTextColor}
+                PC.Label{Layout.fillWidth:true;text:card.statusText;wrapMode:Text.Wrap;color:card.secondaryTextColor}
             }
-            PC.Label{visible:control.available && control.enabled && control.running;text:qsTr("%1 K").arg(control.currentTemperature);color:Kirigami.Theme.disabledTextColor}
+            PC.Label{visible:control.available && control.enabled && control.running;text:qsTr("%1 K").arg(control.currentTemperature);color:card.secondaryTextColor}
         }
         RowLayout {
             Layout.fillWidth:true;spacing:6
@@ -48,7 +48,7 @@ Details.DetailSurface {
                 if(control.transitioning)return control.daylight?qsTr("Transition to day completes at %1").arg(time):qsTr("Transition to night completes at %1").arg(time);
                 return control.daylight?qsTr("Transition to night scheduled for %1").arg(time):qsTr("Transition to day scheduled for %1").arg(time);
             }
-            wrapMode:Text.Wrap;color:Kirigami.Theme.disabledTextColor;font.pointSize:Kirigami.Theme.defaultFont.pointSize*0.9
+            wrapMode:Text.Wrap;color:card.secondaryTextColor;font.pointSize:Kirigami.Theme.defaultFont.pointSize*0.9
         }
     }
 }

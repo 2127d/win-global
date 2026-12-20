@@ -61,12 +61,12 @@ FocusScope {
                     active: view.layoutMode === "mixer" && !!view.output; visible: active
                     sourceComponent: AudioMixerCard { record: view.output || {}; controller: view.controller; master: true }
                 }
-                PC.Label { visible: view.layoutMode === "mixer"; text: qsTr("Apps & destinations"); color: Kirigami.Theme.disabledTextColor; Layout.leftMargin: 10 }
+                Details.DetailCaption { visible: view.layoutMode === "mixer"; text: qsTr("Apps & destinations"); Layout.leftMargin: 10 }
                 Repeater {
                     model: view.layoutMode === "mixer" ? view.streams.length : 0
                     delegate: AudioMixerCard { required property int index; readonly property var modelData: view.streams[index]; Layout.fillWidth: true; record: modelData; controller: view.controller }
                 }
-                PC.Label { visible: view.layoutMode === "mixer" && !view.streams.length; Layout.fillWidth: true; Layout.leftMargin: 10; text: qsTr("No apps are using audio"); wrapMode: Text.Wrap; color: Kirigami.Theme.disabledTextColor }
+                Details.DetailCaption { visible: view.layoutMode === "mixer" && !view.streams.length; Layout.fillWidth: true; Layout.leftMargin: 10; text: qsTr("No apps are using audio"); wrapMode: Text.Wrap }
                 Details.DetailSurface {
                     visible: !view.output
                     Layout.fillWidth: true
@@ -99,7 +99,7 @@ FocusScope {
                             enabled: view.layoutMode !== "channels"
                             onClicked: view.applicationsExpanded = !view.applicationsExpanded
                         }
-                        PC.Label { Layout.fillWidth: true; visible: view.showApps && !view.streams.length; text: qsTr("No apps are using audio"); color: Kirigami.Theme.disabledTextColor; wrapMode: Text.Wrap }
+                        PC.Label { Layout.fillWidth: true; visible: view.showApps && !view.streams.length; text: qsTr("No apps are using audio"); color: Qt.alpha(Kirigami.Theme.textColor, 0.92); wrapMode: Text.Wrap }
                         Repeater {
                             model: view.layoutMode !== "mixer" && view.showApps ? view.streams.length : 0
                             delegate: ColumnLayout {
@@ -113,9 +113,9 @@ FocusScope {
                                     ColumnLayout {
                                         Layout.fillWidth: true; spacing: 0
                                         PC.Label { Layout.fillWidth: true; text: modelData.name; textFormat: Text.PlainText; elide: Text.ElideRight }
-                                        PC.Label { visible: modelData.type === "source-output"; text: qsTr("Microphone access"); color: Kirigami.Theme.disabledTextColor; font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.85 }
+                                        PC.Label { visible: modelData.type === "source-output"; text: qsTr("Microphone access"); color: Qt.alpha(Kirigami.Theme.textColor, 0.92); font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.85 }
                                     }
-                                    PC.Label { text: modelData.muted ? qsTr("Muted") : qsTr("%1%").arg(Math.round(modelData.volume)); color: Kirigami.Theme.disabledTextColor }
+                                    PC.Label { text: modelData.muted ? qsTr("Muted") : qsTr("%1%").arg(Math.round(modelData.volume)); color: Qt.alpha(Kirigami.Theme.textColor, 0.92) }
                                     AudioActionButton { flat: true; icon.name: "view-more-symbolic"; text: qsTr("App audio options"); display: PC.AbstractButton.IconOnly; Accessible.name: text; onClicked: view.controller.options(modelData.id,this); PC.ToolTip { text: parent.text } }
                                 }
                                 AudioVolumeRow { Layout.fillWidth: true; record: modelData; controller: view.controller; input: modelData.type === "source-output" }

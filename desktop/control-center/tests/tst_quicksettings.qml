@@ -62,6 +62,28 @@ Item {
                 }
             }
         }
+        function test_floating_tile_contrast_and_wrapping() {
+            const contacts = find("trayCard:org.kde.merkuro.contact.applet");
+            verify(contacts.maskIcon);
+            const tile = find("BluetoothToggle").parent;
+            tile.islandGlass = true;
+            try {
+                tryCompare(tile, "floating", true);
+                tryVerify(() => tile.color.a >= 0.68 && tile.color.a < 1);
+                verify(tile.secondaryTextColor.a > 0.9);
+                const subtitle = find("tileSubtitle:Bluetooth");
+                verify(subtitle.visible && !subtitle.truncated);
+                verify(subtitle.mapToItem(tile, 0, subtitle.height).y <= tile.height);
+                const media = find("mediacontrollerCard");
+                for (const name of ["mediaTrack", "mediaArtist"]) {
+                    const label = find(name);
+                    verify(!label.truncated, name);
+                    verify(label.mapToItem(media, 0, label.height).y <= media.height - 26);
+                }
+            } finally {
+                tile.islandGlass = false;
+            }
+        }
         function test_level_grip_keeps_input_geometry() {
             for (const name of ["volumeSlider", "brightnessSlider:display-1"]) {
                 const slider = find(name);

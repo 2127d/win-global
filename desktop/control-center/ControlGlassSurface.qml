@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 import QtQuick
-import "SequoiaPopup" as Popup
+import "details" as Details
 
-Popup.GlassSurface {
+Details.DetailSurface {
     hovered: hoverHandler.hovered
     HoverHandler { id: hoverHandler }
 }

@@ -14,6 +14,13 @@ PC.ToolButton {
     rightPadding: 6
     icon.width: 16
     icon.height: 16
+    contentItem: Kirigami.Icon {
+        implicitWidth: control.icon.width
+        implicitHeight: control.icon.height
+        source: control.icon.name || control.icon.source
+        isMask: true
+        color: control.enabled ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+    }
     background: Details.DetailSurface {
         radius: height / 2
         pressed: control.down

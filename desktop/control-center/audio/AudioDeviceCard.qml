@@ -32,7 +32,7 @@ Details.DetailSurface {
             PC.Label {
                 objectName: card.input ? "" : "audioPercent:" + card.record.id
                 text: card.record.muted ? qsTr("Muted") : qsTr("%1%").arg(Math.round(card.record.volume))
-                color: Kirigami.Theme.disabledTextColor
+                color: card.secondaryTextColor
             }
             AudioActionButton {
                 objectName: card.input ? "" : "audioOptions:" + card.record.id
@@ -62,13 +62,13 @@ Details.DetailSurface {
                     Layout.fillWidth: true; active: card.input && card.devices.length > 1; visible: active
                     sourceComponent: AudioDevicePicker { record: card.record; devices: card.devices; controller: card.controller; input: true }
                 }
-                PC.Label { Layout.fillWidth: true; visible: card.input || !!card.record.subtitle; text: card.input ? qsTr("Microphone") : (card.record.subtitle || ""); textFormat: Text.PlainText; elide: Text.ElideRight; color: Kirigami.Theme.disabledTextColor; font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.9 }
+                PC.Label { Layout.fillWidth: true; visible: card.input || !!card.record.subtitle; text: card.input ? qsTr("Microphone") : (card.record.subtitle || ""); textFormat: Text.PlainText; elide: Text.ElideRight; color: card.secondaryTextColor; font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.9 }
             }
             PC.Label {
                 visible: card.input
                 objectName: card.input ? "audioPercent:" + card.record.id : ""
                 text: card.record.muted ? qsTr("Muted") : qsTr("%1%").arg(Math.round(card.record.volume))
-                color: Kirigami.Theme.disabledTextColor
+                color: card.secondaryTextColor
             }
             AudioActionButton {
                 objectName: card.input ? "audioOptions:" + card.record.id : ""

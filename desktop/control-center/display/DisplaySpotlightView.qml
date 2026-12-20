@@ -98,7 +98,7 @@ FocusScope {
                                 DisplayActionButton { Layout.fillWidth: true; flat: true; icon.name: "video-display-symbolic"; text: String(record.number || ""); onClicked: { view.selectedId=record.id; controller.settings(); } }
                                 PC.Label { Layout.fillWidth: true; text: record.name || ""; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; font.weight: Font.DemiBold }
                                 DisplayLevelSlider { Layout.fillWidth: true; record: parent.parent.record; controller: brightnessController }
-                                PC.Label { Layout.alignment: Qt.AlignHCenter; text: view.percent(record); color: Kirigami.Theme.disabledTextColor }
+                                PC.Label { Layout.alignment: Qt.AlignHCenter; text: view.percent(record); color: Qt.alpha(Kirigami.Theme.textColor, 0.92) }
                                 DisplayActionButton { Layout.fillWidth: true; Layout.minimumWidth: 0; flat: true; text: qsTr("Settings"); enabled: controller.settingsAllowed; onClicked: controller.settings() }
                             }
                         }
@@ -126,7 +126,7 @@ FocusScope {
                                 PC.Label {id:selectedLabel;anchors.centerIn:parent;text:qsTr("Selected display");font.pointSize:Kirigami.Theme.defaultFont.pointSize*0.9}
                             }
                             Item { Layout.fillWidth:true }
-                            PC.Label { text:qsTr("%1 connected").arg(view.displays.length);color:Kirigami.Theme.disabledTextColor;font.pointSize:Kirigami.Theme.defaultFont.pointSize*0.9 }
+                            PC.Label { text:qsTr("%1 connected").arg(view.displays.length);color:Qt.alpha(Kirigami.Theme.textColor, 0.92);font.pointSize:Kirigami.Theme.defaultFont.pointSize*0.9 }
                         }
                         RowLayout {
                             objectName: "displayNumberSelector"
@@ -165,14 +165,14 @@ FocusScope {
                             ColumnLayout {
                                 Layout.fillWidth:true;spacing:3
                                 PC.Label {objectName:"displaySelectedName";Layout.fillWidth:true;text:view.selected?.name || "";textFormat:Text.PlainText;wrapMode:Text.Wrap;maximumLineCount:2;elide:Text.ElideRight;font.weight:Font.DemiBold;font.pointSize:Kirigami.Theme.defaultFont.pointSize*1.15}
-                                PC.Label {Layout.fillWidth:true;text:qsTr("Display %1").arg(view.selected?.number || "");color:Kirigami.Theme.disabledTextColor}
+                                PC.Label {Layout.fillWidth:true;text:qsTr("Display %1").arg(view.selected?.number || "");color:Qt.alpha(Kirigami.Theme.textColor, 0.92)}
                             }
                             DisplayActionButton {flat:true;visible:controller.settingsAllowed;display:PC.AbstractButton.IconOnly;icon.name:"view-more-symbolic";text:qsTr("Display settings");Accessible.name:text;onClicked:controller.settings();PC.ToolTip{text:parent.text}}
                         }
                         ColumnLayout {
                             objectName:"displayFeaturedBrightness"
                             Layout.fillWidth:true;visible:!view.allExpanded;spacing:4
-                            RowLayout {Layout.fillWidth:true;PC.Label{text:qsTr("Brightness");Layout.fillWidth:true} PC.Label{objectName:"displaySelectedPercent";text:view.percent(view.selected);color:Kirigami.Theme.disabledTextColor}}
+                            RowLayout {Layout.fillWidth:true;PC.Label{text:qsTr("Brightness");Layout.fillWidth:true} PC.Label{objectName:"displaySelectedPercent";text:view.percent(view.selected);color:Qt.alpha(Kirigami.Theme.textColor, 0.92)}}
                             RowLayout { Layout.fillWidth:true;spacing:10
                                 Kirigami.Icon{source:"brightness-high-symbolic";Layout.preferredWidth:18;Layout.preferredHeight:18;isMask:true}
                                 DisplayLevelSlider { Layout.fillWidth:true; record:view.selected || {};controller:view.controller }
@@ -206,7 +206,7 @@ FocusScope {
                                 RowLayout {
                                     Layout.fillWidth:true;spacing:6
                                     DisplayActionButton {objectName:"displayRowSelect:"+record.id;Layout.fillWidth:true;Layout.minimumWidth:0;flat:true;text:qsTr("%1 · %2").arg(record.number || "").arg(record.name || "");Accessible.name:text;onClicked:view.select(record.id,true);PC.ToolTip{text:parent.text}}
-                                    PC.Label{text:view.percent(record);color:Kirigami.Theme.disabledTextColor}
+                                    PC.Label{text:view.percent(record);color:Qt.alpha(Kirigami.Theme.textColor, 0.92)}
                                 }
                                 DisplayLevelSlider {Layout.fillWidth:true;record:parent.record;controller:view.controller}
                             }
@@ -217,7 +217,7 @@ FocusScope {
                     Layout.fillWidth:true;visible:controller.keyboardAvailable;radius:24;implicitHeight:keyboardBody.implicitHeight+28
                     ColumnLayout {
                         id:keyboardBody;anchors.fill:parent;anchors.margins:14;spacing:6
-                        RowLayout {Layout.fillWidth:true;Kirigami.Icon{source:"input-keyboard-brightness-symbolic";Layout.preferredWidth:20;Layout.preferredHeight:20;isMask:true} PC.Label{Layout.fillWidth:true;text:qsTr("Keyboard Backlight")} PC.Label{text:view.percent(controller.keyboardRecord);color:Kirigami.Theme.disabledTextColor}}
+                        RowLayout {Layout.fillWidth:true;Kirigami.Icon{source:"input-keyboard-brightness-symbolic";Layout.preferredWidth:20;Layout.preferredHeight:20;isMask:true} PC.Label{Layout.fillWidth:true;text:qsTr("Keyboard Backlight")} PC.Label{text:view.percent(controller.keyboardRecord);color:Qt.alpha(Kirigami.Theme.textColor, 0.92)}}
                         DisplayLevelSlider {Layout.fillWidth:true;record:controller.keyboardRecord;controller:view.controller}
                     }
                 }
@@ -231,14 +231,14 @@ FocusScope {
                         RowLayout {
                             Layout.fillWidth:true;spacing:10
                             Kirigami.Icon{source:"lighttable";Layout.preferredWidth:28;Layout.preferredHeight:28}
-                            ColumnLayout {Layout.fillWidth:true;spacing:2;PC.Label{text:qsTr("Theme");font.weight:Font.DemiBold} PC.Label{objectName:"displayCurrentTheme";Layout.fillWidth:true;text:controller.currentTheme;textFormat:Text.PlainText;wrapMode:Text.Wrap;color:Kirigami.Theme.disabledTextColor}}
+                            ColumnLayout {Layout.fillWidth:true;spacing:2;PC.Label{text:qsTr("Theme");font.weight:Font.DemiBold} PC.Label{objectName:"displayCurrentTheme";Layout.fillWidth:true;text:controller.currentTheme;textFormat:Text.PlainText;wrapMode:Text.Wrap;color:Qt.alpha(Kirigami.Theme.textColor, 0.92)}}
                             DisplayActionButton{objectName:"displayThemeSettings";visible:controller.themeSettingsAllowed;flat:true;display:PC.AbstractButton.IconOnly;icon.name:"configure-symbolic";text:qsTr("Configure theme");Accessible.name:text;onClicked:controller.themeSettings();PC.ToolTip{text:parent.text}}
                         }
                         RowLayout {Layout.fillWidth:true;PC.Label{Layout.fillWidth:true;text:qsTr("Dark Mode")} PC.Switch{objectName:"displayDarkMode";checked:controller.darkMode;Accessible.name:qsTr("Dark Mode");onToggled:controller.setDarkMode(checked)}}
-                        PC.Label{objectName:"displayOtherTheme";Layout.fillWidth:true;text:qsTr("Switch to %1").arg(controller.otherTheme);textFormat:Text.PlainText;wrapMode:Text.Wrap;color:Kirigami.Theme.disabledTextColor;font.pointSize:Kirigami.Theme.defaultFont.pointSize*0.9}
+                        PC.Label{objectName:"displayOtherTheme";Layout.fillWidth:true;text:qsTr("Switch to %1").arg(controller.otherTheme);textFormat:Text.PlainText;wrapMode:Text.Wrap;color:Qt.alpha(Kirigami.Theme.textColor, 0.92);font.pointSize:Kirigami.Theme.defaultFont.pointSize*0.9}
                     }
                 }
-                PC.Label {Layout.fillWidth:true;Layout.leftMargin:8;Layout.rightMargin:8;visible:!!controller.statusMessage;text:controller.statusMessage;wrapMode:Text.Wrap;color:Kirigami.Theme.disabledTextColor}
+                Details.DetailCaption {Layout.fillWidth:true;Layout.leftMargin:8;Layout.rightMargin:8;visible:!!controller.statusMessage;text:controller.statusMessage;wrapMode:Text.Wrap}
             }
         }
     }

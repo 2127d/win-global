@@ -12,7 +12,9 @@ ControlTile {
     title: entry.applet?.Plasmoid.title || entry.title || entry.id
     subtitle: (entry.applet?.toolTipSubText || entry.subtitle || qsTr("Open")).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()
     symbol: entry.applet?.Plasmoid.icon || entry.icon || "application-x-executable"
-    maskIcon: false
+    // Preserve full-color application artwork while tinting symbolic tray icons.
+    maskIcon: entry.id === "org.kde.merkuro.contact.applet"
+              || (typeof symbol === "string" && symbol.endsWith("-symbolic"))
     checkable: false
     hasDetails: true
     onTriggered: activate()

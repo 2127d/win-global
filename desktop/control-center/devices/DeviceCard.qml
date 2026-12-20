@@ -26,14 +26,14 @@ Details.DetailSurface {
             ColumnLayout {
                 Layout.fillWidth: true; spacing: 3
                 PC.Label { objectName: "diskName"; Layout.fillWidth: true; text: card.controller.name; textFormat: Text.PlainText; wrapMode: Text.Wrap; font.weight: Font.DemiBold }
-                PC.Label { Layout.fillWidth: true; text: card.controller.kind; textFormat: Text.PlainText; wrapMode: Text.Wrap; font: Kirigami.Theme.smallFont; color: Kirigami.Theme.disabledTextColor }
+                PC.Label { Layout.fillWidth: true; text: card.controller.kind; textFormat: Text.PlainText; wrapMode: Text.Wrap; font: Kirigami.Theme.smallFont; color: card.secondaryTextColor }
             }
             PC.BusyIndicator { objectName: "diskBusy"; Layout.preferredWidth: 24; Layout.preferredHeight: 24; visible: card.controller.busy; running: visible }
         }
         PC.Label {
             objectName: "diskStatus"
             Layout.fillWidth: true; text: card.controller.status; textFormat: Text.PlainText; wrapMode: Text.Wrap
-            color: card.controller.failed ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.disabledTextColor
+            color: card.controller.failed ? Kirigami.Theme.negativeTextColor : card.secondaryTextColor
         }
         ColumnLayout {
             Layout.fillWidth: true; visible: card.controller.capacityVisible; spacing: 6
@@ -52,7 +52,7 @@ Details.DetailSurface {
             PC.Label {
                 objectName: "diskCapacityText"
                 Layout.fillWidth: true; text: card.controller.capacityText; wrapMode: Text.Wrap; font: Kirigami.Theme.smallFont
-                color: card.controller.lowSpace ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.disabledTextColor
+                color: card.controller.lowSpace ? Kirigami.Theme.negativeTextColor : card.secondaryTextColor
             }
         }
         GridLayout {
