@@ -18,6 +18,10 @@
 #include <KPluginMetaData>
 #include <KWindowSystem>
 #include <iostream>
+#ifdef SEQUOIA_HAVE_EXIV2
+#include <exiv2/xmp_exiv2.hpp>
+#include <mutex>
+#endif
 
 #include "SettingsBase.h"
 #include "kcmmetadatahelpers.h"
@@ -49,6 +53,18 @@ int main(int argc, char *argv[])
     // which is before KAboutData::setApplicationData
     QCoreApplication::setApplicationName(binaryName);
 
+#ifdef SEQUOIA_HAVE_EXIV2
+    // Initialize before the wallpaper grid can start concurrent thumbnail jobs.
+    // Exiv2's lazy first use races in XMPMeta::RegisterNamespace.
+    static std::mutex xmpMutex;
+    Exiv2::XmpParser::initialize([](void *, bool lock) {
+        if (lock) {
+            xmpMutex.lock();
+        } else {
+            xmpMutex.unlock();
+        }
+    });
+#endif
     QApplication application(argc, argv);
     if (qEnvironmentVariableIsSet("SEQUOIA_APPEARANCE_HUB")) {
         // Include dialogs/KCMs that create their own engine, as well as the

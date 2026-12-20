@@ -232,10 +232,10 @@ def packages_for(distro, components, apps=()):
     if apps & {'settings', 'appearance-hub'}:
         packages += GUI_PACKAGES[distro]
         packages += {
-            'fedora': ['libplasma-devel', 'qt6-qtsvg-devel', 'qt6-qtshadertools', 'kf6-qqc2-desktop-style'],
-            'arch': ['libplasma', 'qt6-svg', 'qt6-shadertools', 'qqc2-desktop-style'],
-            'ubuntu': ['libplasma-dev', 'qt6-svg-dev', 'qt6-shader-baker', 'qml6-module-org-kde-desktop'],
-            'debian': ['libplasma-dev', 'qt6-svg-dev', 'qt6-shader-baker', 'qml6-module-org-kde-desktop'],
+            'fedora': ['libplasma-devel', 'exiv2-devel', 'qt6-qtsvg-devel', 'qt6-qtshadertools', 'kf6-qqc2-desktop-style'],
+            'arch': ['libplasma', 'exiv2', 'qt6-svg', 'qt6-shadertools', 'qqc2-desktop-style'],
+            'ubuntu': ['libplasma-dev', 'libexiv2-dev', 'qt6-svg-dev', 'qt6-shader-baker', 'qml6-module-org-kde-desktop'],
+            'debian': ['libplasma-dev', 'libexiv2-dev', 'qt6-svg-dev', 'qt6-shader-baker', 'qml6-module-org-kde-desktop'],
         }[distro]
     if apps & {'settings', 'appearance-hub', 'kcalc', 'qrca', 'kweather'}:
         packages.append('binutils')

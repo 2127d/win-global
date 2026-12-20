@@ -374,6 +374,13 @@ class PlatformTests(unittest.TestCase):
         for distro in platform.DISTROS:
             self.assertIn('patch', platform.packages_for(distro, [], ['gwenview']))
 
+    def test_wallpaper_metadata_dependencies(self):
+        for distro, package in {'fedora': 'exiv2-devel', 'arch': 'exiv2',
+                                'ubuntu': 'libexiv2-dev', 'debian': 'libexiv2-dev'}.items():
+            for app in ('settings', 'appearance-hub'):
+                with self.subTest(distro=distro, app=app):
+                    self.assertIn(package, platform.packages_for(distro, [], [app]))
+
     def test_gwenview_annotation_dependencies_and_fedora_retry(self):
         packages = {'fedora': 'kcolorpicker-qt6-devel', 'arch': 'kcolorpicker',
                     'ubuntu': 'libkcolorpicker-qt6-dev', 'debian': 'libkcolorpicker-qt6-dev'}

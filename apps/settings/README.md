@@ -8,6 +8,13 @@ The fork supports KDE System Settings 6.8.3 and 6.8.4. These releases share
 the same application code. The build selects the installed patch version and
 the launcher checks the distribution binary on every start.
 
+Both Settings and Appearance Hub use Plasma's native Wallpaper module. The
+installer includes the Exiv2 headers so the app can initialize XMP on the main
+thread before the wallpaper grid reads image metadata in parallel. If Dolphin
+also fails to change wallpaper, check that Plasma has a current activity with
+desktops assigned to the connected outputs. An empty activity leaves Dolphin
+with no target desktops.
+
 The fork replaces the long
 navigation tree with eight category cards, a stable sidebar, focused category
 overviews, global search, and an alphabetical **All Settings** view. Existing
