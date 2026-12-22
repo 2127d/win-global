@@ -12,8 +12,11 @@ The shader uses a rounded-box normal, Snell refraction (IOR 1.45) and a light
 above-left (azimuth 225°, elevation 50°). It applies 52% of the configured
 refraction and 20% of the configured lens and light strengths. The default
 inputs of 34, 0.09 and 0.22 give a 17.68 logical pixel refraction parameter,
-a 0.018 interior lens and 0.044 lighting. Clarity falls off within 16 logical
-pixels. The lens stays inside the corner radius and the captured backdrop.
+a 0.018 interior lens and 0.044 lighting. On windows and menus, clarity
+falls off within 16 logical pixels. Plasma panels and docks use a 3-pixel
+band with 40% of the configured edge clarity. Their centers use only the
+filtered backdrop to keep wallpaper detail out from under icons and text.
+The lens stays inside the corner radius and the captured backdrop.
 The client paints its own fine edge. The compositor adds no inset shadow.
 
 KCalc and other native apps inherit this through the window backdrop.

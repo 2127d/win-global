@@ -994,6 +994,11 @@ void ResilientGlassEffect::blur(const RenderTarget &renderTarget, const RenderVi
     // Windows, panels and menus share one shallow lens. Only individual
     // tray, clock and OSD cards supply their own independent lens geometry.
     const bool fineRim = lenses.isEmpty();
+    // A 16 px clarity band from both edges exposes the original wallpaper
+    // across almost an entire thin Plasma panel. Keep refraction on the lip
+    // and use the filtered backdrop under the icons, even on vertical docks.
+    const bool panel = w->isDock() && !islandMode;
+    const float clarityWidth = panel ? 3.f : 16.f;
     const float rimWidth = float(ResilientGlassConfig::rimWidth() * viewport.scale());
     auto setLens = [&](GLShader *shader, const RectF &frame, const QVector4D &radius) {
         const float smallestRadius = std::min({radius.x(), radius.y(), radius.z(), radius.w()});
@@ -1015,11 +1020,11 @@ void ResilientGlassEffect::blur(const RenderTarget &renderTarget, const RenderVi
         shader->setUniform("glassFeather", fineRim && w->window()->borderRadius().isNull() && !glassRadius.isNull() ? 1.f : 0.f);
         shader->setUniform("glassTextureSize", QVector2D(scaledBackgroundRect.width(), scaledBackgroundRect.height()));
         shader->setUniform("glassRefraction", float(ResilientGlassConfig::refraction() * viewport.scale()) * (fineRim ? 0.52f : 1.f));
-        shader->setUniform("glassClarityRim", fineRim ? std::min(rimWidth, float(16 * viewport.scale())) : rimWidth);
+        shader->setUniform("glassClarityRim", fineRim ? std::min(rimWidth, float(clarityWidth * viewport.scale())) : rimWidth);
         shader->setUniform("glassScale", float(viewport.scale()));
         shader->setUniform("glassLensStrength", float(ResilientGlassConfig::lensStrength()) * (fineRim ? 0.2f : 1.f));
-        shader->setUniform("glassCenterClarity", weatherTest ? 0.96f : 0.12f);
-        shader->setUniform("glassEdgeClarity", weatherTest ? 0.98f : float(ResilientGlassConfig::edgeClarity()));
+        shader->setUniform("glassCenterClarity", weatherTest ? 0.96f : panel ? 0.f : 0.12f);
+        shader->setUniform("glassEdgeClarity", weatherTest ? 0.98f : float(ResilientGlassConfig::edgeClarity()) * (panel ? 0.4f : 1.f));
         if (weatherTest) shader->setUniform("colorMatrix", QMatrix4x4());
         shader->setUniform("glassLightStrength", float(ResilientGlassConfig::lightStrength()) * (fineRim ? 0.2f : 1.f));
         const double azimuth = ResilientGlassConfig::lightAzimuth() * M_PI / 180.0;
