@@ -95,7 +95,7 @@ FocusScope {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 12
+        // ControlNavigation already insets this page to the header edges.
         spacing: 10
         ListView {
             id: tabs
@@ -116,7 +116,9 @@ FocusScope {
                 required property string iconName
                 required property bool isMultiplexer
                 objectName: "mediaPlayerTab:" + identity
-                width: Math.min(180, tabContent.implicitWidth + 24)
+                // Share the full row for a few players, then scroll instead
+                // of compressing a long list into unreadable buttons.
+                width: Math.max(96, (tabs.width - (tabs.count - 1) * tabs.spacing) / Math.max(1, tabs.count))
                 height: 36
                 leftPadding: 12; rightPadding: 12
                 text: isMultiplexer ? qsTr("Auto") : identity
@@ -135,6 +137,7 @@ FocusScope {
                 contentItem: RowLayout {
                     id: tabContent
                     spacing: 7
+                    Item { Layout.fillWidth: true }
                     Kirigami.Icon {
                         Layout.preferredWidth: 18; Layout.preferredHeight: 18
                         source: tab.isMultiplexer ? "media-playback-start-symbolic" : tab.iconName
@@ -146,13 +149,16 @@ FocusScope {
                         color: Kirigami.Theme.textColor
                         font.weight: tab.checked ? Font.DemiBold : Font.Normal
                         elide: Text.ElideRight
-                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        Layout.preferredWidth: implicitWidth
                     }
+                    Item { Layout.fillWidth: true }
                 }
                 PC.ToolTip { text: tab.Accessible.name }
             }
         }
         Details.DetailSurface {
+            objectName: "mediaArtworkCard"
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.minimumHeight: 72
@@ -164,36 +170,47 @@ FocusScope {
                 fallbackIcon: media.player?.iconName || "media-album-cover"
             }
         }
-        RowLayout {
+        Details.DetailSurface {
+            objectName: "mediaTrackCard"
             Layout.fillWidth: true
-            spacing: 8
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 3
-                PC.Label {
-                    objectName: "mediaTrackTitle"
+            implicitHeight: trackRow.implicitHeight + 16
+            radius: 20
+            RowLayout {
+                id: trackRow
+                anchors.fill: parent
+                anchors.margins: 8
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
+                spacing: 8
+                ColumnLayout {
                     Layout.fillWidth: true
-                    text: media.player?.track || (media.player ? qsTr("Untitled media") : qsTr("Nothing playing yet"))
-                    font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.2
-                    font.weight: Font.DemiBold
-                    maximumLineCount: 2; wrapMode: Text.Wrap; elide: Text.ElideRight
-                    textFormat: Text.PlainText
+                    spacing: 3
+                    PC.Label {
+                        objectName: "mediaTrackTitle"
+                        Layout.fillWidth: true
+                        text: media.player?.track || (media.player ? qsTr("Untitled media") : qsTr("Nothing playing yet"))
+                        font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.2
+                        font.weight: Font.DemiBold
+                        maximumLineCount: 2; wrapMode: Text.Wrap; elide: Text.ElideRight
+                        textFormat: Text.PlainText
+                    }
+                    PC.Label {
+                        Layout.fillWidth: true
+                        text: media.player?.artist || media.player?.identity || qsTr("Start audio or video in an app")
+                        color: Kirigami.Theme.disabledTextColor
+                        elide: Text.ElideRight; textFormat: Text.PlainText
+                    }
                 }
-                PC.Label {
-                    Layout.fillWidth: true
-                    text: media.player?.artist || media.player?.identity || qsTr("Start audio or video in an app")
-                    color: Kirigami.Theme.disabledTextColor
-                    elide: Text.ElideRight; textFormat: Text.PlainText
+                RoundButton {
+                    text: qsTr("Open %1").arg(media.player?.identity ?? qsTr("player"))
+                    icon.name: "window-new-symbolic"
+                    visible: media.player?.canRaise ?? false
+                    onClicked: media.player.Raise()
                 }
-            }
-            RoundButton {
-                text: qsTr("Open %1").arg(media.player?.identity ?? qsTr("player"))
-                icon.name: "window-new-symbolic"
-                visible: media.player?.canRaise ?? false
-                onClicked: media.player.Raise()
             }
         }
         Details.DetailSurface {
+            objectName: "mediaTransportCard"
             Layout.fillWidth: true
             implicitHeight: transport.implicitHeight + 20
             radius: 22

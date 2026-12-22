@@ -14,7 +14,8 @@
 #include <QTimer>
 
 // Active only for the lifetime of a transparent Sequoia tray popup.
-// Use KWin's existing Liquid Glass provider, never change the global effect.
+// Both KWin blur providers consume the same per-island region. Only Liquid
+// Glass needs the title opt-in and QML rims. Appearance Hub owns the provider.
 class TrayGlass : public QObject
 {
 public:
@@ -28,6 +29,8 @@ public:
         connect(&watcher, &QFileSystemWatcher::directoryChanged, this, [this] { debounce.start(); });
         connect(&watcher, &QFileSystemWatcher::fileChanged, this, [this] { debounce.start(); });
         connect(&debounce, &QTimer::timeout, this, &TrayGlass::reload);
+        // Follow scrolling, popup resizes and page switches in every material.
+        connect(popup, &QQuickWindow::afterAnimating, this, &TrayGlass::refresh);
         reload();
     }
 
@@ -40,7 +43,7 @@ public:
     void reapply()
     {
         // An empty enabled region means the ENTIRE window to KWin.
-        if (popup) KWindowEffects::enableBlurBehind(popup, enabled && !mask.isEmpty(), mask);
+        if (popup) KWindowEffects::enableBlurBehind(popup, !mask.isEmpty(), mask);
     }
 
 private:
@@ -57,14 +60,13 @@ private:
     QString previousTitle;
     void restoreTitle()
     {
-        if (popup && popup->title() == islandTitle && enabled)
+        if (popup && popup->title() == islandTitle && liquidGlass)
             popup->setTitle(previousTitle);
     }
     QString path;
     QFileSystemWatcher watcher;
     QTimer debounce;
-    QMetaObject::Connection animation;
-    bool enabled = false;
+    bool liquidGlass = false;
     QHash<QQuickItem *, Island> islands;
     QRegion mask;
 
@@ -90,23 +92,21 @@ private:
         if (QFile::exists(path) && !watcher.files().contains(path)) watcher.addPath(path);
         const bool glass = QSettings(path, QSettings::IniFormat)
             .value(QStringLiteral("Plugins/sequoia_liquid_glass_v6Enabled"), false).toBool();
-        if (glass == enabled) return;
+        if (glass == liquidGlass) {
+            if (islands.isEmpty()) refresh();
+            return;
+        }
         if (glass) {
-            enabled = true;
             previousTitle = popup->title();
             popup->setTitle(islandTitle);
-            // Runs on the GUI thread during rendered frames only. Follow scroll,
-            // page transitions, resizes and newly created tray delegates.
-            animation = connect(popup, &QQuickWindow::afterAnimating, this, &TrayGlass::refresh);
-            refresh();
         } else {
             restoreTitle();
-            enabled = false;
-            disconnect(animation);
             clearRims();
-            mask = {};
-            reapply();
         }
+        liquidGlass = glass;
+        // The new provider needs the region even if no item moved.
+        refresh();
+        reapply();
     }
 
     void refresh()
@@ -149,7 +149,7 @@ private:
                                        qMin(item->width(), item->height()) / 2);
             visible.insert(item);
             auto &island = islands[item];
-            if (!island.rim) {
+            if (liquidGlass && !island.rim) {
                 island.rim = new SequoiaGlass::Rim(item);
                 island.rim->setObjectName(QStringLiteral("sequoiaIslandRim"));
                 island.rim->setZ(1);
@@ -160,11 +160,11 @@ private:
                     item->setProperty("islandGlass", true);
                 island.rect = {};
             }
-            island.rim->setSize(item->size());
+            if (island.rim) island.rim->setSize(item->size());
             if (island.rect != rect || island.radius != radius) {
                 island.rect = rect;
                 island.radius = radius;
-                island.rim->setProperty("radius", radius);
+                if (island.rim) island.rim->setProperty("radius", radius);
                 // Sample circular coverage at pixel centers. Symmetric spans
                 // avoid polygon faceting and preserve the radius through the
                 // integer Wayland region, including fractional QML positions.

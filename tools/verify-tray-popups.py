@@ -27,7 +27,7 @@ parser.add_argument('--child',type=Path,help=argparse.SUPPRESS)
 args=parser.parse_args()
 if args.child:
     base=args.child
-    compositor=shell=None
+    compositor=shell=player=None
     try:
         with (base/'kwin.log').open('w') as log:
             compositor=subprocess.Popen(['kwin_wayland','--virtual','--width','1280','--height','800',
@@ -36,6 +36,11 @@ if args.child:
             if (base/'run/tray-test').exists(): break
             if compositor.poll() is not None: raise RuntimeError((base/'kwin.log').read_text())
             time.sleep(.1)
+        if args.islands:
+            # Plasma loads the media controller only while an MPRIS service exists.
+            player=subprocess.Popen([sys.executable, str(ROOT/'tools/verify-media-popup.py'), '--player',
+                                     'VLC', (ROOT/'themes/wallpapers/sequoia-forest.jpg').as_uri(), str(base/'actions')],
+                                    env=dict(os.environ,SEQUOIA_PRIVATE_PREVIEW=str(base)))
         env=dict(os.environ,QT_QPA_PLATFORM='wayland',WAYLAND_DISPLAY='tray-test',
                  LD_PRELOAD=str(base/'probe.so'),SEQUOIA_TRAY_POPUP_TEST='1')
         with (base/'shell.log').open('w') as log:
@@ -47,7 +52,7 @@ if args.child:
         if args.levels: marker = 'PASS: level OSD'
         if result or marker not in output: raise SystemExit(1)
     finally:
-        for p in (shell,compositor):
+        for p in (shell,player,compositor):
             if p and p.poll() is None:
                 p.terminate()
                 try: p.wait(timeout=4)
@@ -86,7 +91,7 @@ with tempfile.TemporaryDirectory(prefix='sequoia-tray-popup-',ignore_cleanup_err
         # Reproduce an existing panel after login. AppletPopup stores these
         # directly on the tray containment, outside the General group.
         saved_size = 'popupWidth=320\npopupHeight=404\n'
-        enabled = ','.join('org.sequoia.' + name for name in ('volume', 'clipboard', 'bluetooth'))
+        enabled = ','.join('org.sequoia.' + name for name in ('volume', 'clipboard', 'bluetooth', 'mediacontroller'))
         shown = ','.join('org.sequoia.' + name for name in (
             'brightness', 'notifications', 'weather', 'battery', 'networkmanagement', 'devicenotifier'))
         # Pin the test layout so newly discovered system applets cannot change the result.

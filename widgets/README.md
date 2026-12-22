@@ -22,10 +22,10 @@ widgets lose their outer popup background. Control Center keeps its header,
 tiles and action pills. Standalone widgets, other trays, application menus,
 context menus and tooltips keep their backgrounds.
 
-With **Liquid Glass** enabled in Appearance Hub, the tray requests glass behind
-the visible cards and pills and uses the system glass rim intensity. Gaps stay
-clear. Panel Islands 1.3 and the matching KWin Liquid Glass effect give each
-card independent refraction, smooth corners and directional edge lighting.
+In Appearance Hub’s **Solid** and **Transparent** modes, KWin blurs the
+background behind each visible card and pill. The gaps stay clear.
+**Liquid Glass** adds independent refraction and directional edge lighting
+to each card and uses the system glass rim intensity.
 Update the tray, widget and effect together to get the matching control surfaces.
 The regular panel keeps the existing button backgrounds and slider style.
 The effect follows page changes and scrolling, and updates when you

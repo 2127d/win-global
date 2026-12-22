@@ -126,6 +126,7 @@ static void setGlass(bool enabled)
 {
     QSettings config(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
                          + "/kwinrc", QSettings::IniFormat);
+    config.setValue("Plugins/blurEnabled", !enabled);
     config.setValue("Plugins/sequoia_liquid_glass_v6Enabled", enabled);
     config.sync();
     QTest::qWait(450);
@@ -286,6 +287,27 @@ static void start()
               header.left() == sleep.left() && header.right() == sleep.right(),
               "both Power Management cards align with the header");
         check(scroll.bottom() >= sleep.bottom(), "power footer does not clip the last card");
+        checkLenses(rimCount(pop));
+        QMetaObject::invokeMethod(dashboard, "openApplet", Q_ARG(QVariant, QVariant("org.sequoia.mediacontroller")));
+        verifyTransition();
+        QRectF mediaHeader;
+        QList<QRectF> mediaRows;
+        for (auto *item : items(pop->contentItem())) {
+            if (!item->isVisible()) continue;
+            const auto bounds = item->mapRectToScene(item->boundingRect());
+            const auto name = item->objectName();
+            if (name == "sequoiaIslandRim" && (mediaHeader.isEmpty() || bounds.y() < mediaHeader.y()))
+                mediaHeader = bounds;
+            if (name == "mediaArtworkCard" || name == "mediaTrackCard" || name == "mediaTransportCard" ||
+                name == "mediaPlayerTabs") mediaRows.append(bounds);
+        }
+        check(!mediaHeader.isEmpty() && mediaRows.size() >= 3, "found the media header and player cards");
+        for (const auto &row : mediaRows) {
+            fprintf(stderr, "Media header %.1f..%.1f, row %.1f..%.1f\n",
+                    mediaHeader.left(), mediaHeader.right(), row.left(), row.right());
+            check(row.left() == mediaHeader.left() && row.right() == mediaHeader.right(),
+                  "media row aligns with both header edges");
+        }
         checkLenses(rimCount(pop));
         QMetaObject::invokeMethod(dashboard, "goHome");
         verifyTransition();
