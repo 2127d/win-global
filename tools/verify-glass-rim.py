@@ -56,10 +56,7 @@ Window { width: 360; height: 90; visible: true; color: "transparent"
             center=[frame.pixelColor(frame.width()//2,frame.height()//2).getRgb() for frame in seq]
             assert len(set(center))==1,(label,'center changed',center)
             if label=='toolbar':
-                assert center[0][3]==255,center
-                assert all(pixels(frame)==pixels(seq[0]) for frame in seq),'Solid toolbar acquired a glass rim'
-                print('PASS', 'dark' if dark else 'light',label,'remains solid through rim changes')
-                continue
+                assert center[0][3] == (89 if dark else 38), center
             assert pixels(seq[0])!=pixels(seq[1])!=pixels(seq[2]),(label,'rim did not update')
             assert pixels(seq[0])==pixels(seq[3]),(label,'zero did not restore')
             print('PASS', 'dark' if dark else 'light',label,'live 0→50→200→0, center',center[0])

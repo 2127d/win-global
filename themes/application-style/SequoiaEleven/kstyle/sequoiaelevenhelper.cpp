@@ -494,7 +494,7 @@ void Helper::renderFrame(QPainter *painter, const QRect &rect, const QColor &col
 }
 
 //______________________________________________________________________________
-void Helper::renderIsland(QPainter *painter, const QRect &rect, const QPalette &palette, QPalette::ColorRole role, bool active, qreal opacity, bool glassMaterial, bool pill) const
+void Helper::renderIsland(QPainter *painter, const QRect &rect, const QPalette &palette, Island type, bool active, bool glassMaterial, qreal opacity) const
 {
     const QRectF surface = QRectF(rect).adjusted(Metrics::Island_Inset, Metrics::Island_Inset,
                                                 -Metrics::Island_Inset, -Metrics::Island_Inset);
@@ -503,21 +503,67 @@ void Helper::renderIsland(QPainter *painter, const QRect &rect, const QPalette &
 
     const bool dark = isDarkTheme(palette);
     const qreal halfExtent = qMin(surface.width(), surface.height()) / 2;
-    const qreal radius = pill ? halfExtent : qMin(qreal(Metrics::Island_Radius), halfExtent);
+    const auto role = type == Island::Content ? QPalette::Base : QPalette::Window;
+    const qreal corner = type == Island::Sidebar ? Metrics::Sidebar_Radius : Metrics::Island_Radius;
+    const qreal radius = type == Island::ToolBar ? halfExtent : qMin(corner, halfExtent);
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing);
+    if (glassMaterial) {
+        // Match the panel artwork in tools/build.py. The window already
+        // supplies KWin's smooth backdrop. Leave its alpha and content intact.
+        painter->setCompositionMode(QPainter::CompositionMode_SourceOver);
+        QPainterPath shape;
+        shape.addRoundedRect(surface, radius, radius);
+        if (StyleConfigData::widgetDrawShadow()) {
+            // The filled shadow would otherwise darken the clear center.
+            painter->save();
+            QPainterPath outside;
+            outside.addRect(rect);
+            outside.addPath(shape);
+            painter->setClipPath(outside, Qt::IntersectClip);
+            renderBoxShadow(painter, surface, 0, 2, 5, Qt::black, radius, active);
+            painter->restore();
+        }
+        const QColor tint = dark ? QColor(17, 27, 43, 89) : QColor(243, 248, 255, 38);
+        painter->fillPath(shape, tint);
+        // A six-pixel falloff and a single directional hairline, without
+        // the second inset stroke used by the thicker control material.
+        painter->setBrush(Qt::NoBrush);
+        for (int i = 0; i < 6 && i + .5 < radius; ++i) {
+            const qreal d = i + .5;
+            painter->setPen(QPen(dark ? QColor(53, 65, 84, (6 - i) * 5) : QColor(255, 255, 255, (6 - i) * 4), 1));
+            painter->drawRoundedRect(surface.adjusted(d, d, -d, -d), radius - d, radius - d);
+        }
+        const qreal strength = SequoiaGlass::Settings::instance()->intensity() * (active ? 1.0 : .75);
+        auto rimColor = [dark, strength](qreal alpha) {
+            QColor color = dark ? QColor(208, 223, 245) : QColor(Qt::white);
+            color.setAlphaF(qBound(0., alpha * strength, 1.));
+            return color;
+        };
+        QLinearGradient rim(surface.topLeft(), surface.bottomLeft());
+        rim.setColorAt(0, rimColor(dark ? .34 : .36));
+        rim.setColorAt(.5, rimColor(dark ? .23 : .28));
+        rim.setColorAt(1, rimColor(dark ? .17 : .21));
+        painter->setPen(QPen(rim, 1));
+        painter->drawRoundedRect(surface.adjusted(.5, .5, -.5, -.5), radius - .5, radius - .5);
+        painter->restore();
+        return;
+    }
     if (StyleConfigData::widgetDrawShadow())
         renderBoxShadow(painter, surface, 0, 2, 5, QColor(0, 0, 0, dark ? 100 : 48), radius, active);
 
-    QColor base = palette.color(role);
+    // Only the island face changes. Keep the window palette and the native
+    // control colors intact as the desktop switches between light and dark.
+    const bool solidIsland = (type == Island::ToolBar || type == Island::Sidebar) && !StyleConfigData::glassToolBars();
+    QColor base = solidIsland && !dark ? QColor(Qt::white) : palette.color(role);
     // Window alpha belongs to the canvas between islands. Paint each island
     // opaquely, even when its Window/Header palette or legacy bar setting is
     // translucent, so wallpaper never bleeds through its content.
-    if (palette.color(QPalette::Window).alpha() < 255 && !glassMaterial) {
+    if (solidIsland || palette.color(QPalette::Window).alpha() < 255) {
         base.setAlpha(255);
         opacity = 1.0;
     }
-    const QColor tint = (glassMaterial || role == QPalette::Base) ? base : KColorUtils::mix(base, Qt::white, dark ? 0.045 : 0.38);
+    const QColor tint = (solidIsland || role == QPalette::Base) ? base : KColorUtils::mix(base, Qt::white, dark ? 0.045 : 0.38);
     QColor top = tint;
     QColor bottom = base;
     top.setAlphaF(base.alphaF() * qBound(0.0, opacity, 1.0));
@@ -533,9 +579,7 @@ void Helper::renderIsland(QPainter *painter, const QRect &rect, const QPalette &
     painter->drawRoundedRect(surface.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius);
     painter->setCompositionMode(QPainter::CompositionMode_SourceOver);
     painter->setBrush(Qt::NoBrush);
-    if (glassMaterial) {
-        SequoiaGlass::paintRim(painter, surface, radius, SequoiaGlass::Settings::instance()->intensity(), active);
-    } else if (KColorScheme::frameContrast() > 0) {
+    if (KColorScheme::frameContrast() > 0) {
         painter->setPen(QPen(dark ? QColor(255, 255, 255, 28) : QColor(0, 0, 0, 24), 1));
         painter->drawRoundedRect(surface.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius);
     }

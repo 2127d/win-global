@@ -969,7 +969,7 @@ To update an already installed theme, run `./install.sh` and restart application
 
 Native file/folder choosers use Sequoia pill actions and fields, circular toolbar
 controls, and 12px outer padding. Solid and Transparent keep opaque controls;
-Liquid Glass uses the shared optical rim while toolbars remain solid. The scope
+Liquid Glass uses the shared optical rim and smooth translucent toolbar islands. The scope
 requires a Qt/KDE chooser dialog (including KDE's desktop portal), so Dolphin and
 other ordinary file-explorer windows retain their existing styling.
 KDE choosers also have inset circular breadcrumb arrow/edit controls, matching

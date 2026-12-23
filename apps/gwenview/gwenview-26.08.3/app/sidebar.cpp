@@ -741,7 +741,9 @@ void SideBar::paintEvent(QPaintEvent *event)
     const int panelWidth = slidingWidth > 0 ? slidingWidth : width();
     const int offset = isRightToLeft() ? 0 : width() - panelWidth;
     const QRectF panel(offset, 0, panelWidth, height());
-    paintFloatingPanel(painter, panel.adjusted(FloatingPanelInset, FloatingPanelInset, -FloatingPanelInset, -FloatingPanelInset), palette());
+    // The main toolbar pills use the opaque Button color in both schemes.
+    paintFloatingPanel(painter, panel.adjusted(FloatingPanelInset, FloatingPanelInset, -FloatingPanelInset, -FloatingPanelInset),
+                       palette(), true, palette().color(QPalette::Button));
 }
 
 QSize SideBar::sizeHint() const

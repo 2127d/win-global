@@ -620,6 +620,8 @@ private:
 
     // blur is required for toolbar, menubar, tabbar if opaque
     bool _isBarsOpaque = false;
+    bool _glassToolBars = false;
+    bool _glassSidebars = false;
 };
 
 //_________________________________________________________________________

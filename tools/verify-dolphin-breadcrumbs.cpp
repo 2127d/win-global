@@ -4,6 +4,11 @@
 #include <QStyleFactory>
 #include <QStyle>
 #include <QVBoxLayout>
+#include <QMainWindow>
+#include <QToolBar>
+#include <QSplitter>
+#include <QPainter>
+#include <QStyleOptionToolBar>
 #include <QImage>
 #include <QFile>
 #include <QFileInfo>
@@ -19,6 +24,68 @@ class DolphinUrlNavigator: public KUrlNavigator {
 public: DolphinUrlNavigator(QWidget *parent):KUrlNavigator(nullptr,QUrl::fromLocalFile(qEnvironmentVariable("BREADCRUMB_TEST_PATH")),parent) {setShowFullPath(true);}
 };
 static void require(bool passed,const char *message) {if(!passed){fprintf(stderr,"FAIL: %s\n",message);std::exit(1);}}
+// Exercise Dolphin's extra sidebar-alignment widgets as well as KIO alone.
+static void checkToolbar(int width)
+{
+    QMainWindow window;
+    auto *bar = window.addToolBar("Navigation");
+    bar->setIconSize(QSize(22, 22));
+    auto *back = bar->addAction(bar->style()->standardIcon(QStyle::SP_ArrowBack), "Back");
+    auto *splitter = new QSplitter;
+    auto *pane = new QWidget;
+    auto *layout = new QHBoxLayout(pane);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+    auto *spacer = new QWidget;
+    spacer->setMinimumWidth(67);
+    layout->addWidget(spacer);
+    auto *path = new DolphinUrlNavigator(pane);
+    path->setMinimumWidth(100);
+    layout->addWidget(path);
+    splitter->addWidget(pane);
+    bar->addWidget(splitter);
+    bar->addAction(bar->style()->standardIcon(QStyle::SP_FileDialogContentsView), "Find");
+    window.resize(width, 240);
+    window.show();
+    QTest::qWait(30);
+
+    auto background = [&] {
+        QStyleOptionToolBar option;
+        option.initFrom(bar);
+        QImage image(bar->size(), QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::transparent);
+        QPainter painter(&image);
+        bar->style()->drawControl(QStyle::CE_ToolBar, &option, &painter, bar);
+        painter.end();
+        return image;
+    };
+    require(path->isVisible() && spacer->isHidden(), "path consumes sidebar alignment gap");
+    require(path->contentsMargins().left() > 0 && path->contentsMargins().right() > 0, "path icons inset");
+    auto image = background();
+    const auto pathCenter = path->mapTo(bar, path->rect().center());
+    const auto backCenter = bar->actionGeometry(back).center();
+    // Compare the flat part of each surface, avoiding shadow and edge
+    // antialiasing differences between a circle and a long capsule.
+    const auto button = bar->actionGeometry(back);
+    const auto alpha = image.pixelColor(backCenter).alpha();
+    require(alpha > 0 && image.pixelColor(pathCenter).alpha() == alpha, "same path and action material");
+    for (int y : {button.top() - 3, button.bottom() + 3}) {
+        require(image.pixelColor(pathCenter.x(), y).alpha() >= alpha, "full-height path surface");
+    }
+    for (int y : {button.top() - 7, button.bottom() + 7}) {
+        require(image.pixelColor(pathCenter.x(), y).alpha() < alpha, "path stays within pill height");
+    }
+    path->setUrlEditable(true);
+    QTest::qWait(20);
+    require(background().pixelColor(pathCenter).alpha() == 0, "no second capsule behind editor");
+    path->setUrlEditable(false);
+    QTest::qWait(20);
+    require(background().pixelColor(pathCenter).alpha() > 0, "path surface restored after editing");
+    bar->style()->unpolish(path);
+    bar->style()->unpolish(spacer);
+    require(!spacer->isHidden() && path->contentsMargins().isNull() && path->minimumWidth() == 100,
+            "original navigator layout restored");
+}
 int main(int argc,char**argv){
  QApplication app(argc,argv);app.setApplicationName("dolphin");app.setStyle(QStyleFactory::create("SequoiaEleven"));
  require(app.style()->objectName().contains("sequoia",Qt::CaseInsensitive),"Sequoia style loaded");
@@ -37,7 +104,9 @@ int main(int argc,char**argv){
  const auto prefix=QString::fromLocal8Bit(argv[1]);
  auto capture=[&](QString suffix){auto image=host.grab().toImage();require(image.save(prefix+suffix+".png"),"save preview");return image;};
  auto checkCorners=[&](const QImage &image){const auto rect=nav->geometry();const qreal scale=image.devicePixelRatio();
-  for(auto point:{rect.topLeft(),rect.topRight(),rect.bottomLeft(),rect.bottomRight()}){
+  // Check inside the frame too. A square panel fill can miss the outermost pixel.
+  for(auto bounds:{rect,rect.adjusted(3,3,-3,-3)})
+  for(auto point:{bounds.topLeft(),bounds.topRight(),bounds.bottomLeft(),bounds.bottomRight()}){
    const auto color=image.pixelColor(qRound(point.x()*scale),qRound(point.y()*scale));
    require(color==image.pixelColor(qRound(3*scale),qRound(3*scale)),"corners expose surrounding toolbar");
   }
@@ -58,6 +127,7 @@ int main(int argc,char**argv){
  require(nav->locationUrl().toLocalFile().startsWith("/tmp"),"keyboard path navigation works");
  nav->setUrlEditable(false);host.setFocus();QTest::qWait(20);checkCorners(host.grab().toImage());
  require(!nav->isUrlEditable(),"return to breadcrumb mode");
+ checkToolbar(width);
  printf("PASS %s width=%d DPR=%.2f: rounded surface, %d hovered controls, editing and navigation\n",dark?"dark":"light",width,scale,hovered);
  return 0;
 }

@@ -41,6 +41,7 @@
 #include <QEvent>
 #include <QMainWindow>
 #include <QMenu>
+#include <utility>
 #include <QPair>
 #include <QPlatformSurfaceEvent>
 #include <QPointer>
@@ -133,6 +134,20 @@ BlurHelper::BlurHelper(QObject *parent)
     // Quick windows do not necessarily contain a native-styled control. Track
     // their native surface lifecycle independently of the window-drag code.
     qApp->installEventFilter(this);
+}
+
+//___________________________________________________________
+void BlurHelper::setMenuAlpha(int alpha)
+{
+    if (_menuAlpha == alpha)
+        return;
+    _menuAlpha = alpha;
+    for (auto *widget : std::as_const(_widgets)) {
+        if (qobject_cast<QMenu *>(widget) && widget->isVisible()) {
+            update(widget);
+            widget->update();
+        }
+    }
 }
 
 //___________________________________________________________
@@ -317,7 +332,7 @@ QRegion BlurHelper::blurRegion(QWidget *widget) const
     if (qobject_cast<QMenu *>(widget)) {
         // A nonempty off-window region keeps KDE's surface-lifetime tracking
         // while requesting no blur for Solid, including live mode changes.
-        if (widget->palette().color(QPalette::Window).alpha() == 255)
+        if (menuAlpha(widget->palette()) == 255)
             return QRegion(QRect(-1, -1, 1, 1));
         // Compositor regions have binary coverage. Keep that stair-stepped
         // mask inside the painted antialiased edge rather than outside it.

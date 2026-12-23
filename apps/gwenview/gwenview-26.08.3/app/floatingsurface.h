@@ -113,11 +113,11 @@ inline void paintFloatingShadow(QPainter &painter, const QRectF &bounds, qreal r
     });
 }
 
-inline void paintFloatingPanel(QPainter &painter, const QRectF &bounds, const QPalette &palette, bool withShadow = true)
+inline void paintFloatingPanel(QPainter &painter, const QRectF &bounds, const QPalette &palette, bool withShadow = true, QColor surface = {})
 {
     constexpr qreal radius = Sequoia::SurfaceRadius;
     if (withShadow) paintFloatingShadow(painter, bounds, radius, palette);
-    QColor surface = Sequoia::tint(palette.color(QPalette::Window), palette.color(QPalette::AlternateBase), 0.55);
+    if (!surface.isValid()) surface = Sequoia::tint(palette.color(QPalette::Window), palette.color(QPalette::AlternateBase), 0.55);
     surface.setAlpha(255);
     const QString key = QStringLiteral("panel/%1/%2").arg(surfaceGeometryKey(bounds, radius)).arg(surface.rgba());
     paintSmoothSurface(painter, bounds, key, [&](QPainter &smooth) {

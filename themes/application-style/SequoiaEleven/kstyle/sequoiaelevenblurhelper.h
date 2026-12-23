@@ -64,6 +64,13 @@ public:
             update(widget);
     }
 
+    // Paint and the compositor mask must switch materials together.
+    void setMenuAlpha(int alpha);
+    int menuAlpha(const QPalette &palette) const
+    {
+        return _menuAlpha < 0 ? palette.color(QPalette::Window).alpha() : _menuAlpha;
+    }
+
     void setTranslucentTitlebar(bool value)
     {
         _translucentTitlebar = value;
@@ -92,6 +99,7 @@ private:
     QSet<QWindow *> _quickWindows;
     mutable QHash<QWindow *, QRegion> _sidebarBlurRegions;
 #endif
+    int _menuAlpha = -1;
     bool _isDolphin = false;
     bool _translucentTitlebar = false;
 };

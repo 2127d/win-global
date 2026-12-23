@@ -11,6 +11,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--plugin', type=Path, required=True, help='Built sequoiaeleven6.so')
 parser.add_argument('--output-dir', type=Path, help='Keep rendered previews here')
 parser.add_argument('--quick', action='store_true', help='Check light/dark at 1x/2x')
+parser.add_argument('--glass', action='store_true', help='Enable Liquid Glass on the desktop with the regular style loaded')
 args = parser.parse_args()
 plugin = args.plugin.resolve(strict=True)
 source = Path(__file__).with_suffix('.cpp')
@@ -39,6 +40,7 @@ target_link_libraries(dolphin PRIVATE Qt6::Widgets Qt6::Test KF6::KIOFileWidgets
     for opacity in ([100] if args.quick else [100, 75]):
         config = root/f'config-{opacity}'
         config.mkdir()
+        (config/'kwinrc').write_text(f'[Plugins]\nsequoia_liquid_glass_v6Enabled={str(args.glass).lower()}\n')
         (config/'sequoiaelevenrc').write_text(
             f'[Style]\nAnimationsEnabled=false\nToolBarOpacity={opacity}\nDisableDolphinUrlNavigatorBackground=true\n')
         for scale in (['1', '2'] if args.quick else ['1', '1.25', '2']):

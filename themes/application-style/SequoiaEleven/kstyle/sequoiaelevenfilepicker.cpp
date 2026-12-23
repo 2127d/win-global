@@ -72,6 +72,15 @@ public:
     explicit Chrome(QWidget *dialog) : QObject(dialog) { setObjectName(QStringLiteral("sequoiaPickerChrome")); }
     void decorate(QWidget *widget)
     {
+        // Qt's fallback sidebar otherwise paints a square Base rectangle
+        // over the island, even when the frame itself is translucent.
+        if (widget->inherits("QSidebar")) {
+            auto viewport = static_cast<QAbstractItemView *>(widget)->viewport();
+            if (!viewport->property("_sequoia_picker_sidebar_fill").isValid()) {
+                viewport->setProperty("_sequoia_picker_sidebar_fill", viewport->autoFillBackground());
+                viewport->setAutoFillBackground(false);
+            }
+        }
         // Keep KDE's delegate: it also owns section-header and eject hit tests.
         // Its icons/text are centered using the same row rect as our pill.
         if (widget->inherits("KFilePlacesView") && !widget->property("_sequoia_picker_places_palette").isValid()) {
@@ -144,6 +153,10 @@ public:
     {
         for (auto widget : dialog->findChildren<QWidget *>()) {
             widget->removeEventFilter(this);
+            if (widget->property("_sequoia_picker_sidebar_fill").isValid()) {
+                widget->setAutoFillBackground(widget->property("_sequoia_picker_sidebar_fill").toBool());
+                widget->setProperty("_sequoia_picker_sidebar_fill", QVariant());
+            }
             if (widget->property("_sequoia_picker_places_palette").isValid()) {
                 widget->setPalette(widget->property("_sequoia_picker_places_palette").value<QPalette>());
                 widget->setProperty("_sequoia_picker_places_palette", QVariant());

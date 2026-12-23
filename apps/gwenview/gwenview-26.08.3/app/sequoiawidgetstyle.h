@@ -104,6 +104,7 @@ public:
     void polish(QWidget *widget) override
     {
         QProxyStyle::polish(widget);
+        if (isPickerControl(widget)) return;
         if ((qobject_cast<QAbstractButton *>(widget) || widget->inherits("QLineEdit") || widget->inherits("QComboBox") || widget->inherits("QAbstractSpinBox"))
             && !widget->findChild<QObject *>(QStringLiteral("sequoiaControlFeedback"), Qt::FindDirectChildrenOnly))
             new ControlFeedback(widget);
@@ -153,6 +154,7 @@ public:
     }
     void drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget = nullptr) const override
     {
+        if (isPickerControl(widget)) return QProxyStyle::drawPrimitive(element, option, painter, widget);
         if (element == PE_PanelToolBar && isMainToolbar(widget)) return;
         if (element == PE_PanelButtonCommand || element == PE_PanelButtonTool) {
             panel(option, painter, widget, false, element == PE_PanelButtonTool && (option->state & State_AutoRaise)); return;
@@ -182,6 +184,7 @@ public:
     }
     void drawControl(ControlElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget = nullptr) const override
     {
+        if (isPickerControl(widget)) return QProxyStyle::drawControl(element, option, painter, widget);
         // The buttons supply their own pill surfaces; leave the space between
         // them on the window background instead of painting a toolbar island.
         if (element == CE_ToolBar && isMainToolbar(widget)) return;
@@ -223,6 +226,7 @@ public:
     }
     void drawComplexControl(ComplexControl control, const QStyleOptionComplex *option, QPainter *painter, const QWidget *widget = nullptr) const override
     {
+        if (isPickerControl(widget)) return QProxyStyle::drawComplexControl(control, option, painter, widget);
         if (control == CC_ComboBox) {
             if (auto combo = qstyleoption_cast<const QStyleOptionComboBox *>(option)) {
                 panel(option, painter, widget, combo->editable);
@@ -255,6 +259,12 @@ public:
         QProxyStyle::drawComplexControl(control, option, painter, widget);
     }
 private:
+    // Let the platform style paint the chooser once, including its fields
+    // and toolbar. Gwenview's own buttons keep their existing treatment.
+    static bool isPickerControl(const QWidget *widget)
+    {
+        return widget && widget->window()->property("gwenviewNativeFilePicker").toBool();
+    }
     void panel(const QStyleOption *option, QPainter *painter, const QWidget *widget, bool field, bool flat = false, bool primary = false) const
     {
         const bool toolbarPill = isMainToolbarButton(widget) || isDockedStatusControl(widget);

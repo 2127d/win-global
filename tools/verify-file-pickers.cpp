@@ -13,6 +13,7 @@
 #include <QMenu>
 #include <QComboBox>
 #include <QDialog>
+#include <QDockWidget>
 #include <QFileDialog>
 #include <QImage>
 #include <QLabel>
@@ -64,6 +65,25 @@ static void ordinaryWindow(const QString &output)
     QTest::qWait(100);
     require(!settingsLayout->property("_sequoia_picker_margins").isValid(), "Unrelated dialog was tagged as a picker");
     require(settings.grab().save(output + "/ordinary-dialog.png"), "Cannot save ordinary dialog");
+}
+
+static void checkSidebar(QWidget *surface, bool native)
+{
+    auto view = native ? static_cast<QAbstractItemView *>(surface->findChild<KFilePlacesView *>())
+                       : surface->findChild<QAbstractItemView *>("sidebar");
+    require(view && view->isVisible(), "File picker is missing the Places list");
+    QWidget *island = view;
+    if (native) island = qobject_cast<QDockWidget *>(view->parentWidget());
+    require(island, "Missing Places frame");
+    const auto viewport = view->viewport();
+    if (!native) require(!viewport->autoFillBackground(), "Qt sidebar obscures the rounded island");
+    const auto content = QRect(viewport->mapTo(island, QPoint()), viewport->size());
+    require(island->rect().adjusted(12, 12, -12, -12).contains(content), "Places rows escape the sidebar inset");
+    QImage frame(island->size(), QImage::Format_ARGB32_Premultiplied);
+    frame.fill(Qt::transparent);
+    island->render(&frame, QPoint(), QRegion(), QWidget::RenderFlags{});
+    require(frame.pixelColor(10, 10).alpha() < 32, "Places sidebar does not have Dolphin's rounded corners");
+    require(frame.pixelColor(island->rect().center()).alpha() > 0, "Missing Places surface");
 }
 
 static void verifyDetails(const QString &fixture, const QString &output)
@@ -284,6 +304,7 @@ int main(int argc, char **argv)
                 QTest::qWait(100);
             }
             if (mode == "open" || mode == "folder") {
+                checkSidebar(surface, native);
                 const auto capture = surface->grab();
                 if (mode == "open" && QString::fromLocal8Bit(argv[1]) == "SequoiaElevenGlass") {
                     for (auto edit : surface->findChildren<QLineEdit *>()) {
@@ -296,6 +317,7 @@ int main(int argc, char **argv)
                 require(capture.save(output + (native ? "/native-" : "/qt-") + mode + ".png"), "Cannot capture chooser");
                 surface->resize(720, 520);
                 QTest::qWait(100);
+                checkSidebar(surface, native);
                 require(surface->rect().contains(accept->mapTo(surface, accept->rect().center())), "Action outside compact chooser");
                 require(surface->grab().save(output + (native ? "/native-" : "/qt-") + mode + "-compact.png"), "Cannot capture compact chooser");
             }

@@ -48,6 +48,7 @@ enum Metrics {
     Island_Inset = 5,
     Island_ContentMargin = 12,
     Island_Radius = 14,
+    Sidebar_Radius = 22,
     // Frame_FrameRadius = 6,
 
     // general

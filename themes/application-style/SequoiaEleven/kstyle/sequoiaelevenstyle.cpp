@@ -37,6 +37,7 @@
 
 #include <KColorUtils>
 
+#include <algorithm>
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
@@ -63,6 +64,7 @@
 #include <QRadioButton>
 #include <QScrollBar>
 #include <QScreen>
+#include <QSplitter>
 #include <QSplitterHandle>
 #include <QStackedLayout>
 #include <QSurfaceFormat>
@@ -100,11 +102,109 @@ static const QWidget *dolphinUrlNavigator(const QWidget *widget)
 static QPainterPath dolphinNavigatorPath(const QRect &rect)
 {
     const QRectF frame = QRectF(rect).adjusted(1, 1, -1, -1);
-    const qreal radius = qMax(qreal(0), qMin(qreal(SequoiaEleven::StyleConfigData::cornerRadius() - 1),
-                                           qMin(frame.width(), frame.height()) / 2));
+    const qreal radius = qMax(qreal(0), qMin(frame.width(), frame.height()) / 2);
     QPainterPath path;
     path.addRoundedRect(frame, radius, radius);
     return path;
+}
+
+static bool isSideDock(QDockWidget *dock)
+{
+    if (!dock || dock->isFloating())
+        return false;
+    // KFileWidget puts its navigation dock in a splitter, outside a main window.
+    if (dock->widget() && dock->widget()->inherits("KFilePlacesView") && SequoiaEleven::FilePicker::contains(dock))
+        return true;
+    const auto *main = qobject_cast<const QMainWindow *>(dock->parentWidget());
+    const auto area = main ? main->dockWidgetArea(dock) : Qt::NoDockWidgetArea;
+    return area == Qt::LeftDockWidgetArea || area == Qt::RightDockWidgetArea;
+}
+
+constexpr int toolBarIslandSpacing = 8;
+constexpr int toolBarIslandPadding = 5;
+
+// Dolphin aligns its path with the content pane using blank widgets on
+// either side. In an island layout these turn into gaps as wide as a dock.
+static QToolBar *navigatorToolBar(const QWidget *navigator)
+{
+    auto container = navigator->parentWidget();
+    auto splitter = container ? qobject_cast<QSplitter *>(container->parentWidget()) : nullptr;
+    auto bar = splitter ? qobject_cast<QToolBar *>(splitter->parentWidget()) : nullptr;
+    return bar && !bar->testAttribute(Qt::WA_StyleSheetTarget) ? bar : nullptr;
+}
+
+static void polishNavigator(QWidget *navigator)
+{
+    if (!navigatorToolBar(navigator) || navigator->property("_sequoia_nav_margins").isValid())
+        return;
+    navigator->setProperty("_sequoia_nav_margins", QVariant::fromValue(navigator->contentsMargins()));
+    constexpr int padding = toolBarIslandSpacing;
+    // Preserve KIO's minimum usable width even in the narrower split pane.
+    navigator->setProperty("_sequoia_nav_minimum", navigator->minimumWidth());
+    navigator->setMinimumWidth(navigator->minimumWidth() + 2 * padding);
+    navigator->setContentsMargins(padding, 0, padding, 0);
+    auto layout = navigator->parentWidget()->layout();
+    if (!layout || layout->indexOf(navigator) < 0)
+        return;
+    for (int i = 0; i < layout->count(); ++i) {
+        auto spacer = layout->itemAt(i)->widget();
+        if (spacer && spacer->metaObject() == &QWidget::staticMetaObject && !spacer->isHidden()
+            && spacer->children().isEmpty() && spacer->focusPolicy() == Qt::NoFocus && !spacer->autoFillBackground()) {
+            spacer->setProperty("_sequoia_nav_spacer", true);
+            spacer->hide();
+        }
+    }
+}
+
+// Use the laid-out controls, including Qt's overflow button. Their physical
+// positions reflect RTL, hidden actions and custom toolbar arrangements.
+static QList<QRect> toolBarIslands(const QToolBar *bar)
+{
+    const bool vertical = bar->orientation() == Qt::Vertical;
+    auto transpose = [vertical](const QRect &r) { return vertical ? QRect(r.y(), r.x(), r.height(), r.width()) : r; };
+    QList<QRect> controls;
+    for (const auto *item : bar->findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly)) {
+        if (item->isHidden() || item->isWindow() || item->size().isEmpty() || item->inherits("QToolBarSeparator"))
+            continue;
+
+        // Plain spacer widgets and fields with their own frame separate runs
+        // of commands. Don't put a second background under the editor.
+        if (item->metaObject() == &QWidget::staticMetaObject && !item->layout() && item->children().isEmpty()
+            && !item->autoFillBackground() && item->focusPolicy() == Qt::NoFocus)
+            continue;
+        if (qobject_cast<const QLineEdit *>(item) || qobject_cast<const QComboBox *>(item)
+            || qobject_cast<const QAbstractSpinBox *>(item) || item->inherits("KUrlNavigator")
+            || (qobject_cast<const QSplitter *>(item) && item->findChild<QLineEdit *>()))
+            continue;
+
+        const QRect bounds = item->geometry().intersected(bar->rect());
+        if (!bounds.isEmpty())
+            controls.append(transpose(bounds));
+    }
+
+    std::sort(controls.begin(), controls.end(), [](const QRect &a, const QRect &b) {
+        return a.left() < b.left();
+    });
+    QList<QRect> groups;
+    for (const auto &control : controls) {
+        // Allow for rounding at the overflow button, but split across
+        // separators and spacers. Expanded toolbars can have several rows.
+        auto group = std::find_if(groups.begin(), groups.end(), [&](const QRect &r) {
+            return r.top() <= control.center().y() && r.bottom() >= control.center().y()
+                && control.left() - r.right() - 1 <= toolBarIslandSpacing + 1;
+        });
+        if (group != groups.end())
+            *group |= control;
+        else
+            groups.append(control);
+    }
+
+    // renderIsland reserves an outer shadow inset. The extra five pixels
+    // keep circular button highlights inside the capsule at both ends.
+    constexpr int margin = SequoiaEleven::Metrics::Island_Inset + toolBarIslandPadding;
+    for (auto &group : groups)
+        group = transpose(group).adjusted(-margin, -margin, margin, margin).intersected(bar->rect());
+    return groups;
 }
 
 // Only session tabs: Konsole's settings and dock widgets also contain tab bars.
@@ -394,6 +494,9 @@ void Style::polish(QWidget *widget)
     _splitterFactory->registerWidget(widget);
     _toolsAreaManager->registerWidget(widget);
 
+    if (_isDolphin && widget->inherits("DolphinUrlNavigator"))
+        SequoiaElevenPrivate::polishNavigator(widget);
+
     // enable mouse over effects for all necessary widgets
     if (qobject_cast<QAbstractItemView *>(widget) || qobject_cast<QAbstractSpinBox *>(widget) || qobject_cast<QCheckBox *>(widget)
         || qobject_cast<QComboBox *>(widget) || qobject_cast<QDial *>(widget) || qobject_cast<QLineEdit *>(widget) || qobject_cast<QPushButton *>(widget)
@@ -618,7 +721,11 @@ void Style::polish(QWidget *widget)
             widget->setProperty("_sequoia_original_dock_margins", QVariant::fromValue(widget->contentsMargins()));
         widget->setContentsMargins(Metrics::Island_ContentMargin, Metrics::Island_ContentMargin,
                                    Metrics::Island_ContentMargin, Metrics::Island_ContentMargin);
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+        // Qt 6 already receives dock paints through the application filter.
+        // A second pass would composite the translucent surface twice.
         addEventFilter(widget);
+#endif
 
     } else if (qobject_cast<QMdiSubWindow *>(widget)) {
         widget->setAutoFillBackground(false);
@@ -784,6 +891,16 @@ void Style::polishScrollArea(QAbstractScrollArea *scrollArea)
 void Style::unpolish(QWidget *widget)
 {
     FilePicker::unpolish(widget);
+    if (widget->property("_sequoia_nav_margins").isValid()) {
+        widget->setContentsMargins(widget->property("_sequoia_nav_margins").value<QMargins>());
+        widget->setProperty("_sequoia_nav_margins", QVariant());
+        widget->setMinimumWidth(widget->property("_sequoia_nav_minimum").toInt());
+        widget->setProperty("_sequoia_nav_minimum", QVariant());
+    }
+    if (widget->property("_sequoia_nav_spacer").toBool()) {
+        widget->setProperty("_sequoia_nav_spacer", QVariant());
+        widget->show();
+    }
     // register widget to animations
     _animations->unregisterWidget(widget);
     _frameShadowFactory->unregisterWidget(widget);
@@ -809,6 +926,11 @@ void Style::unpolish(QWidget *widget)
         }
         widget->setContentsMargins(widget->property("_sequoia_original_dock_margins").value<QMargins>());
         widget->setProperty("_sequoia_original_dock_margins", QVariant());
+    }
+    if (auto frame = qobject_cast<QFrame *>(widget); frame && widget->property("_sequoia_dock_scroll_frame").isValid()) {
+        const auto original = frame->property("_sequoia_dock_scroll_frame");
+        frame->setProperty("_sequoia_dock_scroll_frame", QVariant());
+        frame->setFrameStyle(original.toInt());
     }
     if (auto frame = qobject_cast<QFrame *>(widget); frame && widget->property("_sequoia_original_side_frame").isValid()) {
         frame->setFrameStyle(widget->property("_sequoia_original_side_frame").toInt());
@@ -995,7 +1117,8 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
     case PM_ToolBarItemMargin:
         return 6;
     case PM_ToolBarItemSpacing:
-        return Metrics::ToolBar_ItemSpacing;
+        return qobject_cast<const QToolBar *>(widget) && !widget->testAttribute(Qt::WA_StyleSheetTarget) && !FilePicker::contains(widget)
+            ? SequoiaElevenPrivate::toolBarIslandSpacing : Metrics::ToolBar_ItemSpacing;
 
     // tabbars
     case PM_TabBarTabShiftVertical:
@@ -1228,6 +1351,10 @@ QRect Style::subElementRect(SubElement element, const QStyleOption *option, cons
         return progressBarContentsRect(option, widget);
     case SE_ProgressBarLabel:
         return progressBarLabelRect(option, widget);
+    case SE_ShapedFrameContents:
+        if (widget && widget->property("_sequoia_dock_scroll_frame").isValid())
+            return option->rect.adjusted(0, qMax(0, Metrics::Island_ContentMargin - widget->y()), 0, 0);
+        return ParentStyleClass::subElementRect(element, option, widget);
     case SE_FrameContents:
         return frameContentsRect(option, widget);
     case SE_HeaderArrow:
@@ -1392,6 +1519,10 @@ QStyle::SubControl Style::hitTestComplexControl(ComplexControl control, const QS
 //______________________________________________________________
 void Style::drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const
 {
+    // Let the rounded navigator frame own the fill. QCommonStyle would
+    // otherwise paint a rectangular base underneath its curved ends.
+    if (element == PE_PanelLineEdit && _isDolphin && widget && widget->inherits("DolphinUrlNavigator"))
+        element = PE_FrameLineEdit;
     if (element == PE_PanelLineEdit && FilePicker::contains(widget)) {
         // The combo already paints the pill. QCommonStyle otherwise fills its
         // frameless editor with an opaque rectangle over the glass surface.
@@ -1796,6 +1927,10 @@ void Style::drawItemText(QPainter *painter,
 bool Style::eventFilter(QObject *object, QEvent *event)
 {
     if (auto dockWidget = qobject_cast<QDockWidget *>(object)) {
+        // Apps with proxy styles can have several Sequoia instances on
+        // the application event filter. Only the dock's own style paints it.
+        if (dockWidget->style() != proxy() && dockWidget->style() != this)
+            return false;
         return eventFilterDockWidget(dockWidget, event);
     } else if (auto subWindow = qobject_cast<QMdiSubWindow *>(object)) {
         return eventFilterMdiSubWindow(subWindow, event);
@@ -1810,6 +1945,24 @@ bool Style::eventFilter(QObject *object, QEvent *event)
     // cast to QWidget
     if (object->isWidgetType()) {
         QWidget *widget = static_cast<QWidget *>(object);
+        // Repaint the full capsule when the path moves or switches to an
+        // editable URL. The child's dirty region misses the outer edge.
+        if (_isDolphin) {
+            const auto type = event->type();
+            const bool focusChange = type == QEvent::FocusIn || type == QEvent::FocusOut;
+            const bool layoutChange = type == QEvent::Show || type == QEvent::Hide || type == QEvent::Move || type == QEvent::Resize;
+            if (focusChange || (layoutChange && (widget->inherits("DolphinUrlNavigator") || qobject_cast<QComboBox *>(widget)))) {
+                const auto *nav = SequoiaElevenPrivate::dolphinUrlNavigator(widget);
+                if (nav == widget && type == QEvent::Show)
+                    SequoiaElevenPrivate::polishNavigator(widget);
+                if (auto *bar = nav ? SequoiaElevenPrivate::navigatorToolBar(nav) : nullptr)
+                    bar->update();
+            }
+        }
+        // A changed action can move a rounded end beyond the child's dirty
+        // region. Repaint the whole background after Qt updates the layout.
+        if (event->type() == QEvent::LayoutRequest && qobject_cast<QToolBar *>(widget) && widget->style() == this)
+            widget->update();
         if (widget->inherits("QAbstractScrollArea") || widget->inherits("KTextEditor::View")) {
             return eventFilterScrollArea(widget, event);
         } else if (widget->inherits("QComboBoxPrivateContainer")) {
@@ -2257,15 +2410,33 @@ bool Style::eventFilterDockWidget(QDockWidget *dockWidget, QEvent *event)
         // Qt has finished positioning it, including after floating/re-docking.
         if (!dockWidget->property("_sequoia_dock_inset_pending").toBool()) {
             dockWidget->setProperty("_sequoia_dock_inset_pending", true);
-            QTimer::singleShot(0, dockWidget, [dockWidget, this] {
+            QTimer::singleShot(0, dockWidget, [dockWidget, owner = QPointer<QStyle>(dockWidget->style())] {
                 dockWidget->setProperty("_sequoia_dock_inset_pending", false);
-                if (dockWidget->style() != this)
+                if (!owner || dockWidget->style() != owner)
                     return;
                 auto content = dockWidget->widget();
-                if (!content || !content->layout())
+                if (!content)
                     return;
                 const int missingTop = !dockWidget->isFloating() && dockWidget->titleBarWidget()
                     ? qMax(0, Metrics::Island_ContentMargin - content->y()) : 0;
+                // Places is a frameless scroll area with no layout. Reserve
+                // the inset through QFrame so scrolling clips at the same edge.
+                if (auto *area = qobject_cast<QAbstractScrollArea *>(content)) {
+                    const char *key = "_sequoia_dock_scroll_frame";
+                    const auto original = area->property(key);
+                    if (missingTop && SequoiaElevenPrivate::isSideDock(dockWidget)) {
+                        if (area->frameShape() == QFrame::NoFrame && !original.isValid()) {
+                            area->setProperty(key, area->frameStyle());
+                            area->setFrameStyle(QFrame::StyledPanel | QFrame::Plain);
+                        }
+                    } else if (original.isValid()) {
+                        area->setProperty(key, QVariant());
+                        area->setFrameStyle(original.toInt());
+                    }
+                    return;
+                }
+                if (!content->layout())
+                    return;
                 const char *key = "_sequoia_original_dock_content_margins";
                 if (!content->property(key).isValid()) {
                     if (!missingTop)
@@ -2292,8 +2463,9 @@ bool Style::eventFilterDockWidget(QDockWidget *dockWidget, QEvent *event)
         } else {
             const qreal opacity = _isDolphin && _translucentWidgets.contains(dockWidget->window())
                 ? StyleConfigData::dolphinSidebarOpacity() / 100.0 : 1.0;
-            _helper->renderIsland(&painter, dockWidget->rect(), palette, QPalette::Window,
-                                  dockWidget->isActiveWindow(), opacity);
+            const bool sidebar = SequoiaElevenPrivate::isSideDock(dockWidget);
+            _helper->renderIsland(&painter, dockWidget->rect(), palette, sidebar ? Helper::Island::Sidebar : Helper::Island::Panel,
+                                  dockWidget->isActiveWindow(), sidebar && _glassSidebars, opacity);
         }
 
     }
@@ -2476,13 +2648,40 @@ void Style::loadConfiguration()
 {
     StyleConfigData::self()->load();
 
-    const QString scheme = KSharedConfig::openConfig(QStringLiteral("kdeglobals"))
-        ->group(QStringLiteral("General")).readEntry("ColorScheme", QString());
+    const auto globals = KSharedConfig::openConfig(QStringLiteral("kdeglobals"));
+    const QString scheme = globals->group(QStringLiteral("General")).readEntry("ColorScheme", QString());
+    // Plasma and applications can retain opaque local palettes across a
+    // material switch. Read the canvas alpha on reload, never during painting.
+    const QColor canvas = globals->group(QStringLiteral("Colors:Window")).readEntry("BackgroundNormal", QColor());
+    _blurHelper->setMenuAlpha(canvas.isValid() ? canvas.alpha() : -1);
+
+    // The compositor can switch material while an app keeps its QStyle.
+    // A standalone style preview has no KWin settings, so use its own key.
+#ifdef SEQUOIA_GLASS_TRIAL
+    constexpr bool glassDefault = true;
+#else
+    constexpr bool glassDefault = false;
+#endif
+    const auto kwin = KSharedConfig::openConfig(QStringLiteral("kwinrc"), KConfig::SimpleConfig);
+    kwin->reparseConfiguration();
+    const bool glass = kwin->group(QStringLiteral("Plugins")).readEntry("sequoia_liquid_glass_v6Enabled", glassDefault);
+    const bool toolBars = glass && StyleConfigData::glassToolBars();
+    const bool sidebars = glass && StyleConfigData::glassSidebars();
+    if (_glassToolBars != toolBars || _glassSidebars != sidebars) {
+        _glassToolBars = toolBars;
+        _glassSidebars = sidebars;
+        if (qobject_cast<QApplication *>(QCoreApplication::instance())) {
+            for (auto *widget : QApplication::allWidgets()) {
+                if (qobject_cast<QToolBar *>(widget) || qobject_cast<QDockWidget *>(widget)
+                    || widget->property(PropertyNames::sidePanelView).toBool())
+                    widget->update();
+            }
+        }
+    }
     if (scheme.startsWith(QStringLiteral("SequoiaEleven"))
         && (scheme.endsWith(QStringLiteral("Solid")) || scheme.endsWith(QStringLiteral("Transparent")))) {
         // Material presets are runtime defaults, never writes to the user's
         // legacy style settings. Surface alpha comes from the color scheme.
-        StyleConfigData::setMenuOpacity(scheme.endsWith(QStringLiteral("Solid")) ? 100 : 80);
         StyleConfigData::setMenuBarOpacity(100);
         StyleConfigData::setToolBarOpacity(100);
         StyleConfigData::setTabBarOpacity(100);
@@ -4238,8 +4437,21 @@ bool Style::drawFramePrimitive(const QStyleOption *option, QPainter *painter, co
 
     // render
     if (qobject_cast<const QAbstractScrollArea *>(widget)) {
-        const bool sidebar = widget->property(PropertyNames::sidePanelView).toBool();
-        _helper->renderIsland(painter, rect, palette, sidebar ? QPalette::Window : QPalette::Base, windowActive);
+        const bool sidebar = widget->property(PropertyNames::sidePanelView).toBool()
+            || ((widget->inherits("QSidebar") || widget->inherits("KFilePlacesView")) && FilePicker::contains(widget));
+        // A dock already paints the surrounding island. Keep the embedded
+        // navigation view clear so it cannot double the glass tint.
+        if (sidebar) {
+            for (auto *parent = widget->parentWidget(); parent; parent = parent->parentWidget()) {
+                if (auto *dock = qobject_cast<QDockWidget *>(parent)) {
+                    if (SequoiaElevenPrivate::isSideDock(dock))
+                        return true;
+                    break;
+                }
+            }
+        }
+        _helper->renderIsland(painter, rect, palette, sidebar ? Helper::Island::Sidebar : Helper::Island::Content,
+                              windowActive, sidebar && _glassSidebars);
 
     } else {
         /*if( _frameShadowFactory->isRegistered( widget ) ) // WHAT does this do??
@@ -4282,6 +4494,9 @@ bool Style::drawFrameLineEditPrimitive(const QStyleOption *option, QPainter *pai
         const auto comboBox = widget->findChild<QComboBox *>();
         isVisible = comboBox && comboBox->isVisible();
         if (!isVisible) {
+            // A toolbar paints the full-height path capsule behind this child.
+            if (SequoiaElevenPrivate::navigatorToolBar(widget))
+                return true;
             // Breadcrumb mode needs its own quiet surface. A rectangular fill
             // loses the corners; the generic line-edit renderer adds a shadow
             // and halo. Leave the corners transparent to the toolbar beneath.
@@ -4860,10 +5075,10 @@ bool Style::drawPanelMenuPrimitive(const QStyleOption *option, QPainter *painter
     // auto background( _helper->frameBackgroundColor( palette ) );
     auto background(palette.color(QPalette::Window));
 
-    // The panel menu opens directly over the application's toolbar. Keep
-    // the toolbar labels from showing through the first rows during the fade.
-    if (widget && widget->property("sequoiaGlobalMenu").toBool())
-        background.setAlpha(qMax(218, background.alpha()));
+    // Keep the application's tint, including dark menus in light apps.
+    // Global, desktop and context menus share the same surface opacity.
+    if (hasAlpha)
+        background.setAlpha(_blurHelper->menuAlpha(palette));
 
     painter->save();
 
@@ -4871,8 +5086,6 @@ bool Style::drawPanelMenuPrimitive(const QStyleOption *option, QPainter *painter
         painter->setCompositionMode(QPainter::CompositionMode_Source);
         painter->fillRect(option->rect, Qt::transparent);
         painter->setCompositionMode(QPainter::CompositionMode_SourceOver);
-        // Menus share the application material, including fully opaque Solid.
-        // Local image-view backgrounds must not become a second menu material.
     }
 
     _helper->renderMenuFrame(painter, option->rect, background, outline, hasAlpha, Metrics::Menu_SurfaceRadius);
@@ -6395,17 +6608,47 @@ bool Style::drawToolBarBackgroundControl(const QStyleOption *option, QPainter *p
 {
     // Paint every standard toolbar, including vertical, stacked, and detached bars.
     // Application-owned stylesheet backgrounds keep their own rendering.
-    if (!qobject_cast<const QToolBar *>(widget) || widget->testAttribute(Qt::WA_StyleSheetTarget))
+    const auto *bar = qobject_cast<const QToolBar *>(widget);
+    if (!bar || widget->testAttribute(Qt::WA_StyleSheetTarget))
         return true;
 
-    // Toolbars are solid islands in every material, including Liquid Glass.
-    // Preserve the canvas/menu alpha; only this surface gets an opaque palette.
-    QPalette palette(option->palette);
-    QColor surface = palette.color(QPalette::Window);
-    surface.setAlpha(255);
-    palette.setColor(QPalette::Window, surface);
-    _helper->renderIsland(painter, option->rect, palette, QPalette::Window,
-                          widget->isActiveWindow(), 1.0, false, FilePicker::contains(widget));
+    auto paintIsland = [&](const QRect &rect) {
+        _helper->renderIsland(painter, rect, option->palette, Helper::Island::ToolBar, bar->isActiveWindow(), _glassToolBars);
+    };
+    if (FilePicker::contains(bar) || bar->actions().isEmpty()) {
+        paintIsland(option->rect);
+        return true;
+    }
+    for (const auto &island : SequoiaElevenPrivate::toolBarIslands(bar))
+        paintIsland(island);
+
+    if (_isDolphin) {
+        // Each split view gets its own capsule. Keep the native editable
+        // URL combo and its keyboard focus frame when entering a path.
+        for (const auto *splitter : bar->findChildren<QSplitter *>(QString(), Qt::FindDirectChildrenOnly)) {
+            for (const auto *nav : splitter->findChildren<QWidget *>()) {
+                if (!nav->inherits("DolphinUrlNavigator") || !nav->isVisibleTo(bar))
+                    continue;
+                const auto *combo = nav->findChild<QComboBox *>();
+                if (combo && combo->isVisibleTo(nav))
+                    continue;
+                const QRect bounds(nav->mapTo(bar, QPoint()), nav->size());
+                constexpr int pad = SequoiaElevenPrivate::toolBarIslandPadding;
+                constexpr int gap = SequoiaElevenPrivate::toolBarIslandSpacing - pad;
+                const auto surface = bounds.adjusted(gap, -pad, -gap, pad);
+                constexpr int inset = Metrics::Island_Inset;
+                paintIsland(surface.adjusted(-inset, -inset, inset, inset));
+                if (nav->hasFocus() || nav->isAncestorOf(QApplication::focusWidget())) {
+                    painter->save();
+                    painter->setRenderHint(QPainter::Antialiasing);
+                    painter->setPen(QPen(option->palette.highlight(), 1.5));
+                    painter->setBrush(Qt::NoBrush);
+                    painter->drawPath(SequoiaElevenPrivate::dolphinNavigatorPath(surface));
+                    painter->restore();
+                }
+            }
+        }
+    }
     return true;
 }
 

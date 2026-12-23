@@ -334,6 +334,14 @@
       <default>86</default>
     </entry>
 
+    <entry name="GlassToolBars" type="Bool">
+      <default>true</default>
+    </entry>
+
+    <entry name="GlassSidebars" type="Bool">
+      <default>true</default>
+    </entry>
+
     <entry name="DolphinSidebarOpacity" type="Int">
       <default>88</default>
     </entry>

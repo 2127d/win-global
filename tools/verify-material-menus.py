@@ -23,18 +23,28 @@ def child(style_name):
     menu = QMenu(); menu.setStyle(style)
     menu.setAttribute(Qt.WA_TranslucentBackground)
 
-    def alpha():
-        palette = menu.palette()
-        rgba = [int(v) for v in material.read('kdeglobals', 'Colors:Window', 'BackgroundNormal').split(',')]
-        palette.setColor(QPalette.Window, QColor(*rgba))
-        menu.setPalette(palette)
+    # A long-lived app can keep its own opaque palette after a desktop switch.
+    palette = menu.palette()
+    palette.setColor(QPalette.Window, QColor(24, 38, 48))
+    menu.setPalette(palette)
+
+    def alpha(global_menu):
+        menu.setProperty('sequoiaGlobalMenu', global_menu)
         option = QStyleOption(); option.initFrom(menu); option.rect = QRect(0, 0, 240, 140)
         image = QImage(240, 140, QImage.Format_ARGB32_Premultiplied); image.fill(QColor('transparent'))
         painter = QPainter(image)
         style.drawPrimitive(QStyle.PE_PanelMenu, option, painter, menu); painter.end()
         return image.pixelColor(120, 70).alpha()
 
-    assert alpha() < 255, 'Starting Transparent scheme did not reproduce translucent menus'
+    def verify(surface):
+        channels = material.read('kdeglobals', 'Colors:Window', 'BackgroundNormal').split(',')
+        expected = int(channels[3]) if len(channels) == 4 else 255
+        assert (expected == 255) == (surface == 'solid')
+        for global_menu in (False, True):
+            actual = alpha(global_menu)
+            assert actual == expected, (style_name, surface, global_menu, actual, expected)
+
+    verify('transparent')
     for surface in ('solid', 'glass', 'solid', 'transparent', 'solid'):
         # Use the real Hub recipe, without sending changes to the live desktop.
         changes = material.plan(surface)
@@ -50,8 +60,7 @@ def child(style_name):
         for path, cfg in files.items():
             with path.open('w') as stream: cfg.write(stream, space_around_delimiters=False)
         assert QMetaObject.invokeMethod(style, 'configurationChanged', Qt.DirectConnection)
-        actual = alpha()
-        assert (actual == 255) == (surface == 'solid'), (style_name, surface, actual)
+        verify(surface)
     print(f'PASS: {style_name} menus follow repeated Solid/Glass/Transparent changes in the same process')
 
 

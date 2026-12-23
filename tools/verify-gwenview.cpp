@@ -810,6 +810,10 @@ static void verifyWelcome(QWidget *window, const QString &output, const QString 
     QTest::mouseClick(button, Qt::LeftButton); QTest::qWait(250);
     auto picker = window->findChild<QFileDialog *>();
     require(picker && picker->isVisible() && picker->fileMode() == QFileDialog::ExistingFiles, "Open images opens native multi-file picker");
+    for (auto chooser : QApplication::topLevelWidgets()) {
+        if (!chooser->isVisible() || (chooser != picker && !chooser->inherits("KDEPlatformFileDialog"))) continue;
+        require(!chooser->findChild<QObject *>("dialogShell"), "Open images has a single platform frame");
+    }
     picker->reject(); QTest::qWait(240);
     QMimeData invalidMime; invalidMime.setText("not an image");
     QDragEnterEvent invalid(QPoint(60, 60), Qt::CopyAction, &invalidMime, Qt::LeftButton, Qt::NoModifier);

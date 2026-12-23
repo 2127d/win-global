@@ -10,6 +10,8 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--plugins', type=Path, default=ROOT / '.staging/desktop/usr/lib64/qt6/plugins')
+parser.add_argument('--output-dir', type=Path, default=ROOT / 'preview')
 parser.add_argument('--baseline-plugins', type=Path, help='Previous plugins for pixel-exact non-picker regression checks')
 parser.add_argument('--portal', action='store_true', help='Also exercise the real KDE desktop portal backend')
 parser.add_argument('--mode', choices=('light', 'dark'), help='Limit verification to one color mode')
@@ -27,7 +29,7 @@ add_executable(verify-file-pickers "{ROOT / 'tools/verify-file-pickers.cpp'}")
 target_link_libraries(verify-file-pickers PRIVATE Qt6::Widgets Qt6::Test KF6::KIOFileWidgets)
 ''')
     subprocess.run(['cmake', '-S', str(root), '-B', str(root / 'build'), '-G', 'Ninja'], check=True, capture_output=True)
-    subprocess.run(['cmake', '--build', str(root / 'build')], check=True, capture_output=True)
+    subprocess.run(['cmake', '--build', str(root / 'build')], check=True)
     binary = root / 'build/verify-file-pickers'
     hook = root / 'portal-probe.so'
     if args.portal:
@@ -46,13 +48,13 @@ target_link_libraries(verify-file-pickers PRIVATE Qt6::Widgets Qt6::Test KF6::KI
             colors = ROOT / f'themes/color-schemes/SequoiaEleven{mode.title()}{"Solid" if material == "solid" else "Transparent"}.colors'
             (config / 'kdeglobals').write_text(colors.read_text() + f'\n[KDE]\nwidgetStyle={style}\n[Icons]\nTheme=breeze\n')
             (config / 'kfiledialogrc').write_text('[KFileDialog Settings]\nView Style=DetailTree\nSpeedbar Width=220\n')
-            output = ROOT / f'preview/file-pickers-{mode}-{material}'
+            output = args.output_dir.resolve() / f'file-pickers-{mode}-{material}'
             output.mkdir(parents=True, exist_ok=True)
             env = dict(os.environ, XDG_CONFIG_HOME=str(config), XDG_CACHE_HOME=str(config / 'cache'),
                        XDG_DATA_HOME=str(config / 'data'), XDG_STATE_HOME=str(config / 'state'),
                        XDG_RUNTIME_DIR=str(config / 'runtime'), QT_NO_XDG_DESKTOP_PORTAL='1',
                        QT_QPA_PLATFORM='offscreen', QT_QPA_PLATFORMTHEME='kde', QT_STYLE_OVERRIDE=style,
-                       QT_FORCE_STDERR_LOGGING='1', QT_PLUGIN_PATH=str(ROOT / '.staging/desktop/usr/lib64/qt6/plugins'))
+                       QT_FORCE_STDERR_LOGGING='1', QT_PLUGIN_PATH=str(args.plugins.resolve()))
             env.pop('LD_PRELOAD', None)
             if args.baseline_plugins:
                 baseline = config / 'baseline'

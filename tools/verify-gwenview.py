@@ -81,7 +81,7 @@ with tempfile.TemporaryDirectory(prefix='gwenview-test-', dir=None if args.nativ
     for name, color in [('one','steelblue'), ('two','coral')]:
         folder = base / name; folder.mkdir()
         Image.new('RGB',(120,80),color).save(folder / 'picture.png')
-    env.update(QT_QPA_PLATFORM='offscreen', QT_QPA_PLATFORMTHEME='generic', QT_STYLE_OVERRIDE='Fusion',
+    env.update(QT_QPA_PLATFORM='offscreen', QT_QPA_OFFSCREEN_NO_GLX='1', QT_QPA_PLATFORMTHEME='generic', QT_STYLE_OVERRIDE='Fusion',
                LD_PRELOAD=str(helper), SEQUOIA_GWENVIEW_VERIFY=str(output), SEQUOIA_GWENVIEW_FIXTURES=str(base), LC_ALL='C.UTF-8')
     if args.thumbnail_selection or args.sidebar_preview or args.welcome_preview or args.browser_preview or args.fullscreen_preview or args.fullscreen_browser_preview or args.thumbnail_scroll or args.image_slide or args.panel_edges or args.popup_preview:
         fixtures = [('one', (420,180), '#5783ad'), ('two', (180,420), '#e79463'),

@@ -570,10 +570,16 @@ protected:
             }
         }
         auto dialog = qobject_cast<QDialog *>(object);
-        // QFileDialog is the platform bridge, not the visible KDE picker.
-        // Changing its window flags makes Qt abandon the native helper. The
-        // KDEPlatformFileDialog receives the shell through this same filter.
-        if (dialog && dialog->inherits("QFileDialog")) return false;
+        // Qt owns the bridge and KDE owns the visible chooser. Wrapping
+        // either in DialogShell adds a second frame and clips the Places dock.
+        if (dialog && (dialog->inherits("QFileDialog") || dialog->inherits("KDEPlatformFileDialog")
+                       || dialog->inherits("KDirSelectDialog"))) {
+            if (event->type() == QEvent::Polish || event->type() == QEvent::Show) {
+                dialog->setProperty("gwenviewNativeFilePicker", true);
+                polishFilePickerLayout(dialog);
+            }
+            return false;
+        }
         if (dialog) {
             QPalette palette = dialog->palette();
             for (auto group : {QPalette::Active, QPalette::Inactive, QPalette::Disabled})
