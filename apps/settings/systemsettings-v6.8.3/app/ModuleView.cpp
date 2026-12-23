@@ -37,9 +37,11 @@
 #include <KMessageDialog>
 #include <KPageWidget>
 #include <KPluginMetaData>
+#include <KQuickConfigModule>
 #include <KSharedConfig>
 #include <KStandardGuiItem>
 #include <KTitleWidget>
+#include <PlasmaActivities/Consumer>
 #include <PlasmaActivities/ResourceInstance>
 
 // Apply a consistent presentation to every hosted settings page. Installed KCMs
@@ -381,6 +383,18 @@ void ModuleView::addModule(MenuItem *item, const QStringList &args)
         moduleScroll->setWidget(kcm->widget());
         kcm->widget()->setAutoFillBackground(false);
         kcm->load();
+        // Plasma 6.8's Wallpaper module only listens for currentActivityChanged.
+        // When opened from the sidebar the activity service may already be ready,
+        // so that signal never arrives and the configuration page stays hidden.
+        if (data.pluginId() == QLatin1String("kcm_wallpaper")) {
+            auto *wallpaper = moduleScroll->findChild<KQuickConfigModule *>();
+            auto *activities = wallpaper ? wallpaper->findChild<KActivities::Consumer *>() : nullptr;
+            if (activities && activities->serviceStatus() == KActivities::Consumer::Running
+                && wallpaper->property("currentWallpaper").toString().isEmpty()
+                && wallpaper->metaObject()->indexOfSlot("setCurrentActivity(QString)") >= 0) {
+                QMetaObject::invokeMethod(wallpaper, "setCurrentActivity", Q_ARG(QString, activities->currentActivity()));
+            }
+        }
         hideWidgetSeparators(kcm->widget());
         auto quickWidgets = kcm->widget()->findChildren<QQuickWidget *>();
         if (auto quick = qobject_cast<QQuickWidget *>(kcm->widget())) {

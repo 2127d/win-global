@@ -145,6 +145,27 @@ static void startup()
         require(window, "Missing System Settings window");
         auto nav = window->findChild<QObject *>(QStringLiteral("settingsNavigation"));
         require(nav, "Missing navigation controller");
+        if (qEnvironmentVariableIsSet("SEQUOIA_WALLPAPER_ONLY")) {
+            require(QGuiApplication::screens().size() == 2, "Expected two test outputs");
+            require(call(nav, "browse", QStringLiteral("appearance")), "Open Appearance");
+            // Open after the host has learned the current activity, not via a deep link.
+            QTest::qWait(700);
+            open(nav, QStringLiteral("kcm_wallpaper"));
+            for (int i = 0; i < 50; ++i) {
+                for (auto quick : window->findChildren<QQuickWidget *>()) {
+                    if (!quick->isVisible() || !quick->rootObject()) continue;
+                    for (auto item : items(quick->rootObject())) {
+                        if (item->isVisible() && item->property("contentReady").toBool()
+                            && item->metaObject()->indexOfProperty("parentLayout") >= 0) {
+                            fprintf(stderr, "PASS: wallpaper controls loaded from Appearance on two screens\n");
+                            std::_Exit(0);
+                        }
+                    }
+                }
+                QTest::qWait(100);
+            }
+            require(false, "Wallpaper plugin configuration stayed blank");
+        }
         if (qEnvironmentVariableIsSet("SEQUOIA_SETTINGS_RTL")) qApp->setLayoutDirection(Qt::RightToLeft);
         if (qEnvironmentVariableIsSet("SEQUOIA_HUB_COMPOSITED")) {
             auto backdrop=new HubBackdrop;

@@ -29,6 +29,7 @@ parser.add_argument('--corners-only', action='store_true', help='Check the appli
 parser.add_argument('--screen-width', default='1400')
 parser.add_argument('--screen-height', default='1000')
 parser.add_argument('--desktop-preview', action='store_true', help='Verify real rendered desktop loading and rounded corners.')
+parser.add_argument('--wallpaper-only', action='store_true', help='Open Wallpaper after activity discovery on two screens')
 parser.add_argument('--panels-only', action='store_true', help='Test panel controls against isolated Plasma panels')
 parser.add_argument('--canvas-only', action='store_true', help='Check page backgrounds after native global-theme and style changes')
 parser.add_argument('--colors-only', action='store_true', help='Exercise the redesigned Colors page')
@@ -87,6 +88,16 @@ with tempfile.TemporaryDirectory(prefix='sequoia-settings-verification-') as tem
     (defaults / 'kdeglobals').write_text('[General]\nColorScheme=BreezeDark\n')
     env['XDG_CONFIG_DIRS'] = (str(folder / 'config/kdedefaults') + ':' if args.global_only or args.canvas_only else '') + str(defaults) + ':/etc/xdg'
     env['LIBGL_ALWAYS_SOFTWARE'] = '1'
+    activity_start = ''
+    if args.wallpaper_only:
+        env['SEQUOIA_WALLPAPER_ONLY'] = '1'
+        daemon = shutil.which('kactivitymanagerd') or '/usr/libexec/kactivitymanagerd'
+        activity_start = shlex.quote(daemon) + ' &\n'
+        activity = 'e4895c1c-6f96-45ed-955d-bb295ed1da61'
+        (folder / 'config/kactivitymanagerdrc').write_text(f'[activities]\n{activity}=Wallpaper Test\n')
+        (folder / 'config/plasma-org.kde.plasma.desktop-appletsrc').write_text(''.join(
+            f'[Containments][{i+1}]\nactivityId={activity}\nlastScreen={i}\nwallpaperplugin=org.kde.image\n'
+            for i in range(2)))
     if args.third_party:
         external = folder / 'data/plasma/systemsettings/externalmodules'
         external.mkdir(parents=True)
@@ -204,6 +215,7 @@ with tempfile.TemporaryDirectory(prefix='sequoia-settings-verification-') as tem
         application = ['gdb', '--batch', '-ex', 'set debuginfod enabled off', '-ex', 'run', '-ex', 'thread apply all bt', '--args', *application]
     launcher = folder / 'launch-test.sh'
     launcher.write_text('#!/bin/sh\nexport QT_QPA_PLATFORM=wayland\n'
+                        + activity_start
                         + ('plasmashell --no-respawn > '+shlex.quote(str(output/'panels-shell.log'))+' 2>&1 &\n' if args.panels_only else '')
                         + '/usr/bin/systemsettings --list > ' + shlex.quote(str(output / 'stock-modules.txt')) + '\n'
                         + shlex.quote(str(args.binary.resolve())) + ' --list > ' + shlex.quote(str(output / 'fork-modules.txt')) + '\n'
@@ -216,6 +228,7 @@ with tempfile.TemporaryDirectory(prefix='sequoia-settings-verification-') as tem
                    '<policy context="default"><allow send_destination="*"/><allow receive_sender="*"/>'
                    '<allow own="*"/></policy></busconfig>')
     command = ['dbus-run-session', '--config-file=' + str(bus), '--', 'kwin_wayland', '--virtual', '--width', args.screen_width, '--height', args.screen_height,
+               *(['--output-count', '2'] if args.wallpaper_only else []),
                '--inputmethod', '/bin/true', '--no-lockscreen', '--no-global-shortcuts', '--no-kactivities', '--socket', 'sequoia-settings-test',
                '--exit-with-session', str(launcher)]
     with (output / 'verification.log').open('w') as log:
@@ -229,6 +242,9 @@ with tempfile.TemporaryDirectory(prefix='sequoia-settings-verification-') as tem
     result = subprocess.CompletedProcess(command, process.returncode, (output / 'verification.log').read_text())
     print(result.stdout[-6000:])
     result.check_returncode()
+    if args.wallpaper_only:
+        assert 'PASS: wallpaper controls' in result.stdout
+        raise SystemExit(0)
     if args.composited:
         assert not any(warning in result.stdout for warning in (
             "couldn't handle call to loadedEffects", "Could not find slot EffectsAdaptor::loadedEffects"
