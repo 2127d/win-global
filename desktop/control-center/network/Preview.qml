@@ -39,7 +39,7 @@ Rectangle {
         Details.DetailSurface {Layout.fillWidth:true;implicitHeight:42;radius:21;elevated:true
             RowLayout {anchors.fill:parent;anchors.margins:4;NetworkActionButton{flat:true;icon.name:"go-previous-symbolic";display:PC.AbstractButton.IconOnly;text:"Back"} PC.Label{Layout.fillWidth:true;text:"Networks";font.weight:Font.DemiBold} NetworkActionButton{flat:true;display:PC.AbstractButton.IconOnly;icon.name:"window-pin-symbolic";text:"Pin"}}
         }
-        PC.ScrollView {
+        Details.DetailScrollView {
             id:scroll
             Layout.fillWidth:true;Layout.fillHeight:true;background:null
             contentItem:Flickable {

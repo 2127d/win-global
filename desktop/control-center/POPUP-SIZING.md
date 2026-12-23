@@ -29,6 +29,12 @@ The shared policy caps detail pages at 680 by 720 logical pixels and the screen
 bounds, leaving native scroll areas usable for longer content. Font sizes stay
 unchanged. Lazy full representations attach when they finish constructing.
 
+The shared `Details.DetailScrollView` fades scrolling cards into the glass over
+up to 24 logical pixels at each edge. It only fades content hidden beyond that
+edge. List margins count toward `paddedContentHeight` for sizing but never
+trigger a fade on their own. Fixed actions and scrollbars sit outside the mask.
+The software renderer keeps ordinary clipping.
+
 Regression checks:
 
 - `QT_QPA_PLATFORM=offscreen /usr/lib64/qt6/bin/qmltestrunner -input desktop/control-center/tests/tst_popupsizing.qml`

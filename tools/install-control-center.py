@@ -146,7 +146,8 @@ def style_expanded_representation(text):
         page: systemTrayState.activeApplet?.fullRepresentationItem ?? null
         availableWidth: Screen.width - 60
         availableHeight: Screen.height - 100
-        headingHeight: plasmoidHeading.height + 12
+        headingHeight: plasmoidHeading.height + expandedRepresentation.spacing
+            + trayNavigation.Layout.topMargin + trayNavigation.Layout.bottomMargin
     }
     readonly property real targetWidth: compactDashboard ? dashboardWidth : sizing.preferredWidth
     readonly property real targetHeight: compactDashboard ? dashboardHeight : sizing.preferredHeight
@@ -377,6 +378,10 @@ def build(destination):
     shutil.copytree(SOURCE / 'NativeLevels', tray / 'NativeLevels')
     build_qml_helper(tray / 'NativeLevels', 'sequoialevels',
                      ['-I/usr/include/KF6/KWindowSystem', '-lKF6WindowSystem'])
+
+    path = tray / 'HiddenItemsView.qml'
+    text = replace(path.read_text(), 'import QtQuick\n', 'import QtQuick\nimport "../details" as Details\n')
+    path.write_text(replace(text, 'PlasmaComponents3.ScrollView {', 'Details.DetailScrollView {'))
 
     path = tray / 'main.xml'
     text = replace(path.read_text(), '  </group>', '''    <entry name="quickSettingsLayout" type="String">

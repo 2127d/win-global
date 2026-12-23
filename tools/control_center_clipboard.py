@@ -10,8 +10,12 @@ def style_clipboard(destination, source, replace):
         shutil.copy2(path, views / path.name)
 
     path = views / 'ClipboardMenu.qml'
-    text = path.read_text()
-    text = replace(text, '    id: clipboardMenu\n', '    id: clipboardMenu\n    objectName: "clipboardHistory"\n    readonly property real naturalHeight: menuListView.count > 0 ? menuListView.contentHeight + 12 : (emptyHint.item?.implicitHeight ?? 160) + 12\n')
+    text = replace(path.read_text(), 'PlasmaComponents3.ScrollView {', 'Details.DetailScrollView {')
+    text = replace(text, '    id: clipboardMenu\n', '''    id: clipboardMenu
+    objectName: "clipboardHistory"
+    readonly property real naturalHeight: menuListView.count > 0
+        ? paddedContentHeight : (emptyHint.item?.implicitHeight ?? 160) + 12
+''')
     text = replace(text, 'property PlasmaExtras.PlasmoidHeading header: Details.DetailHeading {', '''property PlasmaExtras.PlasmoidHeading header: PlasmaExtras.PlasmoidHeading {
         objectName: "clipboardSearchHeader"
         background: Item {}

@@ -8,7 +8,48 @@ Item {
     TestCase {
         name: "PowerPresentation"; when: windowShown
         function find(name) { const item = findChild(preview, name); verify(!!item, name); return item; }
-        function init() { stage.width=442; stage.height=490; preview.fixture.reset(); find("powerScroll").contentItem.contentY=0; wait(40); }
+        function init() { stage.width=442; stage.height=490; preview.devices=[]; preview.fixture.reset(); find("powerScroll").contentItem.contentY=0; wait(40); }
+        function device(name, type, percent, state = 0, present = true) {
+            return { PrettyName: name, Type: type, Percent: percent, ChargeState: state,
+                     Capacity: type === "Battery" ? 89 : 0, PluggedIn: present, IsPowerSupply: type === "Battery" };
+        }
+        function test_batteries_follow_availability() {
+            const card = find("powerBatteryCard");
+            verify(!card.visible);
+            preview.devices = [device("Bay", "Battery", 0, 0, false), device("Phone", "Phone", 100)];
+            tryCompare(card, "deviceCount", 1);
+            tryCompare(card, "visible", true);
+            const phone = find("batteryGauge:1");
+            verify(phone.single && phone.known);
+            compare(phone.percent, 100);
+            compare(phone.symbol, "smartphone-symbolic");
+            preview.devices = [device("Mouse", "Mouse", 0), device("Headset", "Headset", -1)];
+            tryCompare(card, "deviceCount", 2);
+            verify(find("batteryGauge:0").known);
+            verify(!find("batteryGauge:1").known);
+            preview.devices = [];
+            tryCompare(card, "visible", false);
+        }
+        function test_battery_grid_and_status() {
+            stage.width = 310;
+            preview.devices = [device("Computer", "Battery", 74, 1), device("Headphones", "Headphone", 19),
+                               device("Keyboard", "Keyboard", 8), device("Phone", "Phone", 93), device("Mouse", "Mouse", 40)];
+            const card = find("powerBatteryCard");
+            tryCompare(card, "deviceCount", 5);
+            card.remainingTime = 3600000;
+            card.pluggedIn = true;
+            card.chargeStopThreshold = 80;
+            const laptop = find("batteryGauge:0");
+            verify(laptop.charging && laptop.details.includes("89%") && laptop.details.includes("80%"));
+            verify(find("batteryGauge:1").chargeColor !== find("batteryGauge:2").chargeColor);
+            tryVerify(() => find("batteryGauge:4").y > laptop.y);
+            for (let i = 0; i < 5; ++i) {
+                const gauge = find("batteryGauge:" + i);
+                const point = gauge.mapToItem(card, 0, 0);
+                verify(point.x >= 0 && point.x + gauge.width <= card.width);
+                verify(point.y >= 0 && point.y + gauge.height <= card.height);
+            }
+        }
         function test_align_cards_to_view() {
             const view = find("powerView");
             const card = find("powerSleepCard");

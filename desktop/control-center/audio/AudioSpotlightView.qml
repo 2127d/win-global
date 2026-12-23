@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Effects
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PC
 import "../details" as Details
@@ -18,19 +17,17 @@ FocusScope {
     readonly property var output: controller.outputs.find(d => d.id === controller.outputId) || controller.outputs[0] || null
     readonly property var input: controller.inputs.find(d => d.id === controller.inputId) || controller.inputs[0] || null
     readonly property var streams: controller.playback.concat(controller.recording)
-    PC.ScrollView {
+    Details.DetailScrollView {
         id: scroll
         objectName: "audioDeviceScroll"
         anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
         anchors.leftMargin: -6; anchors.rightMargin: -6
-        anchors.bottom: island.top; anchors.bottomMargin: -8
+        anchors.bottom: island.top; anchors.bottomMargin: 6
         background: null
         PC.ScrollBar.horizontal.policy: PC.ScrollBar.AlwaysOff
         PC.ScrollBar.vertical.policy: PC.ScrollBar.AlwaysOff
-        layer.enabled: GraphicsInfo.api !== GraphicsInfo.Software
-        layer.effect: MultiEffect { maskEnabled: true; maskSource: edgeMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1; autoPaddingEnabled: false }
         contentItem: Flickable {
-            clip: true; contentWidth: width; contentHeight: content.implicitHeight + 40
+            clip: true; contentWidth: width; contentHeight: content.y + content.implicitHeight + 6
             boundsBehavior: Flickable.StopAtBounds
             ColumnLayout {
                 id: content
@@ -132,18 +129,6 @@ FocusScope {
         AudioMenuItem { objectName: "audioLayoutSpotlight"; text: qsTr("Output spotlight"); checkable: true; checked: view.layoutMode === "spotlight"; onTriggered: view.controller.setLayout("spotlight") }
         AudioMenuItem { objectName: "audioLayoutChannels"; text: qsTr("Twin channels"); checkable: true; checked: view.layoutMode === "channels"; onTriggered: view.controller.setLayout("channels") }
         AudioMenuItem { objectName: "audioLayoutMixer"; text: qsTr("Mixer desk"); checkable: true; checked: view.layoutMode === "mixer"; onTriggered: view.controller.setLayout("mixer") }
-    }
-    Rectangle {
-        id: edgeMask
-        width: scroll.width; height: scroll.height
-        visible: false; layer.enabled: true
-        readonly property real fade: Math.min(0.12, 18 / Math.max(1,height))
-        gradient: Gradient {
-            GradientStop { position: 0; color: scroll.contentItem.contentY > 2 ? "transparent" : "white" }
-            GradientStop { position: edgeMask.fade; color: "white" }
-            GradientStop { position: 1 - edgeMask.fade; color: "white" }
-            GradientStop { position: 1; color: "transparent" }
-        }
     }
     Details.DetailSurface {
         id: island

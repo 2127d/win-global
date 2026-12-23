@@ -14,11 +14,14 @@ ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--output', type=Path, required=True, help='Directory for logs and screenshots')
 parser.add_argument('--banners', action='store_true', help='Exercise native popup delivery, actions, replies and job controls')
+parser.add_argument('--glass', action='store_true', help='Require the installed Sequoia Liquid Glass effect for banner checks')
 parser.add_argument('--dark', action='store_true')
 parser.add_argument('--large', action='store_true')
 parser.add_argument('--rtl', action='store_true')
 parser.add_argument('--child', action='store_true', help=argparse.SUPPRESS)
 args = parser.parse_args()
+if args.glass and not args.banners:
+    parser.error('--glass requires --banners')
 output = args.output.resolve()
 output.mkdir(parents=True, exist_ok=True)
 
@@ -86,6 +89,9 @@ with tempfile.TemporaryDirectory(prefix='sequoia-notification-center-test-', ign
     for name in ('DISPLAY', 'WAYLAND_DISPLAY', 'DBUS_SESSION_BUS_ADDRESS', 'LD_PRELOAD', 'SEQUOIA_CONTROL_CENTER_DIR',
                  'SEQUOIA_VERIFY_DARK', 'SEQUOIA_VERIFY_LARGE', 'SEQUOIA_VERIFY_RTL'):
         env.pop(name, None)
+    if args.glass:
+        (work / 'config/kwinrc').write_text('[Plugins]\nblurEnabled=false\nsequoia_liquid_glass_v6Enabled=true\n')
+        env.update(KWIN_COMPOSE='O2', SEQUOIA_VERIFY_BANNER_GLASS='1')
     if args.banners: env['SEQUOIA_NOTIFICATION_CAPTURE'] = str(output / 'banners')
     if args.rtl: env['SEQUOIA_NOTIFICATION_RTL'] = '1'
     for option in ('dark', 'large', 'rtl'):

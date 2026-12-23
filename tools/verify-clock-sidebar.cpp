@@ -76,6 +76,11 @@ static void start() {
                 && named(view, "sidebarClockCard")->property("islandGlass").toBool()
                 && named(view, "sidebarEmptyCard")->property("islandGlass").toBool(),
                 "clock and notifications share Control Center's island material");
+        auto batteries = named(view, "sidebarBatteryCard");
+        require(batteries && batteries->property("islandGlass").toBool()
+                && batteries->property("sequoiaSidebarBlur").toBool()
+                && batteries->isVisible() == (batteries->property("deviceCount").toInt() > 0),
+                "battery card uses sidebar glass and hides without devices");
         for (const char *name : {"sidebarSettingsButton", "sidebarCloseButton"}) {
             auto action = named(view, name);
             require(action, "sidebar header action exists");
@@ -326,6 +331,8 @@ static void start() {
         require(!timer->isVisible(), "timer visibility preference");
         eval(button, "Plasmoid.configuration.sidebarShowTimer = true");
         fprintf(stderr, "PASS: timer controls, keyboard pickers, presets, pause/resume, background completion notification, restart/reset, clock formats and hidden animation suspension\n");
+        eval(button, "Plasmoid.configuration.sidebarShowBatteries = false");
+        require(!named(view, "sidebarBatteryCard"), "battery card visibility preference");
         eval(button, "Plasmoid.configuration.sidebarShowClock = false; Plasmoid.configuration.sidebarShowCalendar = false; Plasmoid.configuration.sidebarShowSchedule = false");
         require(!named(view, "sidebarClockCard")->isVisible() && !named(view, "sidebarCalendarCard")->isVisible(), "widget visibility settings apply");
         QTest::keyClick(view, Qt::Key_Escape);

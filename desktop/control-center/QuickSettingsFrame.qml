@@ -26,13 +26,14 @@ FocusScope {
         controller: frame.controller
         spec: frame.placement.spec
         enabled: !frame.controller.editing
-        opacity: frame.controller.editing ? 0.45 : 1
     }
     Rectangle {
+        objectName: "tileOutline:" + frame.placement.id
         anchors.fill: parent
-        radius: Math.min(24, height / 2)
+        radius: tileContent.item?.radius ?? height / 2
+        antialiasing: true
         visible: frame.controller.editing
-        color: Qt.alpha(Kirigami.Theme.highlightColor, frame.selected ? 0.08 : 0.02)
+        color: "transparent"
         border.width: frame.selected || frame.controller.dropId === frame.placement.id ? 2 : 1
         border.color: frame.selected || frame.controller.dropId === frame.placement.id ? Kirigami.Theme.highlightColor : Qt.alpha(Kirigami.Theme.textColor, 0.25)
     }
@@ -65,29 +66,27 @@ FocusScope {
         objectName: "removeTile:" + frame.placement.id
         visible: frame.controller.editing
         anchors.top: parent.top; anchors.right: parent.right
-        width: 26; height: 26
+        width: 24; height: 24
         text: qsTr("Remove %1").arg(frame.placement.spec.title)
         Accessible.name: text
         display: PC.AbstractButton.IconOnly
-        icon.name: "list-remove"
+        contentItem: Item {
+            Rectangle {
+                anchors.centerIn: parent
+                width: 12; height: 2; radius: 1
+                color: Kirigami.Theme.textColor
+            }
+        }
         background: Rectangle { radius: width / 2; color: Kirigami.Theme.backgroundColor; border.color: Qt.alpha(Kirigami.Theme.textColor, 0.2); border.width: 1 }
         onClicked: frame.controller.removeTile(frame.placement.id)
         PC.ToolTip { text: parent.text }
-    }
-    PC.Label {
-        visible: frame.controller.editing && frame.width >= 90
-        anchors.bottom: parent.bottom; anchors.left: parent.left
-        anchors.leftMargin: 10; anchors.bottomMargin: 4
-        text: frame.placement.savedW + " × " + frame.placement.savedH
-        font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.85
-        color: Kirigami.Theme.textColor
     }
     Rectangle {
         id: resizeGrip
         objectName: "resizeGrip:" + frame.placement.id
         visible: frame.controller.editing
         anchors.right: parent.right; anchors.bottom: parent.bottom
-        width: 30; height: 24; radius: 10
+        width: 24; height: 24; radius: width / 2
         color: frame.selected ? Kirigami.Theme.highlightColor : Kirigami.Theme.backgroundColor
         border.color: Kirigami.Theme.highlightColor; border.width: 1
         Kirigami.Icon { anchors.centerIn: parent; width: 16; height: 16; source: "transform-scale"; isMask: true; color: frame.selected ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor }

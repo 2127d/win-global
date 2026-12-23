@@ -10,8 +10,12 @@ NAMES = ('GlassPillSurface', 'GlassPillSwitcher', 'GlassPillTab')
 
 def sync(check=False):
     files = {name + '.qml': (SOURCE / (name + '.qml')).read_bytes() for name in NAMES}
+    # Keep the clock install self-contained while sharing the live battery UI.
+    power = ROOT / 'desktop/control-center/power'
+    battery_names = ('BatteryGauge', 'BatteryCardContent')
+    files.update({name + '.qml': (power / (name + '.qml')).read_bytes() for name in battery_names})
     files['qmldir'] = ('# Generated from the shared component library.\n'
-                       + ''.join(f'{name} 1.0 {name}.qml\n' for name in NAMES)).encode()
+                       + ''.join(f'{name} 1.0 {name}.qml\n' for name in (*NAMES, *battery_names))).encode()
     for name, content in files.items():
         target = TARGET / name
         if target.exists() and target.read_bytes() == content:

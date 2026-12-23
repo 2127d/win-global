@@ -6,7 +6,6 @@
 
 import QtQuick
 import org.kde.kitemmodels as KItemModels
-import QtQuick.Effects
 import "../details" as Details
 import QtQuick.Layouts
 import org.kde.plasma.components as PlasmaComponents3
@@ -115,7 +114,7 @@ ColumnLayout {
         }
     }
 
-    PlasmaComponents3.ScrollView {
+    Details.DetailScrollView {
         id: scrollView
         leftPadding: 0; rightPadding: 0; topPadding: 0; bottomPadding: 0
         background:null
@@ -130,12 +129,9 @@ ColumnLayout {
         }
         PlasmaComponents3.ScrollBar.horizontal.policy: PlasmaComponents3.ScrollBar.AlwaysOff
 
-        layer.enabled: true
-        layer.effect: GraphicsInfo.api === GraphicsInfo.Software ? null : edgeFade
-        Component { id: edgeFade; MultiEffect { maskEnabled:true;maskSource:edgeMask;maskThresholdMin:0.5;maskSpreadAtMin:1;autoPaddingEnabled:false } }
         contentItem: ListView {
             id: connectionView
-            clip:true
+            clip: true; layer.enabled: true
 
             footer: Item {
                 width: connectionView.width
@@ -264,10 +260,5 @@ ColumnLayout {
         x:0;y:(connectionView.headerItem?.y ?? 0) + (connectionView.headerItem?.summaryHeight ?? 0)
         width:connectionView.width
         height:Math.max(0, connectionView.contentHeight - (connectionView.headerItem?.summaryHeight ?? 0))
-    }
-    Rectangle {
-        id:edgeMask; width:scrollView.width;height:scrollView.height;visible:false;layer.enabled:true
-        readonly property real fade: Math.min(0.12,16/Math.max(1,height))
-        gradient:Gradient { GradientStop{position:0;color:connectionView.contentY>0?"transparent":"white"} GradientStop{position:edgeMask.fade;color:"white"} GradientStop{position:1-edgeMask.fade;color:"white"} GradientStop{position:1;color:connectionView.atYEnd?"white":"transparent"} }
     }
 }

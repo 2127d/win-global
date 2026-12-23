@@ -21,7 +21,7 @@ FocusScope {
     readonly property bool canArrange: controller.connectedCount > 1
     LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
     LayoutMirroring.childrenInherit: true
-    PC.ScrollView {
+    Details.DetailScrollView {
         id: scroll
         anchors { top: parent.top; left: parent.left; right: parent.right; bottom: footer.visible ? footer.top : parent.bottom; bottomMargin: footer.visible ? 12 : 0 }
         leftPadding: 0; rightPadding: 0

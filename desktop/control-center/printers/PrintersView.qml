@@ -24,7 +24,7 @@ FocusScope {
         onTextChanged: view.controller.search(text)
         background: Details.DetailSurface { radius: height / 2; focused: search.activeFocus }
     }
-    PC.ScrollView {
+    Details.DetailScrollView {
         anchors { top: search.bottom; topMargin: 12; left: parent.left; right: parent.right; bottom: footer.top; bottomMargin: 12 }
         leftPadding: 0; rightPadding: 0
         PC.ScrollBar.horizontal.policy: PC.ScrollBar.AlwaysOff

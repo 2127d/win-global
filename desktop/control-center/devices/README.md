@@ -17,6 +17,10 @@ removable devices, and the existing popup-on-insertion preference. The original
 context menu remains available. Cards and filters align with the tray header.
 The content height grows with devices and expanded tools, independently of the
 assigned viewport; long lists scroll within the tray's screen-aware cap.
+On the GPU renderer, cards fade into the glass wherever more content lies
+above or below the viewport. Each fade eases out over the last 24 pixels of
+scrolling. The filters, footer and scrollbar stay fully visible. The software
+renderer uses ordinary clipping.
 
 Validation uses fixture action models, never operations on real storage:
 

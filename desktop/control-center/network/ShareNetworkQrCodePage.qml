@@ -7,7 +7,7 @@ import org.kde.plasma.components as PC
 import org.kde.prison as Prison
 import "../details" as Details
 
-PC.ScrollView {
+Details.DetailScrollView {
     id: page
     property alias content: barcode.content
     property string ssid

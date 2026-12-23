@@ -10,8 +10,9 @@ def style_notification_history(destination, replace):
     objectName: "sequoiaDetailPage"
     leftPadding: 0; rightPadding: 0; topPadding: 0; bottomPadding: 0
     background: null
-    readonly property real sequoiaPreferredHeight: header.implicitHeight + actionIsland.implicitHeight + 24
-        + (list.count > 0 ? list.contentHeight : (emptyHistory.item?.implicitHeight ?? 180))''')
+    readonly property real sequoiaPreferredHeight: header.implicitHeight + actionIsland.implicitHeight + 12
+        + (list.count > 0 ? scrollView.paddedContentHeight
+                          : (emptyHistory.item?.implicitHeight ?? 180) + 12)''')
     text = replace(text, 'Keys.onDownPressed: dndCheck.forceActiveFocus(Qt.TabFocusReason);', 'Keys.onDownPressed: quietCard.toggle.forceActiveFocus(Qt.TabFocusReason);')
     start = text.index('    header: Details.DetailHeading {')
     end = text.index('    PlasmaComponents3.ScrollView {', start)
@@ -46,7 +47,7 @@ def style_notification_history(destination, replace):
                 // This heading sits directly above the wallpaper in island mode.
                 background: Details.DetailSurface {
                     radius: height / 2
-                    color: Qt.alpha(base, 0.78)
+                    color: islandGlass ? islandColor : Qt.alpha(base, 0.78)
                 }
             }
         }
@@ -81,6 +82,7 @@ def style_notification_history(destination, replace):
     }
 
 ''' + text[end:]
+    text = replace(text, '    PlasmaComponents3.ScrollView {', '    Details.DetailScrollView {')
     text = replace(text, '        anchors.fill: parent\n        background: null', '''        anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
         anchors.bottom: actionIsland.top; anchors.bottomMargin: 12
         // Match the heading width even while the native scrollbar is visible.

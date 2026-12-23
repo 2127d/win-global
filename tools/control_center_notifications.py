@@ -36,6 +36,8 @@ def style_notifications(destination, source, replace):
         ('        objectName: "sequoiaNotificationCard"', '        objectName: "sequoiaNotificationCard"\n        visible: !swipeDelegate.inPopup'),
     ])
     edit('NotificationPopup.qml', [
+        ('import "delegates" as Delegates', 'import "delegates" as Delegates\nimport "components" as Components'),
+        ('        id: focusListener', '        id: focusListener\n        Components.NotificationBannerGlass { popup: notificationPopup }'),
         ('    id: notificationPopup', '    id: notificationPopup\n    objectName: "sequoiaNotificationPopup"'),
         ('implicitHeight: notificationItem.implicitHeight', 'implicitHeight: notificationItem.implicitHeight + 8'),
         ('        DraggableDelegate {', '        DraggableDelegate {\n            inPopup: true'),

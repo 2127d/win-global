@@ -22,6 +22,8 @@ moving into place. The transitions follow Plasma's animation speed setting.
 
 Widgets use translucent, softly tinted cards with a fine rim and 18px gaps.
 Sidebar cards, notification stacks and the header have no drop shadows.
+The Batteries card above Weather shares its device gauges with Power Management.
+It hides when Plasma reports no batteries. The sidebar settings let you turn it off.
 Weather spans both columns with six upcoming hourly forecasts; the compact
 calendar and square digital clock share a row, with a square schedule below.
 The calendar supports month navigation and selecting a day for the schedule.

@@ -50,7 +50,9 @@ class DetailCompatibilityTests(unittest.TestCase):
                 inhibition = (destination / 'battery/InhibitionItem.qml').read_text()
                 self.assertEqual(inhibition.count('visible: !root.detailsOnly'), 2)
                 self.assertIn('signal inhibitionAllowedRequested(', inhibition)
-                self.assertIn('onClicked: root.inhibitionAllowedRequested(', inhibition)
+                self.assertEqual(inhibition.count('onClicked: root.inhibitionAllowedRequested('), 2)
+                for button in ('suppressInhibitionMenuButton', 'allowInhibitionMenuButton'):
+                    self.assertIn(f'PowerActionButton {{\n                        id: {button}\n                        compact: true', inhibition)
                 self.assertNotIn('pmControl.', inhibition)
                 self.assertIn('inhibitionControl.setInhibitionAllowed(name, reason, allowed)',
                               (destination / 'battery/main.qml').read_text())

@@ -17,7 +17,7 @@ FocusScope {
     readonly property real naturalHeight: content.implicitHeight + footer.implicitHeight + 20
     LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
     LayoutMirroring.childrenInherit: true
-    PC.ScrollView {
+    Details.DetailScrollView {
         anchors { top: parent.top; left: parent.left; right: parent.right; bottom: footer.top; bottomMargin: 12 }
         leftPadding: 0; rightPadding: 0
         PC.ScrollBar.horizontal.policy: PC.ScrollBar.AlwaysOff

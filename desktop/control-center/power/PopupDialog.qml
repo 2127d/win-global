@@ -85,27 +85,11 @@ PlasmaExtras.Representation {
         anchors.fill: parent
         controller: controller
         batteryCards: Component {
-            ColumnLayout {
-                spacing: 12
-                Repeater {
-                    id: batteryRepeater
-                    model: dialog.model
-                    BatteryItem {
-                        required property var model
-                        Layout.fillWidth: true
-                        batteryPercent: model.Percent
-                        batteryCapacity: model.Capacity
-                        batteryEnergy: model.Energy
-                        batteryPluggedIn: model.PluggedIn
-                        batteryIsPowerSupply: model.IsPowerSupply
-                        batteryChargeState: model.ChargeState
-                        batteryPrettyName: model.PrettyName
-                        batteryType: model.Type
-                        remainingTime: dialog.remainingTime
-                        pluggedIn: dialog.pluggedIn
-                        chargeStopThreshold: dialog.chargeStopThreshold
-                    }
-                }
+            BatteryCard {
+                batteries: dialog.model
+                pluggedIn: dialog.pluggedIn
+                remainingTime: dialog.remainingTime
+                chargeStopThreshold: dialog.chargeStopThreshold
             }
         }
         inhibitionDetails: Component {

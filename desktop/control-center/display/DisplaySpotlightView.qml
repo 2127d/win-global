@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Effects
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PC
 import "../details" as Details
@@ -39,19 +38,17 @@ FocusScope {
         if (collapse) {allExpanded=false;scroll.contentItem.contentY=0;}
     }
     function percent(record) { return record?.maximum>0 ? qsTr("%1%").arg(Math.round(100*record.brightness/record.maximum)) : qsTr("Unavailable"); }
-    PC.ScrollView {
+    Details.DetailScrollView {
         id: scroll
         objectName: "displayScroll"
         anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
         anchors.leftMargin: -6; anchors.rightMargin: -6
-        anchors.bottom: island.top; anchors.bottomMargin: -8
+        anchors.bottom: island.top; anchors.bottomMargin: 6
         background: null
         PC.ScrollBar.horizontal.policy: PC.ScrollBar.AlwaysOff
         PC.ScrollBar.vertical.policy: PC.ScrollBar.AlwaysOff
-        layer.enabled: GraphicsInfo.api !== GraphicsInfo.Software
-        layer.effect: MultiEffect { maskEnabled: true; maskSource: edgeMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1; autoPaddingEnabled: false }
         contentItem: Flickable {
-            clip: true; contentWidth: width; contentHeight: content.implicitHeight+40
+            clip: true; contentWidth: width; contentHeight: content.y + content.implicitHeight + 6
             boundsBehavior: Flickable.StopAtBounds
             ColumnLayout {
                 id: content
@@ -257,11 +254,6 @@ FocusScope {
             onObjectAdded:(index,object)=>displayMenu.insertItem(index,object)
             onObjectRemoved:(index,object)=>displayMenu.removeItem(object)
         }
-    }
-    Rectangle {
-        id:edgeMask;width:scroll.width;height:scroll.height;visible:false;layer.enabled:true
-        readonly property real fade:Math.min(0.12,18/Math.max(1,height))
-        gradient:Gradient{GradientStop{position:0;color:scroll.contentItem.contentY>2?"transparent":"white"} GradientStop{position:edgeMask.fade;color:"white"} GradientStop{position:1-edgeMask.fade;color:"white"} GradientStop{position:1;color:"transparent"}}
     }
     Details.DetailSurface {
         id:island;objectName:"displayActionIsland"

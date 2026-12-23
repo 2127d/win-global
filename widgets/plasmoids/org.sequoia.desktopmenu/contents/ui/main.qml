@@ -19,6 +19,8 @@ PlasmoidItem {
     preferredRepresentation: fullRepresentation
     implicitWidth: fullRepresentationItem ? fullRepresentationItem.implicitWidth : 260
     implicitHeight: 28
+    // Match Global Menu's full panel height, including the panel margins.
+    Plasmoid.constraintHints: Plasmoid.CanFillArea
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     Plasmoid.status: desktopActive || titleVisible || Plasmoid.userConfiguring
         ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.HiddenStatus
@@ -170,7 +172,11 @@ PlasmoidItem {
                 objectName: "desktopMenuButton-" + index
                 text: modelData.title
                 font.bold: index === 0
-                implicitWidth: contentItem.implicitWidth + 18
+                topPadding: 3
+                bottomPadding: topPadding
+                leftPadding: Kirigami.Units.smallSpacing * 2 + 2
+                rightPadding: leftPadding
+                implicitWidth: contentItem.implicitWidth + leftPadding + rightPadding
                 height: bar.height
                 hoverEnabled: true
                 activeFocusOnTab: true

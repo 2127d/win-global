@@ -81,6 +81,10 @@ static void start() {
         require(eval(root, "fullRepresentationItem.count === 4").toBool(), "four top-level menus");
         auto button = named(root, "desktopMenuButton-0");
         require(button && button->width() > 20, "Plasma menu button has usable geometry");
+        auto pill = named(button, "desktopMenuHighlight");
+        require(pill && pill->width() == button->width() - 2
+                && pill->height() == qMin(button->height() - 4, button->property("implicitContentHeight").toReal() + 8),
+                "desktop category uses Global Menu pill margins");
         // Synthetic QTest events do not carry a compositor-issued input serial.
         // Exercise popup interaction offscreen, and real task focus on Wayland.
         if (!qEnvironmentVariableIsSet("SEQUOIA_DESKTOP_MENU_NATIVE")) {

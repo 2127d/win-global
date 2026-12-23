@@ -39,7 +39,8 @@ Edit, System Settings, Lock, and Power live in a fixed glass island at the botto
 of the dialog. In edit mode it holds Cancel and Done. The tile viewport fades at
 its scrolling edges, with enough bottom clearance to reveal the final tile fully.
 Tap a toggle to change it, or hold it to open its native details. In edit mode,
-controls cannot activate accidentally. Drag a tile to reorder it, use its corner
+controls cannot activate accidentally. The scrollbar overlays the grid so tiles
+keep their normal sizes and rounded outlines. Drag a tile to reorder it, use its corner
 handle to resize it, or click the handle to cycle supported sizes. The toolbar
 also provides a keyboard-accessible size picker, move buttons, and Remove.
 Removed items appear under **Add tiles**; removing a tile does not disable its
@@ -118,6 +119,10 @@ Their cards and the Control Center navigation header share the dashboard's glass
 material: translucent fills, soft reflections, bright rims, and subtle shadows.
 Button hover, pressed, selected, and keyboard-focus backgrounds are pill-shaped.
 The common glass components are opt-in, so other popup consumers keep their style.
+
+The volume and brightness indicators use the clock sidebar material when
+Liquid Glass is active. Plasma retains its capsule mask and timeout. The
+original fill remains available with standard blur.
 
 Audio offers Output spotlight, Twin channels, and Mixer desk layouts in the
 volume applet. The Layout picker in the bottom island remembers the selection
@@ -224,8 +229,10 @@ and application-owned tray context menus retain their native layouts.
 
 Notification banners and history share a quieter app header, 24px app icons,
 crisp semibold titles, regular message text, inset close/settings controls, and
-rounded tinted action buttons. Banners use the theme's native rounded surface,
-with 24px edge clearance and 10px between stacked notifications. History cards
+rounded tinted action buttons. With Liquid Glass, banners and floating Control
+Center cards share the clock sidebar fill in both palettes. Banners retain the
+native rounded blur mask and shadow, with the standard background as a fallback.
+They keep 24px edge clearance and 10px between stacked notifications. History cards
 have 12px vertical padding. Light and dark appearances follow the desktop theme.
 
 `tools/control_center_notifications.py` refines the extracted native views and

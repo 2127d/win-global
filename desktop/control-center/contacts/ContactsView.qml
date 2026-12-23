@@ -46,7 +46,7 @@ ColumnLayout {
             anchors.fill: parent
             anchors.margins: 8
             spacing: 0
-            PC.ScrollView {
+            Details.DetailScrollView {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 padding: 0

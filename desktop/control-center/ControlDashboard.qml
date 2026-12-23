@@ -3,7 +3,6 @@ import "details" as Details
 import QtQuick
 import "SequoiaPopup" as Popup
 import QtQuick.Layouts
-import QtQuick.Effects
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PC
 import "QuickSettingsLayout.js" as Tiles
@@ -248,7 +247,7 @@ ColumnLayout {
         id: viewport
         Layout.fillWidth: true
         Layout.fillHeight: true
-        PC.ScrollView {
+        Details.DetailScrollView {
             id: scroll
             objectName: "quickSettingsScroll"
             anchors.top: parent.top
@@ -258,22 +257,21 @@ ColumnLayout {
             // Disjoint Wayland blur masks keep the action bar on its own
             // lens even with a partially scrolled row beneath it.
             anchors.bottomMargin: actionIsland.islandGlass ? 6 : -8
-            layer.enabled: GraphicsInfo.api !== GraphicsInfo.Software
-            layer.effect: MultiEffect {
-                maskEnabled: true
-                maskSource: edgeMask
-                maskThresholdMin: 0.5
-                maskSpreadAtMin: 1.0
-                autoPaddingEnabled: false
-            }
             background: null
+            // Overlay the edit scrollbar so it cannot change the column breakpoint.
+            leftPadding: 0
+            rightPadding: 0
+            PC.ScrollBar.vertical.width: 5
             PC.ScrollBar.horizontal.policy: PC.ScrollBar.AlwaysOff
-            PC.ScrollBar.vertical.policy: dashboard.editing ? PC.ScrollBar.AlwaysOn : PC.ScrollBar.AlwaysOff
+            PC.ScrollBar.vertical.policy: dashboard.editing ? PC.ScrollBar.AsNeeded : PC.ScrollBar.AlwaysOff
             contentItem: Flickable {
                 id: scroller
                 objectName: "quickSettingsFlickable"
                 contentWidth: width
-                contentHeight: contentColumn.height + 32
+                // Keep the last tile clear of the footer without scrolling through empty padding.
+                readonly property real tilesBottom: contentColumn.y + contentColumn.height
+                readonly property real clearance: 6 + Math.max(0, -scroll.anchors.bottomMargin)
+                contentHeight: tilesBottom + (tilesBottom + clearance <= height ? clearance : 24)
                 boundsBehavior: Flickable.StopAtBounds
                 interactive: dashboard.gestureKind === ""
                 clip: true
@@ -309,7 +307,8 @@ ColumnLayout {
                             y: dashboard.gestureKind === "move" ? dashboard.pointerY - 24 : (dashboard.gesturePlacement?.row ?? 0) * (dashboard.unit + dashboard.gridGap)
                             width: ((dashboard.gestureKind === "resize" ? Math.min(dashboard.columns, dashboard.resizeCandidate?.w ?? 1) : dashboard.gesturePlacement?.w ?? 1) * (dashboard.unit + dashboard.gridGap)) - dashboard.gridGap
                             height: ((dashboard.gestureKind === "resize" ? dashboard.resizeCandidate?.h ?? 1 : dashboard.gesturePlacement?.h ?? 1) * (dashboard.unit + dashboard.gridGap)) - dashboard.gridGap
-                            radius: 20
+                            radius: dashboard.gesturePlacement?.spec.kind === "media" || dashboard.gesturePlacement?.spec.kind === "display"
+                                    ? 24 : Math.min(width, height) / 2
                             color: Qt.alpha(Kirigami.Theme.highlightColor, 0.2)
                             border.color: Kirigami.Theme.highlightColor
                             border.width: 2
@@ -347,22 +346,6 @@ ColumnLayout {
             }
         }
 
-        // A real alpha mask keeps the popup's glass visible through both edges.
-        Rectangle {
-            id: edgeMask
-            objectName: "quickSettingsEdgeMask"
-            width: scroll.width
-            height: scroll.height
-            visible: false
-            layer.enabled: true
-            readonly property real fade: Math.min(24, height / 3) / Math.max(1, height)
-            gradient: Gradient {
-                GradientStop { position: 0; color: scroller.contentY > 1 ? "transparent" : "white" }
-                GradientStop { position: edgeMask.fade; color: "white" }
-                GradientStop { position: 1 - edgeMask.fade; color: "white" }
-                GradientStop { position: 1; color: "transparent" }
-            }
-        }
         ControlGlassSurface {
             id: actionIsland
             objectName: "quickSettingsActionIsland"
@@ -388,7 +371,21 @@ ColumnLayout {
                 anchors.bottomMargin: 6
                 spacing: 4
                 IslandButton {
+                    id: editTiles
                     objectName: "editTilesButton"
+                    topPadding: 5
+                    bottomPadding: topPadding
+                    leftPadding: display === PC.AbstractButton.IconOnly ? 5 : 12
+                    rightPadding: leftPadding
+                    background: Popup.GlassActionSurface {
+                        raised: true
+                        hovered: editTiles.hovered
+                        pressed: editTiles.down
+                        focused: editTiles.visualFocus
+                        color: Qt.alpha(dark ? "#484848" : "#dddddd", pressed ? 0.90 : hovered || focused ? 0.66 : 0.24)
+                        border.color: Qt.alpha(dark ? "white" : "black", focused ? 0.78 : hovered ? 0.45 : 0.18)
+                        shadow.size: 0
+                    }
                     visible: !dashboard.editing
                     text: qsTr("Edit tiles")
                     icon.name: "document-edit"

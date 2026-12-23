@@ -275,6 +275,12 @@ PlasmaCore.Dialog {
                     }
                     Loader {
                         width: parent.width
+                        active: sidebar.configuration.sidebarShowBatteries
+                        visible: (item?.deviceCount ?? 0) > 0
+                        source: "SidebarBatteries.qml"
+                    }
+                    Loader {
+                        width: parent.width
                         active: sidebar.configuration.sidebarShowWeather
                         visible: active
                         sourceComponent: SidebarWeather { opened: sidebar.opened }

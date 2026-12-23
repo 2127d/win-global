@@ -2,7 +2,6 @@
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
-import QtQuick.Effects
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PC
 import "../details" as Details
@@ -72,7 +71,7 @@ FocusScope {
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            PC.ScrollView {
+            Details.DetailScrollView {
                 id: scroll
                 objectName: "bluetoothDeviceScroll"
                 anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
@@ -88,15 +87,8 @@ FocusScope {
                     anchors { right: parent.right; top: parent.top; bottom: parent.bottom; margins: 6 }
                     z: 2
                 }
-                // Contain glass and focus highlights even with the software renderer.
-                layer.enabled: true
-                layer.effect: GraphicsInfo.api === GraphicsInfo.Software ? null : fadeEffect
-                Component {
-                    id: fadeEffect
-                    MultiEffect { maskEnabled: true; maskSource: edgeMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1; autoPaddingEnabled: false }
-                }
                 contentItem: Flickable {
-                    clip: true
+                    clip: true; layer.enabled: true
                     contentWidth: width
                     contentHeight: contents.y + contents.height + 6
                     boundsBehavior: Flickable.StopAtBounds
@@ -217,18 +209,6 @@ FocusScope {
                             }
                         ]
                     }
-                }
-            }
-            Rectangle {
-                id: edgeMask
-                width: scroll.width; height: scroll.height
-                visible: false; layer.enabled: true
-                readonly property real fade: Math.min(24, height / 3) / Math.max(1, height)
-                gradient: Gradient {
-                    GradientStop { position: 0; color: scroll.contentItem.contentY > 1 ? "transparent" : "white" }
-                    GradientStop { position: edgeMask.fade; color: "white" }
-                    GradientStop { position: 1 - edgeMask.fade; color: "white" }
-                    GradientStop { position: 1; color: scroll.contentItem.atYEnd ? "white" : "transparent" }
                 }
             }
             Details.DetailSurface {

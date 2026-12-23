@@ -12,6 +12,9 @@ History has no enclosing second card. App group headings and their children keep
 python3 tools/verify-notification-center.py --output /tmp/sequoia-notifications-light
 python3 tools/verify-notification-center.py --dark --large --rtl --output /tmp/sequoia-notifications-dark
 python3 tools/verify-notification-center.py --banners --output /tmp/sequoia-notification-banners
+# With Sequoia Liquid Glass installed
+python3 tools/verify-notification-center.py --banners --glass --output /tmp/sequoia-banners-light
+python3 tools/verify-notification-center.py --banners --glass --dark --output /tmp/sequoia-banners-dark
 ```
 
 The runner builds a temporary overlay, creates private XDG homes, and starts a private D-Bus session and virtual Wayland compositor. Synthetic notifications never go to the live desktop, and DND tests do not modify live settings. Center checks cover duration selection, matching component widths, grouped history expansion/collapse, native action and reply dispatch, DND deactivation, clearing expired history, and Back navigation. Banner checks reuse the existing native delivery suite, including actions, replies, critical and long notifications, job progress controls, timeouts, and DND suppression.

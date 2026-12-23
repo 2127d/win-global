@@ -37,11 +37,13 @@ FocusScope {
             }
         }
     }
-    PC.ScrollView {
+    Details.DetailScrollView {
+        objectName: "diskScroll"
         anchors { top: filters.bottom; topMargin: 12; left: parent.left; right: parent.right; bottom: footer.top; bottomMargin: 12 }
         leftPadding: 0; rightPadding: 0
         PC.ScrollBar.horizontal.policy: PC.ScrollBar.AlwaysOff
         contentItem: Flickable {
+            objectName: "diskScroller"
             clip: true; layer.enabled: true
             contentWidth: width; contentHeight: content.implicitHeight + 8
             boundsBehavior: Flickable.StopAtBounds

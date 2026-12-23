@@ -9,6 +9,7 @@
     <entry name="sidebarShowTimer" type="Bool"><default>true</default></entry>
     <entry name="useSidebar" type="Bool"><default>true</default></entry>
     <entry name="sidebarShowClock" type="Bool"><default>true</default></entry>
+    <entry name="sidebarShowBatteries" type="Bool"><default>true</default></entry>
     <entry name="sidebarShowWeather" type="Bool"><default>true</default></entry>
     <entry name="sidebarShowCalendar" type="Bool"><default>true</default></entry>
     <entry name="sidebarShowSchedule" type="Bool"><default>true</default></entry>

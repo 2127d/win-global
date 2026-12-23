@@ -178,6 +178,10 @@ static void testStartup() {
                             "!!plasmoidContainer.currentItem && Math.abs(width-targetWidth)<2 && Math.abs(height-targetHeight)<2 && height<=720 && width<=680");
                         bool ok = check.evaluate().toBool() && !check.hasError();
                         if (name == "weather") {
+                            // The uncapped page must receive its full height after the tray's margins.
+                            QQmlExpression fits(qmlContext(popup), popup,
+                                "plasmoidContainer.currentItem.height >= plasmoidContainer.currentItem.sequoiaPreferredHeight");
+                            ok = fits.evaluate().toBool() && !fits.hasError() && ok;
                             const QSizeF current(popup->width(), popup->height());
                             if (!weatherSize->isEmpty()) ok = ok && *weatherSize == current;
                             *weatherSize = current;

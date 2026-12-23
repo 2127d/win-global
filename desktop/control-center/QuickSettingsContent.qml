@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import QtQuick
+import "details" as Details
 import "VolumeIcon.js" as VolumeIcon
 import "SequoiaPopup" as Popup
 import QtQuick.Layouts
@@ -63,7 +64,7 @@ ControlGlassSurface {
                     PC.Label { text: qsTr("Display"); font.weight: Font.DemiBold; Layout.fillWidth: true }
                     IconButton { objectName: "displayDetails"; text: qsTr("Brightness and color"); icon.name: "video-display-symbolic"; onClicked: content.controller.openApplet("org.kde.plasma.brightness") }
                 }
-                PC.ScrollView {
+                Details.DetailScrollView {
                     id: displayScroll
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.min(displayRows.implicitHeight, Math.max(30, displayCard.height - 64))

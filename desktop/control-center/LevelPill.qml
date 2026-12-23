@@ -3,6 +3,8 @@ import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PC
+import org.kde.plasma.workspace.dbus as DBus
+import "SequoiaPopup" as Popup
 import "VolumeIcon.js" as VolumeIcon
 
 Kirigami.ShadowedRectangle {
@@ -26,12 +28,36 @@ Kirigami.ShadowedRectangle {
     anchors.margins: 4
     radius: height / 2
     antialiasing: true
-    color: dark ? "#ac132238" : "#b4f3f9ff"
+    property bool glassActive: false
+    color: glassActive ? "transparent" : dark ? "#ac132238" : "#b4f3f9ff"
     shadow.size: 4
     shadow.yOffset: 1
-    shadow.color: "#3600152a"
+    shadow.color: glassActive ? Qt.rgba(0, 0, 0, 0.15) : "#3600152a"
+
+    // Plasma reuses this window. Check the effect on show, not on each key repeat.
+    function refreshGlass() {
+        DBus.SessionBus.asyncCall({
+            service: "org.kde.KWin", path: "/Effects", iface: "org.kde.kwin.Effects",
+            member: "isEffectLoaded", arguments: ["sequoia_liquid_glass_v6"], signature: "(s)"
+        }, reply => pill.glassActive = reply.value === true, () => pill.glassActive = false);
+    }
+    Component.onCompleted: refreshGlass()
+    Connections {
+        target: pill.osd
+        function onVisibleChanged() { if (pill.osd.visible) pill.refreshGlass(); }
+    }
+
+    Popup.GlassSurface {
+        objectName: "levelGlass"
+        visible: pill.glassActive
+        anchors.fill: parent
+        islandGlass: true
+        radius: pill.radius
+        shadow.size: 0
+    }
 
     Rectangle {
+        visible: !pill.glassActive
         anchors.fill: parent
         radius: pill.radius
         antialiasing: true

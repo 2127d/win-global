@@ -41,4 +41,15 @@ def style_power(destination, source, replace):
     text = replace(text, f'            id: {icon_id}\n', f'            id: {icon_id}\n            visible: !root.detailsOnly\n')
     text = replace(text, '                id: inhibitionSwitch\n', '                id: inhibitionSwitch\n                visible: !root.detailsOnly\n')
     text = replace(text, '                visible: root.isManuallyInhibited\n', '                visible: root.isManuallyInhibited && !root.detailsOnly\n')
+    # Use the same padded glass pills as the power modes. The native hint
+    # label wraps while the action keeps enough space for its icon and text.
+    text = replace(text, '            spacing: Kirigami.Units.smallSpacing\n',
+                   '            spacing: root.detailsOnly ? 6 : Kirigami.Units.smallSpacing\n')
+    text = replace(text, '                    required property var behaviors\n',
+                   '                    required property var behaviors\n                    spacing: 5\n')
+    for button in ('suppressInhibitionMenuButton', 'allowInhibitionMenuButton'):
+        text = replace(text, f'                    Details.DetailButton {{\n                        id: {button}\n',
+                       f'                    PowerActionButton {{\n                        id: {button}\n'
+                       '                        compact: true\n'
+                       '                        Layout.minimumWidth: implicitWidth\n')
     path.write_text(text)

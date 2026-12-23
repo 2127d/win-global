@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import QtQuick
+import "../details" as Details
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PC
@@ -62,7 +63,7 @@ PlasmaExtras.Representation {
         displayVisibilityUnit: root.displayVisibilityUnit
         displayTemperatureUnit: root.displayTemperatureUnit
     }
-    PC.ScrollView {
+    Details.DetailScrollView {
         anchors { top: parent.top; left: parent.left; right: parent.right; bottom: footerArea.top; bottomMargin: 10 }
         visible: !root.ready
         leftPadding: 0; rightPadding: 0

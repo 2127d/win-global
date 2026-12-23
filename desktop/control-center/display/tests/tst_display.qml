@@ -14,6 +14,18 @@ Item {
         function find(name){const r=search(preview,name);verify(!!r,name);return r;}
         function scrollBottom(){const flick=find("displayScroll").contentItem;flick.contentY=Math.max(0,flick.contentHeight-flick.height);wait(40);}
         function init(){stage.width=418;stage.height=680;preview.fixture.reset(5);preview.view.allExpanded=false;preview.view.selectedId="screen0";find("displayScroll").contentItem.contentY=0;wait(60);}
+        function test_natural_height_fits_without_scrolling() {
+            const scroll = find("displayScroll");
+            stage.height += preview.view.naturalHeight - preview.view.height;
+            tryCompare(preview.view, "height", preview.view.naturalHeight);
+            tryCompare(scroll, "scrollRange", 0);
+            verify(!scroll.fadeEnabled);
+            stage.height -= 120;
+            tryCompare(scroll, "bottomFade", 1);
+            scrollBottom();
+            compare(scroll.topFade, 1);
+            compare(scroll.bottomFade, 0);
+        }
         function test_layout_menu_twin_link_and_map() {
             mouseClick(find("displayLayoutButton"));wait(80);
             mouseClick(findChild(preview,"displayLayoutTwin"));wait(80);compare(preview.view.layoutMode,"twin");

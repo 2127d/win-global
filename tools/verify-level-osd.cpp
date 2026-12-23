@@ -48,6 +48,14 @@ static void start()
                 check(pill && pill->isVisible() == level, "one level pill only for volume and brightness");
                 if (level) {
                     check(pill->property("radius").toReal() == pill->height()/2, "full capsule ends");
+                    if (lenses) {
+                        auto *face = pill->findChild<QQuickItem *>("levelGlass");
+                        check(face && face->isVisible() && face->property("color") == face->property("islandColor")
+                              && pill->property("color").value<QColor>().alpha() == 0,
+                              "single clock glass fill for the level indicator");
+                        check(face->property("color").value<QColor>().alpha() == (face->property("dark").toBool() ? 71 : 84),
+                              "level indicator matches the clock palette");
+                    }
                     if (args.size() == 2) {
                         auto *fill = pill->findChild<QQuickItem *>("levelFill");
                         check(fill && qAbs(fill->width()/fill->parentItem()->width() - 0.8) < 0.01, "120 of 150 percent");

@@ -5,7 +5,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PC
 import "../details" as Details
 
-PC.ScrollView {
+Details.DetailScrollView {
     id: root
     required property var contact
     signal showCode()

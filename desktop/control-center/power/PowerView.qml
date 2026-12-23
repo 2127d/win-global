@@ -13,7 +13,7 @@ FocusScope {
     objectName: "powerView"
     implicitWidth: 418
     implicitHeight: content.implicitHeight + (island.visible ? island.implicitHeight + 18 : 0)
-    PC.ScrollView {
+    Details.DetailScrollView {
         id: scroll
         objectName: "powerScroll"
         anchors { top: parent.top; left: parent.left; right: parent.right; bottom: island.visible ? island.top : parent.bottom; bottomMargin: island.visible ? 10 : 0 }

@@ -43,6 +43,29 @@ Item {
             page.fixture.devicesModel=0;wait(40);verify(item("diskEmptyCard").visible);
             compare(item("diskEmptyCard").width,heading.width);verify(page.view.naturalHeight<compact);
         }
+        function test_scroll_edge_fades() {
+            const scroll = item("diskScroll");
+            const list = scroll.contentItem;
+            compare(scroll.topFade, 0);
+            compare(scroll.bottomFade, 0);
+            page.fixture.devicesModel = 6;
+            tryVerify(() => scroll.scrollRange > 2 * scroll.fadeHeight);
+            compare(scroll.topFade, 0);
+            compare(scroll.bottomFade, 1);
+            list.contentY = list.originY + scroll.fadeHeight / 2;
+            fuzzyCompare(scroll.topFade, 0.5, 0.01);
+            list.contentY = list.originY + scroll.scrollRange / 2;
+            compare(scroll.topFade, 1);
+            compare(scroll.bottomFade, 1);
+            list.contentY = list.originY + scroll.scrollRange - scroll.fadeHeight / 2;
+            fuzzyCompare(scroll.bottomFade, 0.5, 0.01);
+            list.contentY = list.originY + scroll.scrollRange;
+            compare(scroll.topFade, 1);
+            compare(scroll.bottomFade, 0);
+            page.fixture.devicesModel = 0;
+            tryCompare(scroll, "topFade", 0);
+            compare(scroll.bottomFade, 0);
+        }
         function test_zero_free_and_long_operation() {
             page.drive.usedFraction=1;page.drive.capacityText="0 B free of 256 GB";
             verify(page.drive.lowSpace);verify(item("diskCapacityText").visible);

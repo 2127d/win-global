@@ -62,6 +62,7 @@ def style_details(destination, source, plugin_dir, extract, replace):
                     text = replace(text, highlight, 'highlight: null // The rounded delegate owns its highlight.')
                 if name == 'cameraindicator' and path.name == 'FullRepresentation.qml':
                     text = replace(text, 'PlasmaComponents.Page {', 'Details.DetailRepresentation {')
+                    text = replace(text, 'PlasmaComponents.ScrollView {', 'Details.DetailScrollView {')
                 if (name == 'brightness' and path.name == 'PopupDialog.qml'
                         and 'function updateKeyNavigation()' not in text):
                     # Repeater.count includes displays whose delegates have not

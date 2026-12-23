@@ -11,6 +11,7 @@ Rectangle {
     color: Kirigami.Theme.backgroundColor
     LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
     LayoutMirroring.childrenInherit: true
+    property var devices: []
     property alias fixture: fixture
     property alias view: view
     QtObject {
@@ -60,6 +61,12 @@ Rectangle {
                 PowerActionButton { flat: true; display: PC.AbstractButton.IconOnly; icon.name: "window-pin-symbolic"; text: "Pin" }
             }
         }
-        PowerView { id: view; Layout.fillWidth: true; Layout.fillHeight: true; controller: fixture }
+        PowerView {
+            id: view
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            controller: fixture
+            batteryCards: Component { BatteryCard { batteries: preview.devices } }
+        }
     }
 }

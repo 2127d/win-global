@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import QtQuick
 import QtTest
+import org.kde.kirigami as Kirigami
 import ".." as Dashboard
 import "../QuickSettingsLayout.js" as Tiles
 
@@ -9,6 +10,10 @@ Item {
     width: 442; height: 800
     Dashboard.Preview { id: preview; anchors.fill: parent }
     Component { id: restoredPreview; Dashboard.Preview {} }
+    Component {
+        id: glassFixture
+        Dashboard.ControlGlassSurface { islandGlass: true; motionDuration: 0 }
+    }
     TestCase {
         name: "QuickSettings"
         when: windowShown
@@ -62,6 +67,41 @@ Item {
                 }
             }
         }
+        function test_editor_preserves_tile_geometry() {
+            const dashboard = preview.dashboard;
+            const threshold = 3 * dashboard.minMediaHeight + 2 * dashboard.gridGap;
+            const inset = stage.width - dashboard.gridWidth;
+            for (const width of [418, Math.ceil(threshold + inset), 320]) {
+                stage.width = width;
+                wait(60);
+                const tiles = dashboard.placements.map(p => {
+                    const tile = find("tileFrame:" + p.id);
+                    return {id: p.id, width: tile.width, height: tile.height,
+                            radius: find("tileOutline:" + p.id).radius};
+                });
+                click("editTilesButton");
+                verify(dashboard.editing);
+                for (const old of tiles) {
+                    const tile = find("tileFrame:" + old.id);
+                    compare(tile.width, old.width, old.id);
+                    compare(tile.height, old.height, old.id);
+                    compare(find("tileOutline:" + old.id).radius, old.radius, old.id);
+                }
+                dashboard.cancelEdit();
+            }
+        }
+        function test_glass_tracks_palette() {
+            const surface = createTemporaryObject(glassFixture, stage);
+            verify(surface);
+            surface.Kirigami.Theme.backgroundColor = "#182433";
+            compare(surface.color, surface.islandColor);
+            surface.emphasized = true;
+            compare(surface.color, surface.islandColor);
+            surface.Kirigami.Theme.backgroundColor = "#f8f8f8";
+            compare(surface.color, surface.islandColor);
+            surface.islandGlass = false;
+            compare(surface.color, Qt.alpha(surface.stateColor, 0.46));
+        }
         function test_floating_tile_contrast_and_wrapping() {
             const contacts = find("trayCard:org.kde.merkuro.contact.applet");
             verify(contacts.maskIcon);
@@ -69,7 +109,7 @@ Item {
             tile.islandGlass = true;
             try {
                 tryCompare(tile, "floating", true);
-                tryVerify(() => tile.color.a >= 0.68 && tile.color.a < 1);
+                tryCompare(tile, "color", tile.islandColor);
                 verify(tile.secondaryTextColor.a > 0.9);
                 const subtitle = find("tileSubtitle:Bluetooth");
                 verify(subtitle.visible && !subtitle.truncated);
@@ -120,6 +160,14 @@ Item {
             mousePress(wifi); wait(1000); mouseRelease(wifi); wait(30);
             compare(preview.requestedApplet, "org.kde.plasma.networkmanagement");
             compare(preview.fixture.wifiEnabled, before, "hold must not also toggle");
+        }
+        function test_fitting_tiles_do_not_scroll_through_padding() {
+            const scroll = find("quickSettingsScroll");
+            const grid = find("quickSettingsGrid");
+            const bottom = grid.mapToItem(scroll, 0, grid.height).y;
+            stage.height += Math.ceil(bottom + 18 - scroll.height);
+            tryCompare(scroll, "scrollRange", 0);
+            verify(!scroll.fadeEnabled);
         }
         function test_fixed_island_actions_and_scroll_clearance() {
             stage.height = 500;

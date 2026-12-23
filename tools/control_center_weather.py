@@ -61,7 +61,7 @@ def style_weather(destination, source, plugin_dir, extract, replace):
         }
     }
     onPagesModelChanged: Qt.callLater(() => { tabBar.currentIndex = Math.max(0, Math.min(tabBar.currentIndex, root.pagesModel.length - 1)); })
-    PlasmaComponents.ScrollView {
+    Details.DetailScrollView {
         id: scroll
         objectName: "weatherPageScroll"
         Layout.fillWidth: true; Layout.fillHeight: true

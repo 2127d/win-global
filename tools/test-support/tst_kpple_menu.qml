@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
 import QtTest
+import org.kde.kirigami as Kirigami
 import "../../widgets/plasmoids/org.kpple.kppleMenu/contents/ui" as Kpple
 
 TestCase {
@@ -18,6 +19,24 @@ TestCase {
         }
     }
     SignalSpy { id: clicks; signalName: "clicked" }
+    function test_clear_pill() {
+        const button = createTemporaryObject(delegate, test);
+        button.Kirigami.Theme.inherit = false;
+        button.Kirigami.Theme.highlightColor = "#ff0000";
+        const pill = button.background.children[0];
+        for (const dark of [false, true]) {
+            button.Kirigami.Theme.backgroundColor = dark ? "#202124" : "#fafafa";
+            mouseMove(button, 30, 12);
+            tryCompare(pill, "visible", true);
+            compare(pill.radius, pill.height / 2);
+            compare(pill.color.r, pill.color.g);
+            compare(pill.color.g, pill.color.b);
+            verify(pill.color.a > 0 && pill.color.a < 0.25);
+            verify(dark ? pill.color.r > 0.5 : pill.color.r < 0.5);
+            mouseMove(test, 300, 100);
+            tryCompare(pill, "visible", false);
+        }
+    }
     function test_hover_click_and_keyboard() {
         const button = createTemporaryObject(delegate, test);
         verify(button !== null);

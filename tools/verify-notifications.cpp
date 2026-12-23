@@ -84,6 +84,19 @@ static void start() {
         evaluate(root, "NotificationState.Globals.notificationSettings.inhibitNotificationsWhenFullscreen = false; NotificationState.Globals.revokeInhibitions()");
         send("Design review in 10 minutes", "Your desktop polish review starts at 3:00 PM.<br>Room 2 · Bring your latest notes.", {"open", "Open Calendar", "later", "Remind Me"});
         auto view = onePopup();
+        if (qEnvironmentVariableIsSet("SEQUOIA_VERIFY_BANNER_GLASS")) {
+            QQuickItem *glass = nullptr;
+            for (auto item : items(view->contentItem()))
+                if (item->objectName() == "notificationBannerGlass") glass = item;
+            if (!glass || !glass->isVisible() || !evaluate(glass, "frame.opacity === 0 && color === islandColor").toBool())
+                fail("Expected a single clock glass background on the banner");
+            if (glass->mapRectToScene(glass->boundingRect()) != QRectF(QPointF(), view->size()))
+                fail("Glass does not cover the padded notification window");
+            const int alpha = glass->property("color").value<QColor>().alpha();
+            if (alpha != (qEnvironmentVariableIsSet("SEQUOIA_VERIFY_DARK") ? 71 : 84))
+                fail("Notification glass does not match the requested palette");
+            qWarning("PASS: notification banner matches clock glass");
+        }
         capture(view, "actions");
         QPointer<QQuickWindow> old(view);
         click(view, button(view, "Open Calendar"));

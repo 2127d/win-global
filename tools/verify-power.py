@@ -12,6 +12,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--dark', action='store_true')
 parser.add_argument('--large', action='store_true')
 parser.add_argument('--rtl', action='store_true')
+parser.add_argument('--batteries', action='store_true', help='Preview a laptop with three connected accessories')
 parser.add_argument('--render-only', action='store_true')
 parser.add_argument('--output', type=Path)
 args = parser.parse_args()
@@ -44,7 +45,14 @@ view = QQuickView()
 view.setResizeMode(QQuickView.SizeRootObjectToView)
 view.setSource(QUrl.fromLocalFile(str(root / 'desktop/control-center/power/Preview.qml')))
 assert view.status() == QQuickView.Ready, view.errors()
-view.resize(442, 550 if args.large else 440)
+if args.batteries:
+    view.rootObject().setProperty("devices", [
+        dict(PrettyName=name, Type=kind, Percent=level, ChargeState=state, PluggedIn=True,
+             IsPowerSupply=kind == "Battery", Capacity=94 if kind == "Battery" else 0)
+        for name, kind, level, state in (("Laptop", "Battery", 83, 1), ("Phone", "Phone", 64, 2),
+                                         ("Headphones", "Headphone", 42, 2), ("Mouse", "Mouse", 18, 2))
+    ])
+view.resize(442, (550 if args.large else 440) + (220 if args.batteries else 0))
 view.show()
 def finish():
     output = args.output or root / f'preview/power-{variant.lower()}.png'
