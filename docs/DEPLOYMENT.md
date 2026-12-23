@@ -131,9 +131,9 @@ press feedback, attention pulse and native reorder controls. Configuration uses
 Plasma's real schema, Apply and per-widget storage through a private task-manager
 resource namespace. The normal text task manager retains its native configuration.
 
-The four custom widgets and their rebuild/install/restore scripts are stored in
-`~/sandbox/widgets`. `tools/export-widgets.py` refreshes the collection and saves
-older managed exports. `tools/install-widgets.py --install --restart` builds all
+`tools/export-widgets.py` writes the five widget archives and their installer
+to `.staging/widget-archives/` inside this checkout. It keeps older managed
+exports beside that folder. `tools/install-widgets.py --install --restart` builds all
 patches first, backs up existing overrides and installs them per user. It leaves
 panel layout and pinned launchers intact. Portability requirements and limitations
 are documented in `widgets/README.md` and the exported README.

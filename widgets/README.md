@@ -129,7 +129,7 @@ Plasma's local-file widget installer is insufficient.
 
 ## Full collection export
 
-`~/sandbox/widgets` contains exactly these six files:
+The default export folder `.staging/widget-archives/` in this checkout contains these six files.
 
 - `downloads.tar.gz`
 - `separator.tar.gz`
@@ -140,10 +140,9 @@ Plasma's local-file widget installer is insufficient.
 
 ## Install
 
-Copy the folder to the destination account, open a terminal there, and run:
+Copy the folder to the destination account and run the installer from inside it.
 
 ```sh
-cd ~/sandbox/widgets
 python3 install-widgets.py
 ```
 
@@ -220,10 +219,11 @@ The editable source and build tools remain in `win-global`. Rebuild and replace
 the export with:
 
 ```sh
-python3 tools/export-widgets.py --destination ~/sandbox/widgets
+python3 tools/export-widgets.py
 ```
 
-The old export is preserved as a sibling timestamped backup. The exported folder
+Use `--destination PATH` to choose another export folder. The previous export
+is preserved as a timestamped backup beside the new one. The exported folder
 contains the five archives and the installer. Each archive includes its
 editable QML, native adapter source where needed, and license notices.
 `tools/build-widget-forks.py` builds the archives; `tools/install-widget-archives.py`
@@ -241,7 +241,7 @@ Verify staging, notification configuration, fork loading, task settings and
 notification delivery:
 
 ```sh
-python3 tools/verify-widget-archives.py --folder ~/sandbox/widgets --functional
+python3 tools/verify-widget-archives.py --functional
 ```
 
 KDE source files retain their copyright and SPDX notices; license texts are

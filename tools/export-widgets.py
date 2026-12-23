@@ -14,7 +14,8 @@ FILES = {'downloads.tar.gz', 'separator.tar.gz', 'icons-only-task-manager-animat
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--destination', type=Path, default=Path.home() / 'sandbox/widgets')
+    parser.add_argument('--destination', type=Path, default=ROOT / '.staging/widget-archives',
+                        help='Export directory (default: %(default)s)')
     args = parser.parse_args()
     destination = args.destination.resolve()
     if destination == ROOT or ROOT.is_relative_to(destination) or any(

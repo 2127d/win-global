@@ -124,6 +124,10 @@ All components remain in this `win-global` repository:
 | `preview/` | Screenshots and visual review artifacts |
 | `build/`, `.staging/`, `dist/` | Local builds, temporary stages, and distributable packages |
 
+Keep local experiments, test captures, and installer checks in a folder under
+`.staging/` inside this checkout. For example, use `.staging/control-center/`
+for Control Center tests. The parent directory is shared with other projects.
+
 Run the install/uninstall launchers from the repository root as before. Keep the
 whole extracted project together. These folders organize the source checkout;
 installed KDE paths and existing installation receipts retain their standard layout.
@@ -1009,15 +1013,15 @@ launch bounce, press feedback, attention pulse and reorder controls. Open the
 widget's Configure dialog; Apply stores the settings per widget.
 
 `python3 tools/export-widgets.py` exports the customized System Tray, Icons-only
-Task Manager, Downloads, Dock Separator, and Sequoia Start Menu to `~/sandbox/widgets` as **five
-`.tar.gz` archives and one `install-widgets.py` script**. The modified system
+Task Manager, Downloads, Dock Separator, and Sequoia Start Menu to
+`.staging/widget-archives/` inside this checkout as **five `.tar.gz` archives
+and one `install-widgets.py` script**. The modified system
 widgets are independent forks with their own IDs. The tray archive includes
 its styled child widgets and unified Notifications.
 
-On the destination account, run:
+Copy the exported folder to the destination account and run the installer from inside it.
 
 ```sh
-cd ~/sandbox/widgets
 python3 install-widgets.py
 ```
 
